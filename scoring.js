@@ -227,10 +227,11 @@ export function popsFor(p, r, meta){
 // Team pool: the winning Ryder Cup side splits a share (shown while leading).
 export const PAYOUTS = {
   overall: {1:450, 2:150},   // $600 overall pool
-  round:   {1:75,  2:25},     // per round, all six = $600
+  round:   {1:112.5, 2:37.5}, // per paying round, 4 x $150 = $600
   ryderSideTotal: 1200,       // split among the winning side
 };
-export const PAID_ROUNDS = ['r1','r2','r3','r4','r5','r6'];   // every round pays a low-net prize
+// Rounds that pay an individual low-net prize: the 18-hole rounds (Mountain Top's 13-hole par 3s don't).
+export const PAID_ROUNDS = ['r1','r3','r5','r6'];   // Payne's, Ozarks, Cliffhangers, Buffalo
 
 // Split prizes down a ranked list, sharing evenly on ties.
 function distributePrizes(ranked, prizes){   // ranked: [{id,score}] ascending
