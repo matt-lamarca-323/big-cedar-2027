@@ -226,11 +226,11 @@ export function popsFor(p, r, meta){
 // Individual pool: overall-trip net (1st/2nd) + each non-par-3 round net (1st/2nd).
 // Team pool: the winning Ryder Cup side splits a share (shown while leading).
 export const PAYOUTS = {
-  overall: {1:300, 2:100},
-  round:   {1:75,  2:25},     // per non-par-3 round
+  overall: {1:600, 2:200},
+  round:   {1:75,  2:25},     // per paying round
   ryderSideTotal: 1200,       // split among the winning side
 };
-export const NON_PAR3 = ['r1','r3','r6'];   // Payne's, Ozarks, Buffalo
+export const NON_PAR3 = ['r1','r3','r5','r6'];   // round prizes: Payne's, Ozarks, Cliffhangers, Buffalo
 
 // Split prizes down a ranked list, sharing evenly on ties.
 function distributePrizes(ranked, prizes){   // ranked: [{id,score}] ascending
