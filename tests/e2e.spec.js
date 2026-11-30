@@ -56,6 +56,15 @@ test('leaderboard orders two players by net-to-par', async ({page})=>{
   expect(txt.startsWith('-')).toBeTruthy(); // under par
 });
 
+test('test-mode scenario seeder populates and clears the board', async ({page})=>{
+  await login(page,'ms');
+  await expect(page.locator('#pane-lb .seedpanel')).toBeVisible();   // only in sandbox/e2e
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await expect(page.locator('#pane-lb .lbrow')).toHaveCount(8);      // all 8 players appear
+  await page.locator('.seedpanel button[data-seed="clear"]').click();
+  await expect(page.locator('#pane-lb .empty')).toBeVisible();       // back to empty state
+});
+
 test('Ryder Cup points increment half a point per tap, per side', async ({page})=>{
   await login(page,'ms');
   await tab(page,'cup');

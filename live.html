@@ -241,6 +241,10 @@ let SCORES={}, PLAYERDOCS={}, META={}, CUP={};
 let ME=null; // pid
 let active='lb';
 let enterRound = ROUNDS[0].id, selHole=1;
+// mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
+// into test_* collections on the same Firebase; ?e2e=1 uses the in-memory mock.
+let PFX='', SANDBOX=false;
+const col = n => PFX + n;
 
 // ---------- firebase bootstrap ----------
 const cfg = window.FIREBASE_CONFIG;
@@ -269,6 +273,7 @@ function makeMock(){
     setDoc:(ref,data,opts)=>{ const {__coll:coll,__id:id}=ref; store[coll]=store[coll]||{};
       store[coll][id] = (opts&&opts.merge) ? deepMerge(store[coll][id]||{},data) : JSON.parse(JSON.stringify(data));
       notify(coll,id); return Promise.resolve(); },
+    deleteDoc:(ref)=>{ const {__coll:coll,__id:id}=ref; if(store[coll]) delete store[coll][id]; notify(coll,id); return Promise.resolve(); },
   };
   window.__TESTSTORE__=store;
   return {F, db:{}};
@@ -276,7 +281,14 @@ function makeMock(){
 
 // ---------- init ----------
 async function init(){
-  const testMode = new URLSearchParams(location.search).get('e2e')==='1';
+  const params = new URLSearchParams(location.search);
+  const testMode = params.get('e2e')==='1';          // in-memory mock
+  SANDBOX = testMode || params.get('mode')==='test'; // isolated data space
+  PFX = SANDBOX ? 'test_' : '';
+  if(SANDBOX){ const b=document.createElement('div'); b.className='testbar';
+    b.textContent = testMode ? 'E2E MOCK — in-memory, no backend'
+                             : 'TEST MODE — sandbox data (test_*), not the real trip';
+    document.body.prepend(b); }
   if(needsSetup && !testMode){ renderSetupNeeded(); return; }
   if(testMode){ const m=makeMock(); F=m.F; db=m.db; }
   else {
@@ -297,10 +309,10 @@ async function init(){
   const kick=()=>{ if(!first){first=true; onFirst(); } else render(); };
 
   const {collection,doc,onSnapshot}=F;
-  onSnapshot(collection(db,'scores'),s=>{SCORES={}; s.forEach(d=>SCORES[d.id]=d.data()); kick();}, err=>fail(err));
-  onSnapshot(collection(db,'players'),s=>{PLAYERDOCS={}; s.forEach(d=>PLAYERDOCS[d.id]=d.data()); kick();}, err=>fail(err));
-  onSnapshot(collection(db,'cup'),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
-  onSnapshot(doc(db,'meta','config'),d=>{META=d.exists()?d.data():{}; kick();}, err=>fail(err));
+  onSnapshot(collection(db,col('scores')),s=>{SCORES={}; s.forEach(d=>SCORES[d.id]=d.data()); kick();}, err=>fail(err));
+  onSnapshot(collection(db,col('players')),s=>{PLAYERDOCS={}; s.forEach(d=>PLAYERDOCS[d.id]=d.data()); kick();}, err=>fail(err));
+  onSnapshot(collection(db,col('cup')),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
+  onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; kick();}, err=>fail(err));
 
   try{ ME=localStorage.getItem('bc-me')||null; }catch(e){}
 }
@@ -311,15 +323,32 @@ const timers={};
 function saveHoles(rid){
   const key=rid+'__'+ME; clearTimeout(timers[key]);
   timers[key]=setTimeout(async()=>{
-    try{ await F.setDoc(F.doc(db,'scores',key), {round:rid,player:ME,holes:(SCORES[key]&&SCORES[key].holes)||{},by:ME,at:Date.now()}); }
+    try{ await F.setDoc(F.doc(db,col('scores'),key), {round:rid,player:ME,holes:(SCORES[key]&&SCORES[key].holes)||{},by:ME,at:Date.now()}); }
     catch(e){ console.warn('save failed',e); }
   },450);
 }
 async function writeMeta(patch){
-  try{ await F.setDoc(F.doc(db,'meta','config'), patch, {merge:true}); }catch(e){ console.warn(e); }
+  try{ await F.setDoc(F.doc(db,col('meta'),'config'), patch, {merge:true}); }catch(e){ console.warn(e); }
 }
 async function writeCup(rid,obj){
-  try{ await F.setDoc(F.doc(db,'cup',rid), obj, {merge:true}); }catch(e){ console.warn(e); }
+  try{ await F.setDoc(F.doc(db,col('cup'),rid), obj, {merge:true}); }catch(e){ console.warn(e); }
+}
+// ---- scenario seeding (test/e2e modes only) ----
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+async function seedRound(rid){
+  const r=ROUNDS.find(x=>x.id===rid), hd=S.holeData(r,META);
+  for(const p of PLAYERS){ const holes={}; hd.forEach(hh=>holes[hh.hole]=Math.max(1,hh.par+rnd(-1,2)));
+    await F.setDoc(F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes,by:p.id,at:Date.now()}); }
+}
+async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id);
+  await F.setDoc(F.doc(db,col('cup'),'r1'), {aPts:1.5,bPts:0.5}, {merge:true}); }
+async function clearTest(){
+  const dels=[];
+  Object.keys(SCORES).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('scores'),k))));
+  Object.keys(CUP).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('cup'),k))));
+  Object.keys(PLAYERDOCS).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('players'),k))));
+  dels.push(F.deleteDoc(F.doc(db,col('meta'),'config')));
+  await Promise.all(dels);
 }
 
 // ---------- login ----------
@@ -362,7 +391,7 @@ async function tryPin(){
     if(rec.pin===hash){ finishLogin(); }
     else { msg.className='lmsg err'; msg.textContent='Wrong PIN — try again'; loginPin=''; drawPin(); }
   } else {
-    try{ await F.setDoc(F.doc(db,'players',loginSel), {name:idx(loginSel).name, pin:hash, at:Date.now()}, {merge:true});
+    try{ await F.setDoc(F.doc(db,col('players'),loginSel), {name:idx(loginSel).name, pin:hash, at:Date.now()}, {merge:true});
       msg.className='lmsg ok'; msg.textContent='PIN set!'; setTimeout(finishLogin,350);
     }catch(e){ msg.className='lmsg err'; msg.textContent='Could not save PIN: '+(e.code||e.message); }
   }
@@ -390,7 +419,11 @@ function render(){
 
 function renderLB(el){
   const {scored,none}=S.computeLeaderboard(SCORES,META);
-  let html=`<h2 class="ph">Overall · Net to par</h2>`;
+  let html = SANDBOX ? `<div class="seedpanel"><b>Scenarios</b>
+      <button data-seed="r1">Seed R1</button>
+      <button data-seed="trip">Seed full trip</button>
+      <button data-seed="clear">Clear test data</button></div>` : '';
+  html += `<h2 class="ph">Overall · Net to par</h2>`;
   if(scored.length===0){
     html+=`<div class="empty">No scores yet.<br>Head to <b>Enter</b> to tap in your holes — the board goes live the second you do.</div>`;
   } else {
@@ -414,6 +447,12 @@ function renderLB(el){
       <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
       <div class="cap">Team A &nbsp;•&nbsp; Team B &nbsp;—&nbsp; ${a+b} of ${TOTAL_PTS} points played</div></div>`;
   el.innerHTML=html;
+  if(SANDBOX) el.querySelectorAll('.seedpanel button').forEach(btn=>btn.onclick=async()=>{
+    el.querySelectorAll('.seedpanel button').forEach(x=>x.disabled=true);
+    try{ const s=btn.dataset.seed; if(s==='clear') await clearTest(); else if(s==='trip') await seedTrip(); else await seedRound(s); }
+    catch(e){ console.warn('seed failed',e); }
+    finally{ el.querySelectorAll('.seedpanel button').forEach(x=>{if(x)x.disabled=false;}); }
+  });
 }
 
 const cupTotals = () => S.cupTotals(ROUNDS, CUP);

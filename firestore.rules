@@ -7,7 +7,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /{coll}/{doc=**} {
       allow read: if true;
-      allow write: if coll in ['scores', 'players', 'cup', 'meta'];
+      // production collections + their test_* sandbox counterparts (mode=test)
+      allow write: if coll in ['scores', 'players', 'cup', 'meta',
+                               'test_scores', 'test_players', 'test_cup', 'test_meta'];
     }
   }
 }
