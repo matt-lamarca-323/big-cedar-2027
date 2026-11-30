@@ -1,7 +1,7 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, scoreMark, matchResult, roundMatches, cupStandings, playerCard,
+  holeData, popsFor, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard,
 } from './scoring.js';
 
 let pass=0, fail=0;
@@ -125,6 +125,19 @@ section('Player card');
 const pc = playerCard('ms', fill({},'r1','ms',4), {});
 eq([pc.rounds[0].n, pc.rounds[0].gross, pc.rounds[0].complete], [18,72,true], 'card totals a completed round');
 eq([pc.rounds[0].cells[0].gross, pc.rounds[0].cells[0].par], [4,4], 'card exposes per-hole gross + par');
+
+// ---- money tracker ----
+section('Money tracker');
+let msc={}; fill(msc,'r1','cw',4); fill(msc,'r1','ms',4); // cw net 68, ms net 74
+const mb = moneyBoard(msc, {}, {});
+eq([mb.per['cw'].round, mb.per['ms'].round], [75,25], 'round prize: low net cw $75, 2nd ms $25');
+eq([mb.per['cw'].overall, mb.per['ms'].overall], [300,100], 'overall projected: cw $300, ms $100');
+eq(mb.per['cw'].total, 375, 'total = round + overall');
+const mbt = moneyBoard(msc, {ch:{r1:{ms:'4'}}}, {}); // ms forced ch4 → net 68, ties cw
+eq(mbt.per['ms'].round, 50, 'tie for the round splits (75+25)/2 = $50');
+const mbr = moneyBoard(msc, {}, {r1:{aPts:2,bPts:0}}); // cup leader = team A
+eq([mbr.leader, mbr.per['ml'].teamShare, mbr.per['ms'].teamShare], ['A',300,null],
+   'leading side shows $300/man share in the tracker; trailing side shows none');
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);
 process.exit(fail===0?0:1);

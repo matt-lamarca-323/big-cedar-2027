@@ -206,3 +206,60 @@ export function popsFor(p, r, meta){
   holeData(r, meta).forEach(h => { map[h.hole] = base + (h.si <= rem ? 1 : 0); });
   return map;                           // { hole: strokes }
 }
+
+// ---- Money ----
+// Individual pool: overall-trip net (1st/2nd) + each non-par-3 round net (1st/2nd).
+// Team pool: the winning Ryder Cup side splits a share (shown while leading).
+export const PAYOUTS = {
+  overall: {1:300, 2:100},
+  round:   {1:75,  2:25},     // per non-par-3 round
+  ryderSideTotal: 1200,       // split among the winning side
+};
+export const NON_PAR3 = ['r1','r3','r6'];   // Payne's, Ozarks, Buffalo
+
+// Split prizes down a ranked list, sharing evenly on ties.
+function distributePrizes(ranked, prizes){   // ranked: [{id,score}] ascending
+  const res={}; let i=0, pos=0;
+  while(i<ranked.length && pos<prizes.length){
+    let j=i; while(j<ranked.length && ranked[j].score===ranked[i].score) j++;
+    const count=j-i; let potSum=0;
+    for(let k=0;k<count && pos+k<prizes.length;k++) potSum+=prizes[pos+k];
+    const share=potSum/count;
+    for(let k=i;k<j;k++) res[ranked[k].id]=(res[ranked[k].id]||0)+share;
+    pos+=count; i=j;
+  }
+  return res;
+}
+
+// Per-person money, updated as rounds finish. `round` = round prizes banked,
+// `overall` = projected overall-net prize, `teamShare` = projected Ryder share
+// when their side is currently leading (null otherwise).
+export function moneyBoard(scores, meta, cup){
+  const per={}; PLAYERS.forEach(p=>per[p.id]={pid:p.id, round:0, overall:0, total:0, teamShare:null, teamLeading:false});
+  const rounds={};
+  NON_PAR3.forEach(rid=>{
+    const r=ROUNDS.find(x=>x.id===rid);
+    const done=PLAYERS.filter(p=>roundStats(p,r,scores,meta).complete);
+    rounds[rid]={done:done.length, winners:[]};
+    if(!done.length) return;
+    const ranked=done.map(p=>({id:p.id, score:roundStats(p,r,scores,meta).net})).sort((a,b)=>a.score-b.score);
+    const prizes=distributePrizes(ranked, [PAYOUTS.round[1], PAYOUTS.round[2]]);
+    Object.entries(prizes).forEach(([pid,amt])=>{ per[pid].round+=amt; rounds[rid].winners.push({pid,amt}); });
+  });
+  const lb=computeLeaderboard(scores,meta,'net').scored;
+  if(lb.length){
+    const ranked=lb.map(r=>({id:r.p.id, score:r.net}));
+    const prizes=distributePrizes(ranked, [PAYOUTS.overall[1], PAYOUTS.overall[2]]);
+    Object.entries(prizes).forEach(([pid,amt])=>per[pid].overall+=amt);
+  }
+  const cs=cupStandings(ROUNDS,scores,meta,cup);
+  const leader = cs.a>cs.b?'A':(cs.b>cs.a?'B':null);
+  if(leader){
+    const team=PLAYERS.filter(p=>teamOf(p.id,meta)===leader);
+    const share=PAYOUTS.ryderSideTotal/team.length;
+    team.forEach(p=>{ per[p.id].teamShare=share; per[p.id].teamLeading=true; });
+  }
+  PLAYERS.forEach(p=>{ per[p.id].total=per[p.id].round+per[p.id].overall; });
+  const overallFinal = ROUNDS.every(r=>PLAYERS.every(p=>roundStats(p,r,scores,meta).complete));
+  return {per, cup:cs, leader, rounds, overallFinal};
+}

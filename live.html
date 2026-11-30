@@ -184,6 +184,18 @@
   .mstat.a{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
   .mstat.b{color:var(--brass);border-color:color-mix(in srgb,var(--brass) 45%,var(--line))}
   .derived{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:7px}
+  /* money */
+  .moneyrow{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;background:var(--card);
+    border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px}
+  .moneyrow .mn b{font-weight:600}
+  .moneyrow .mn small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .moneyrow .mamt{font-family:var(--mono);font-size:17px;font-weight:600}
+  .moneyrow .tsh{color:var(--brass);font-weight:600;font-style:italic;font-size:13px}
+  .poolsum{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:16px}
+  .poolsum .k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;margin-bottom:8px}
+  .poolsum .pl{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:4px 0}
+  .poolsum .pl b{font-family:var(--mono)}
+  .poolsum .pl.ital{color:var(--muted);font-style:italic;font-size:12px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
   /* per-hole editor */
   .holeedit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
   .holeedit summary{font-size:12px;color:var(--brass);font-weight:600;cursor:pointer}
@@ -261,6 +273,7 @@
   <div class="in">
     <button data-tab="lb" aria-selected="true">Leaderboard</button>
     <button data-tab="cup">Ryder Cup</button>
+    <button data-tab="money">Money</button>
     <button data-tab="enter">Enter</button>
     <button data-tab="setup">Setup</button>
   </div>
@@ -269,6 +282,7 @@
 <main class="wrap" id="main" hidden>
   <section class="pane on" id="pane-lb"></section>
   <section class="pane" id="pane-cup"></section>
+  <section class="pane" id="pane-money"></section>
   <section class="pane" id="pane-enter"></section>
   <section class="pane" id="pane-setup"></section>
 </main>
@@ -463,6 +477,7 @@ function render(){
   const pane=document.getElementById('pane-'+active); pane.classList.add('on');
   if(active==='lb') renderLB(pane);
   else if(active==='cup') renderCup(pane);
+  else if(active==='money') renderMoney(pane);
   else if(active==='enter') renderEnter(pane);
   else if(active==='setup') renderSetup(pane);
 }
@@ -590,6 +605,31 @@ function renderCup(el){
   el.querySelectorAll('button[data-reset]').forEach(btn=>btn.onclick=()=>{
     const rid=btn.dataset.reset; delete CUP[rid]; if(F&&F.deleteDoc) F.deleteDoc(F.doc(db,col('cup'),rid)); render();
   });
+}
+
+function renderMoney(el){
+  const mb=S.moneyBoard(SCORES,META,CUP);
+  const rows=PLAYERS.map(p=>({p, m:mb.per[p.id]}))
+    .sort((a,b)=> (b.m.total+(b.m.teamShare||0)) - (a.m.total+(a.m.teamShare||0)) || a.p.name.localeCompare(b.p.name));
+  const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare);
+  let html=`<h2 class="ph">Money</h2>
+    <p class="hint">Updates as rounds finish. <b>Overall net</b> $300 / $100 · <b>each non-par-3 round</b> $75 / $25. <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
+  if(!anyMoney){
+    html+=`<div class="empty">No money on the board yet — it fills in as rounds finish and the cup swings.</div>`;
+  } else {
+    html+=rows.map(({p,m})=>`<div class="moneyrow">
+      <span class="tc ${teamOf(p.id)}">${teamOf(p.id)}</span>
+      <div class="mn"><b>${esc(p.name)}</b><small>round $${m.round} · overall $${m.overall}${m.teamLeading?' · +cup share (leading)':''}</small></div>
+      <div class="mamt">$${m.total}${m.teamShare?` <i class="tsh">+$${m.teamShare}</i>`:''}</div></div>`).join('');
+  }
+  const teamN = mb.leader ? (PLAYERS.filter(p=>teamOf(p.id,META)===mb.leader).length||4) : 4;
+  const ryder = mb.leader ? `Team ${mb.leader} leading — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man)` : 'Ryder Cup tied — no side share yet';
+  html+=`<div class="poolsum"><div class="k">The pools</div>
+    <div class="pl"><span>Overall net · 1st / 2nd</span><b>$300 / $100</b></div>
+    <div class="pl"><span>Non-par-3 round · 1st / 2nd (×3)</span><b>$75 / $25</b></div>
+    <div class="pl"><span>Ryder Cup · winning side splits</span><b>$1,200</b></div>
+    <div class="pl ital"><span>${ryder}</span></div></div>`;
+  el.innerHTML=html;
 }
 
 function renderEnter(el){

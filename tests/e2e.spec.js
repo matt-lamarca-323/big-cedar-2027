@@ -83,6 +83,15 @@ test('cup auto-scores a seeded trip (no manual entry needed)', async ({page})=>{
   await expect(page.locator('#pane-cup .cupbar .cap')).toContainText('14 of 14'); // all points scored
 });
 
+test('money tab tracks per-person winnings and shows the pools', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await page.locator('#tabs button[data-tab="money"]').click();
+  await expect(page.locator('#pane-money .moneyrow').first()).toBeVisible();
+  await expect(page.locator('#pane-money .mamt').first()).toContainText('$');
+  await expect(page.locator('#pane-money .poolsum')).toContainText('$1,200');
+});
+
 test('Ryder Cup points increment half a point per tap, per side', async ({page})=>{
   await login(page,'ms');
   await tab(page,'cup');
