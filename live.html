@@ -119,6 +119,38 @@
   .pad button.sm{font-family:var(--sans);font-size:12px;font-weight:600}
   .pad button:active{background:var(--pine);color:#F2EFE2}
   .ro{border:1px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--muted);font-size:13.5px}
+  /* scorecard list */
+  .scard{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .srow{display:grid;grid-template-columns:30px 1fr 60px;gap:10px;align-items:center;background:var(--card);
+    border:1px solid var(--line);border-radius:9px;padding:9px 12px;cursor:pointer}
+  .srow.sel{border-color:var(--brass);box-shadow:0 0 0 2px color-mix(in srgb,var(--brass) 40%,transparent)}
+  .srow.done{background:color-mix(in srgb,var(--pine) 8%,var(--card))}
+  .srow .sh{font-family:var(--mono);font-size:16px;font-weight:600;text-align:center;color:var(--muted)}
+  .srow.done .sh{color:var(--ink)}
+  .srow .sinfo{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);min-width:0}
+  .srow .sinfo .par{color:var(--ink);font-weight:600}
+  .srow .pop{color:var(--brass);font-weight:700;letter-spacing:1px}
+  .srow .pop.give{color:var(--good)}
+  .srow .sval{display:flex;align-items:baseline;gap:5px;justify-content:flex-end;font-family:var(--mono);font-size:19px;font-weight:600}
+  .srow .sval .dot{color:var(--muted)}
+  .srow .hnet{font-size:11px;font-weight:600;color:var(--muted)}
+  .srow .hnet.u{color:var(--good)}
+  /* per-hole editor */
+  .holeedit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  .holeedit summary{font-size:12px;color:var(--brass);font-weight:600;cursor:pointer}
+  .hgrid{display:grid;grid-template-columns:26px 1fr 1fr 1fr;gap:5px;margin-top:10px;align-items:center}
+  .hgrid .hgh{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:center}
+  .hgrid .hgn{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
+  .hgrid input{width:100%;font-family:var(--mono);font-size:13px;padding:5px 4px;border:1px solid var(--line);border-radius:6px;
+    background:var(--paper);color:var(--ink);text-align:center}
+  /* test-mode banner */
+  .testbar{background:var(--brass);color:#1a1206;text-align:center;font-weight:700;font-size:12px;
+    letter-spacing:.04em;padding:5px;position:sticky;top:0;z-index:40}
+  .seedpanel{background:color-mix(in srgb,var(--brass) 12%,var(--card));border:1px solid var(--brass);
+    border-radius:10px;padding:12px;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .seedpanel b{font-size:12px;color:var(--brass);text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
+  .seedpanel button{border:1px solid var(--brass);background:var(--paper);color:var(--ink);font-weight:600;font-size:12px;
+    padding:6px 10px;border-radius:7px;cursor:pointer}
 
   /* setup */
   .setc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:10px}
@@ -432,23 +464,30 @@ function renderEnter(el){
     el.querySelector('#loginbtn').onclick=showLogin; return; }
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
   const h=holesOf(r.id,ME);
+  const hd=S.holeData(r,META), pops=S.popsFor(idx(ME),r,META), ch=chFor(idx(ME),r);
   let gross=0,n=0; for(let i=1;i<=r.holes;i++){const v=h[i]; if(v!=null&&v!==''){gross+=+v;n++;}}
   const toPar = n? gross-Math.round(r.par*n/r.holes):0;
-  let html=`<div class="pickrow">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${x.day.split(' ')[0]} ${x.day.split(' ')[1]}</button>`).join('')}</div>
-    <div class="rtot"><b>${esc(r.name)}</b> · ${SESSION_LABEL[r.session]} · thru ${n}/${r.holes} · gross <b>${gross||'–'}</b> ${n?`(${fmtPar(toPar)})`:''}</div>
-    <div class="holes" id="holes">`;
-  for(let i=1;i<=r.holes;i++){
-    const v=h[i]; const par3 = r.par/r.holes<3.3; // all-par-3 course heuristic
-    const d = (v!=null&&v!=='')? (v-3):null; // rough per-hole vs par3; shown only on par3 courses
-    const diffHtml = (v!=null&&v!=='') ? '' : '';
-    html+=`<div class="hc ${v!=null&&v!==''?'filled':''} ${i===selHole?'sel':''}" data-h="${i}"><span class="n">${i}</span><span class="v">${v!=null&&v!==''?v:'·'}</span></div>`;
-  }
+  const popTxt = ch>=0 ? `${ch} pops` : `${-ch} given back`;
+  let html=`<div class="pickrow">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
+    <div class="rtot"><b>${esc(r.name)}</b> · ${SESSION_LABEL[r.session]} · thru ${n}/${r.holes} · gross <b>${gross||'–'}</b> ${n?`(${fmtPar(toPar)})`:''} · ${popTxt}</div>
+    <div class="scard" id="scard">`;
+  hd.forEach(hh=>{
+    const i=hh.hole, v=h[i], hasv=(v!=null&&v!==''), pop=pops[i]||0;
+    const popBadge = pop>0 ? `<span class="pop">${pop>2?('•'+pop):'•'.repeat(pop)}</span>`
+                   : pop<0 ? `<span class="pop give">−</span>` : '';
+    let net=''; if(hasv){ const nt=(+v)-hh.par-pop; net=`<span class="hnet ${nt<0?'u':nt>0?'o':''}">${fmtPar(nt)}</span>`; }
+    html+=`<div class="srow ${i===selHole?'sel':''} ${hasv?'done':''}" data-h="${i}">
+      <div class="sh">${i}</div>
+      <div class="sinfo"><span class="par">Par ${hh.par}</span>${hh.yds?`<span class="yd">${hh.yds}y</span>`:''}<span class="si">SI ${hh.si}</span>${popBadge}</div>
+      <div class="sval">${hasv?v:'<span class="dot">·</span>'}${net}</div>
+    </div>`;
+  });
   html+=`</div>
     <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}
       <button data-k="back" class="sm">⌫</button><button data-k="10">10</button><button data-k="next" class="sm">skip ▸</button></div>`;
   el.innerHTML=html;
   el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; render();};
-  el.querySelector('#holes').onclick=e=>{const c=e.target.closest('.hc'); if(!c)return; selHole=+c.dataset.h; render();};
+  el.querySelector('#scard').onclick=e=>{const c=e.target.closest('.srow'); if(!c)return; selHole=+c.dataset.h; render();};
   el.querySelector('#pad').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const k=b.dataset.k;
     const key=r.id+'__'+ME; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
     const H=SCORES[key].holes;
@@ -474,6 +513,14 @@ function renderSetup(el){
       <div class="cht">${PLAYERS.map(p=>{const ov=META.ch&&META.ch[r.id]&&META.ch[r.id][p.id];
         return `<span class="n">${esc(p.name)} <span class="mono" style="color:var(--muted)">${fmtIdx(p.index)}</span></span>
         <input data-ch="${r.id}:${p.id}" inputmode="numeric" value="${ov!=null&&ov!==''?esc(ov):''}" placeholder="${chFor(p,r)}">`;}).join('')}</div>
+      <details class="holeedit"><summary>Per-hole: par · yards · stroke index</summary>
+        <div class="hgrid"><span class="hgh">#</span><span class="hgh">Par</span><span class="hgh">Yds</span><span class="hgh">SI</span>
+        ${S.holeData(r,META).map(hh=>{ const cu=(META.holes&&META.holes[r.id]&&META.holes[r.id][hh.hole])||{};
+          return `<span class="hgn">${hh.hole}</span>
+          <input data-hole="${r.id}:${hh.hole}:par" inputmode="numeric" value="${cu.par!=null&&cu.par!==''?esc(cu.par):''}" placeholder="${hh.par}">
+          <input data-hole="${r.id}:${hh.hole}:yds" inputmode="numeric" value="${cu.yds!=null&&cu.yds!==''?esc(cu.yds):''}" placeholder="${hh.yds||'–'}">
+          <input data-hole="${r.id}:${hh.hole}:si" inputmode="numeric" value="${cu.si!=null&&cu.si!==''?esc(cu.si):''}" placeholder="${hh.si}">`;}).join('')}
+        </div></details>
     </div>`;
   });
   html+=`<div class="setc"><div class="sh"><b>Teams</b> <span class="sf">drag-free A / B</span></div>
@@ -488,6 +535,9 @@ function renderSetup(el){
   });
   el.querySelectorAll('input[data-ch]').forEach(inp=>inp.onchange=()=>{
     const [rid,pid]=inp.dataset.ch.split(':'); writeMeta({ch:{[rid]:{[pid]:inp.value}}});
+  });
+  el.querySelectorAll('input[data-hole]').forEach(inp=>inp.onchange=()=>{
+    const [rid,hole,field]=inp.dataset.hole.split(':'); writeMeta({holes:{[rid]:{[hole]:{[field]:inp.value}}}});
   });
   el.querySelectorAll('button[data-team]').forEach(btn=>btn.onclick=()=>{
     const [pid,t]=btn.dataset.team.split(':'); writeMeta({teams:{[pid]:t}}); render();

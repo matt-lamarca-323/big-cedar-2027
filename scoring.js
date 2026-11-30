@@ -85,3 +85,36 @@ export function cupTotals(rounds, cup){
   rounds.forEach(r=>{ const c=cup[r.id]||{}; a+=+c.aPts||0; b+=+c.bPts||0; });
   return {a:round1(a), b:round1(b)};
 }
+
+// Per-hole course data: par, yardage, stroke index. Pulls from
+// meta.holes[rid] = [{par,yds,si}, ...] when set, else sensible defaults
+// (par-3 courses -> all 3s; others -> a placeholder par pattern; SI in card
+// order). All editable in the Setup tab.
+const CHAMP_PAR = [4,4,3,5,4,4,4,3,4, 4,5,3,4,4,4,3,4,5]; // sums to 71
+export function holeData(r, meta){
+  const custom = (meta && meta.holes && meta.holes[r.id]) || {};
+  // custom may be an array (index i) or an object keyed by hole number (i+1)
+  const get = i => Array.isArray(custom) ? (custom[i]||{}) : (custom[String(i+1)]||custom[i+1]||{});
+  const isPar3 = r.par / r.holes < 3.34;
+  const out=[];
+  for(let i=0;i<r.holes;i++){
+    const c = get(i);
+    const par = (c.par!=null && c.par!=='') ? +c.par : (isPar3 ? 3 : (CHAMP_PAR[i] || 4));
+    const si  = (c.si!=null  && c.si!=='')  ? +c.si  : (i+1);
+    const yds = (c.yds!=null && c.yds!=='') ? +c.yds : null;
+    out.push({hole:i+1, par, si, yds});
+  }
+  return out;
+}
+
+// "Pops" — handicap strokes a player receives on each hole, allocated by
+// stroke index off their course handicap. Sums to the course handicap.
+// Handles plus handicaps (negative ch gives strokes back on the easiest holes).
+export function popsFor(p, r, meta){
+  const ch = chFor(p, r, meta), n = r.holes;
+  const base = Math.floor(ch / n);
+  const rem = ch - base*n;              // 0..n-1
+  const map = {};
+  holeData(r, meta).forEach(h => { map[h.hole] = base + (h.si <= rem ? 1 : 0); });
+  return map;                           // { hole: strokes }
+}

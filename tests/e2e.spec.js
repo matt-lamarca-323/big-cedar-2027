@@ -16,9 +16,20 @@ test('hole-by-hole entry updates the round total and cells', async ({page})=>{
   for(let i=0;i<3;i++) await page.locator('#pad button[data-k="4"]').click(); // holes 1-3 = 4
   await expect(page.locator('#pane-enter .rtot')).toContainText('thru 3/18');
   await expect(page.locator('#pane-enter .rtot')).toContainText('gross 12');
-  await expect(page.locator('#pane-enter .hc').nth(0).locator('.v')).toHaveText('4');
-  await expect(page.locator('#pane-enter .hc').nth(2).locator('.v')).toHaveText('4');
-  await expect(page.locator('#pane-enter .hc').nth(3).locator('.v')).toHaveText('·'); // unentered
+  await expect(page.locator('#pane-enter .srow').nth(0).locator('.sval')).toContainText('4');
+  await expect(page.locator('#pane-enter .srow').nth(2).locator('.sval')).toContainText('4');
+  await expect(page.locator('#pane-enter .srow').nth(3).locator('.sval')).toContainText('·'); // unentered
+});
+
+test('scorecard shows par, stroke index and handicap pops per hole', async ({page})=>{
+  await login(page,'jw');                 // Johnny W, ch 17 -> a pop on SI 1..17
+  await tab(page,'enter');
+  const row1 = page.locator('#pane-enter .srow').first();
+  await expect(row1).toContainText('Par');
+  await expect(row1).toContainText('SI 1');
+  await expect(row1.locator('.pop')).toHaveText('•'); // one stroke on the SI-1 hole
+  const last = page.locator('#pane-enter .srow').last(); // default SI 18 -> no pop
+  await expect(last.locator('.pop')).toHaveCount(0);
 });
 
 test('individual leaderboard shows the player at correct net-to-par', async ({page})=>{

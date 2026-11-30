@@ -1,6 +1,7 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
+  holeData, popsFor,
 } from './scoring.js';
 
 let pass=0, fail=0;
@@ -78,6 +79,28 @@ eq(round1(2.2), 2, 'round1(2.2) → 2.0');
 eq(round1(2.3), 2.5, 'round1(2.3) → 2.5');
 eq(cupTotals(ROUNDS, {r1:{aPts:1,bPts:1}, r6:{aPts:2.5,bPts:1.5}}), {a:3.5,b:2.5}, 'cup sums per side');
 eq(cupTotals(ROUNDS, {}), {a:0,b:0}, 'empty cup is 0–0');
+
+// ---- per-hole data ----
+section('Hole data');
+const mt = holeData(R('r2'), {});          // Mountain Top, 13-hole par 3
+eq([mt.length, mt[0].par, mt[12].par], [13,3,3], 'par-3 course: 13 holes all par 3');
+const pv = holeData(R('r1'), {});          // Payne's Valley default pattern
+eq([pv.length, pv.reduce((a,h)=>a+h.par,0)], [18,71], '18-hole default pars sum to 71');
+eq(pv[0].si, 1, 'default stroke index is card order');
+const custom = holeData(R('r1'), {holes:{r1:[{par:5,yds:540,si:3}]}});
+eq([custom[0].par,custom[0].yds,custom[0].si], [5,540,3], 'custom hole 1 overrides defaults');
+
+// ---- pops / stroke allocation ----
+section('Pops (handicap strokes per hole)');
+const popJW = popsFor(idx('jw'), R('r1'), {});   // ch 17 on 18 holes
+eq([popJW[1], popJW[17], popJW[18]], [1,1,0], 'ch17: SI 1-17 get a stroke, SI18 none');
+eq(Object.values(popJW).reduce((a,b)=>a+b,0), 17, 'pops sum to the course handicap (17)');
+const popML = popsFor(idx('ml'), R('r1'), {});   // ch -1 (plus)
+eq([popML[1], popML[18]], [0,-1], 'plus handicap gives a stroke back on the easiest hole (SI18)');
+eq(Object.values(popML).reduce((a,b)=>a+b,0), -1, 'plus pops sum to -1');
+const popBig = popsFor(idx('jw'), R('r1'), {ch:{r1:{jw:'20'}}}); // ch20 > 18
+eq([popBig[1], popBig[2], popBig[3]], [2,2,1], 'ch20: SI 1-2 get two strokes, rest one');
+eq(Object.values(popBig).reduce((a,b)=>a+b,0), 20, 'double-stroke pops still sum to ch (20)');
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);
 process.exit(fail===0?0:1);
