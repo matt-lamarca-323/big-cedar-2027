@@ -226,11 +226,11 @@ export function popsFor(p, r, meta){
 // Individual pool: overall-trip net (1st/2nd) + each non-par-3 round net (1st/2nd).
 // Team pool: the winning Ryder Cup side splits a share (shown while leading).
 export const PAYOUTS = {
-  overall: {1:600, 2:200},
-  round:   {1:75,  2:25},     // per paying round
+  overall: {1:450, 2:150},   // $600 overall pool
+  round:   {1:75,  2:25},     // per round, all six = $600
   ryderSideTotal: 1200,       // split among the winning side
 };
-export const NON_PAR3 = ['r1','r3','r5','r6'];   // round prizes: Payne's, Ozarks, Cliffhangers, Buffalo
+export const PAID_ROUNDS = ['r1','r2','r3','r4','r5','r6'];   // every round pays a low-net prize
 
 // Split prizes down a ranked list, sharing evenly on ties.
 function distributePrizes(ranked, prizes){   // ranked: [{id,score}] ascending
@@ -252,7 +252,7 @@ function distributePrizes(ranked, prizes){   // ranked: [{id,score}] ascending
 export function moneyBoard(scores, meta, cup){
   const per={}; PLAYERS.forEach(p=>per[p.id]={pid:p.id, round:0, overall:0, total:0, teamShare:null, teamLeading:false, byRound:{}});
   const rounds={};
-  NON_PAR3.forEach(rid=>{
+  PAID_ROUNDS.forEach(rid=>{
     const r=ROUNDS.find(x=>x.id===rid);
     const done=PLAYERS.filter(p=>roundStats(p,r,scores,meta).complete);
     rounds[rid]={done:done.length, winners:[]};

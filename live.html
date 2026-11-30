@@ -673,7 +673,7 @@ function renderMoney(el){
     .sort((a,b)=> (b.m.total+(b.m.teamShare||0)) - (a.m.total+(a.m.teamShare||0)) || a.p.name.localeCompare(b.p.name));
   const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare);
   let html=`<h2 class="ph">Money</h2>
-    <p class="hint">Updates as rounds finish. <b>Overall net</b> $600 / $200 · <b>round prizes</b> $75 / $25 (Payne’s, Ozarks, Cliffhangers, Buffalo). <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
+    <p class="hint">Updates as rounds finish. <b>Overall net</b> $450 / $150 · <b>every round</b> $75 / $25 low net. <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
   if(!anyMoney){
     html+=`<div class="empty">No money on the board yet — it fills in as rounds finish and the cup swings.</div>`;
   } else {
@@ -683,7 +683,7 @@ function renderMoney(el){
         <div class="mn"><b>${esc(p.name)}</b><small>round $${m.round} · overall $${m.overall}${m.teamLeading?' · +cup (leading)':''}</small></div>
         <div class="mamt">$${m.total}${m.teamShare?` <i class="tsh">+$${m.teamShare}</i>`:''}</div></div>`;
       if(expandedMoney!==p.id) return row;
-      const lines=S.NON_PAR3.map(rid=>{ const rnd=ROUNDS.find(x=>x.id===rid), amt=m.byRound[rid]||0;
+      const lines=S.PAID_ROUNDS.map(rid=>{ const rnd=ROUNDS.find(x=>x.id===rid), amt=m.byRound[rid]||0;
         return `<div class="mbl"><span>${esc(rnd.name)} · net</span><b>${amt?'$'+amt:'—'}</b></div>`; }).join('');
       const brk=`<div class="mbreak">${lines}
         <div class="mbl"><span>Overall net (projected)</span><b>${m.overall?'$'+m.overall:'—'}</b></div>
@@ -695,8 +695,8 @@ function renderMoney(el){
   const teamN = mb.leader ? (PLAYERS.filter(p=>teamOf(p.id,META)===mb.leader).length||4) : 4;
   const ryder = mb.leader ? `Team ${mb.leader} leading — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man)` : 'Ryder Cup tied — no side share yet';
   html+=`<div class="poolsum"><div class="k">The pools</div>
-    <div class="pl"><span>Overall net · 1st / 2nd</span><b>$600 / $200</b></div>
-    <div class="pl"><span>Round prize · 1st / 2nd (×4)</span><b>$75 / $25</b></div>
+    <div class="pl"><span>Overall net · 1st / 2nd</span><b>$450 / $150</b></div>
+    <div class="pl"><span>Each round · 1st / 2nd (×6)</span><b>$75 / $25</b></div>
     <div class="pl"><span>Ryder Cup · winning side splits</span><b>$1,200</b></div>
     <div class="pl ital"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;

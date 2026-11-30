@@ -135,8 +135,8 @@ section('Money tracker');
 let msc={}; fill(msc,'r1','cw',4); fill(msc,'r1','ms',4); // cw net 68, ms net 74
 const mb = moneyBoard(msc, {}, {});
 eq([mb.per['cw'].round, mb.per['ms'].round], [75,25], 'round prize: low net cw $75, 2nd ms $25');
-eq([mb.per['cw'].overall, mb.per['ms'].overall], [600,200], 'overall projected: cw $600, ms $200');
-eq(mb.per['cw'].total, 675, 'total = round + overall');
+eq([mb.per['cw'].overall, mb.per['ms'].overall], [450,150], 'overall projected: cw $450, ms $150');
+eq(mb.per['cw'].total, 525, 'total = round + overall');
 const mbt = moneyBoard(msc, {ch:{r1:{ms:'4'}}}, {}); // ms forced ch4 → net 68, ties cw
 eq(mbt.per['ms'].round, 50, 'tie for the round splits (75+25)/2 = $50');
 const mbr = moneyBoard(msc, {}, {r1:{aPts:2,bPts:0}}); // cup leader = team A
