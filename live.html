@@ -196,6 +196,11 @@
   .poolsum .pl{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:4px 0}
   .poolsum .pl b{font-family:var(--mono)}
   .poolsum .pl.ital{color:var(--muted);font-style:italic;font-size:12px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+  /* match hole-by-hole */
+  .matchrow.clk{cursor:pointer}
+  .mdetail{margin:2px 0 8px}
+  .scx.mh td{min-width:19px}
+  .scx .win{background:color-mix(in srgb,var(--good) 26%,var(--card));font-weight:700}
   /* per-hole editor */
   .holeedit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
   .holeedit summary{font-size:12px;color:var(--brass);font-weight:600;cursor:pointer}
@@ -306,6 +311,7 @@ let active='lb';
 let enterRound = ROUNDS[0].id, selHole=1;
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
+let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
 // into test_* collections on the same Firebase; ?e2e=1 uses the in-memory mock.
 let PFX='', SANDBOX=false;
@@ -564,6 +570,21 @@ const round1 = n => S.round1(n);
 const markHtml = (gross, par, big) => { const m=S.scoreMark(gross,par);
   return `<span class="mk ${m}">${big?'<b>'+gross+'</b>':gross}</span>`; };
 
+function matchHolesHtml(m, r){
+  const hs=S.matchHoles(m.a, m.b, r, SCORES, META, m.count);
+  const short=id=>esc(idx(id).name.split(' ')[0]);
+  const aL=m.type==='best2'?'Team A':m.a.map(short).join('/');
+  const bL=m.type==='best2'?'Team B':m.b.map(short).join('/');
+  const cell=(h,key)=>`<td class="${h.w===key?'win':''}">${h[key]==null?'·':h[key]}</td>`;
+  const st=h=>(h.a==null||h.b==null)?'':(h.up===0?'AS':(h.up>0?'A'+h.up:'B'+(-h.up)));
+  return `<div class="mdetail scwrap"><table class="scx mh">
+    <tr class="hd"><td class="lbl">Hole</td>${hs.map(h=>`<td>${h.hole}</td>`).join('')}</tr>
+    <tr><td class="lbl">Par</td>${hs.map(h=>`<td>${h.par}</td>`).join('')}</tr>
+    <tr class="g"><td class="lbl">${aL}</td>${hs.map(h=>cell(h,'a')).join('')}</tr>
+    <tr class="g"><td class="lbl">${bL}</td>${hs.map(h=>cell(h,'b')).join('')}</tr>
+    <tr class="nt"><td class="lbl">Match</td>${hs.map(h=>`<td>${st(h)}</td>`).join('')}</tr>
+  </table></div>`;
+}
 function renderCup(el){
   const st=cupStand(); const a=st.a, b=st.b, canEdit=!!ME;
   let html=`<div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
@@ -575,13 +596,15 @@ function renderCup(el){
     const per=st.per[r.id], pts=SESSION_PTS[per.sess];
     html+=`<div class="sess"><div class="h"><span class="st">${esc(r.name)}</span>
       <span class="sf">${SESSION_LABEL[per.sess]}</span><span class="day">${r.day} · ${pts} pt${pts>1?'s':''}</span></div>`;
-    per.matches.forEach(m=>{
+    per.matches.forEach((m,mi)=>{
+      const key=r.id+':'+mi;
       const aN=m.type==='best2'?'Team A':m.a.map(id=>esc(idx(id).name)).join(' + ');
       const bN=m.type==='best2'?'Team B':m.b.map(id=>esc(idx(id).name)).join(' + ');
       const cls = m.up>0?'a':(m.up<0?'b':'');
-      html+=`<div class="matchrow"><div class="ma"><span class="nm2">${aN}</span></div>
-        <span class="mstat ${cls}">${esc(m.status)}</span>
+      html+=`<div class="matchrow clk" data-match="${key}"><div class="ma"><span class="nm2">${aN}</span></div>
+        <span class="mstat ${cls}">${esc(m.status)} ▾</span>
         <div class="mb"><span class="nm2">${bN}</span></div></div>`;
+      if(expandedMatch===key) html+=matchHolesHtml(m, r);
     });
     html+=`<div class="step" style="margin-top:9px">
         <div class="sd"><div class="t">Team A</div><div class="ctl">
@@ -602,9 +625,10 @@ function renderCup(el){
     if(side==='a') av=Math.max(0,Math.min(max, round1(av+d*0.5))); else bv=Math.max(0,Math.min(max, round1(bv+d*0.5)));
     CUP[rid]={aPts:av,bPts:bv}; writeCup(rid,{aPts:av,bPts:bv}); render();
   });
-  el.querySelectorAll('button[data-reset]').forEach(btn=>btn.onclick=()=>{
+  el.querySelectorAll('button[data-reset]').forEach(btn=>btn.onclick=(e)=>{ e.stopPropagation();
     const rid=btn.dataset.reset; delete CUP[rid]; if(F&&F.deleteDoc) F.deleteDoc(F.doc(db,col('cup'),rid)); render();
   });
+  el.querySelectorAll('.matchrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.match; expandedMatch=expandedMatch===k?null:k; render(); });
 }
 
 function renderMoney(el){

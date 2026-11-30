@@ -83,6 +83,14 @@ test('cup auto-scores a seeded trip (no manual entry needed)', async ({page})=>{
   await expect(page.locator('#pane-cup .cupbar .cap')).toContainText('14 of 14'); // all points scored
 });
 
+test('cup match expands to hole-by-hole detail', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await page.locator('#tabs button[data-tab="cup"]').click();
+  await page.locator('#pane-cup .matchrow.clk').first().click();
+  await expect(page.locator('#pane-cup .mdetail .scx.mh').first()).toBeVisible();
+});
+
 test('money tab tracks per-person winnings and shows the pools', async ({page})=>{
   await login(page,'ms');
   await page.locator('.seedpanel button[data-seed="trip"]').click();

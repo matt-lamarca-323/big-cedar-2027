@@ -1,7 +1,7 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard,
+  holeData, popsFor, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles,
 } from './scoring.js';
 
 let pass=0, fail=0;
@@ -119,6 +119,8 @@ eq([cs.a, cs.b], [1,0], 'a finished singles match auto-awards its point');
 const cs2 = cupStandings(ROUNDS, si, {}, {r6:{aPts:2,bPts:2}});
 eq([cs2.a, cs2.b], [2,2], 'manual cup entry overrides the derived points');
 eq(cupStandings(ROUNDS, {}, {}, {}).a, 0, 'no scores → nothing auto-created yet');
+const mh = matchHoles(['ms'],['jw'], R('r1'), fill(fill({},'r1','ms',4),'r1','jw',7), {}, 1);
+eq([mh[0].a, mh[0].b, mh[0].w, mh[0].up], [4,6,'a',1], 'match hole 1: ms net 4 beats jw net 6 → A, 1 up');
 
 // ---- player card ----
 section('Player card');

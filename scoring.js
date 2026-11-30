@@ -151,12 +151,23 @@ export function matchResult(aIds, bIds, r, scores, meta, count=1){
 // Matches for a round from its format + pairings. `w` = points per match win.
 export function roundMatches(r, scores, meta){
   const sess=(meta.sessions&&meta.sessions[r.id])||r.session;
-  if(sess==='singles') return PAIRS.singles.map(m=>({type:'singles',a:[m[0]],b:[m[1]],w:1,...matchResult([m[0]],[m[1]],r,scores,meta,1)}));
+  if(sess==='singles') return PAIRS.singles.map(m=>({type:'singles',a:[m[0]],b:[m[1]],w:1,count:1,...matchResult([m[0]],[m[1]],r,scores,meta,1)}));
   if(sess==='best2'){ const A=teamIds(meta,'A'), B=teamIds(meta,'B');
-    return [{type:'best2',a:A,b:B,w:SESSION_PTS.best2,...matchResult(A,B,r,scores,meta,2)}]; }
+    return [{type:'best2',a:A,b:B,w:SESSION_PTS.best2,count:2,...matchResult(A,B,r,scores,meta,2)}]; }
   const count = sess==='aggregate' ? 2 : 1; // four-ball = best ball, aggregate = both balls summed
   const pairs=[[PAIRS.team[0],PAIRS.team[2]],[PAIRS.team[1],PAIRS.team[3]]];
-  return pairs.map(([ap,bp])=>({type:sess,a:ap,b:bp,w:1,...matchResult(ap,bp,r,scores,meta,count)}));
+  return pairs.map(([ap,bp])=>({type:sess,a:ap,b:bp,w:1,count,...matchResult(ap,bp,r,scores,meta,count)}));
+}
+
+// Per-hole detail for one match (for the expandable match view). Each hole:
+// side A value, side B value (net; summed when count=2), winner, running up.
+export function matchHoles(aIds, bIds, r, scores, meta, count=1){
+  const aN=aIds.map(id=>netHoles(idx(id),r,scores,meta)), bN=bIds.map(id=>netHoles(idx(id),r,scores,meta));
+  const out=[]; let up=0;
+  holeData(r,meta).forEach(h=>{ const a=sideValue(aN,h.hole,count), b=sideValue(bN,h.hole,count);
+    let w=''; if(a!=null&&b!=null){ if(a<b){w='a';up++;} else if(b<a){w='b';up--;} else w='h'; }
+    out.push({hole:h.hole, par:h.par, a, b, w, up}); });
+  return out;
 }
 
 // Cup standings: points auto-derived from each round's matches (match win ×
