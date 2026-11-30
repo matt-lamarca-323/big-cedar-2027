@@ -1,0 +1,13 @@
+rules_version = '2';
+// Big Cedar 2027 live scoring.
+// Open read; writes limited to the app's own collections. The board has no
+// Firebase Auth login (players use a name + PIN in the app), so requests are
+// unauthenticated — these rules intentionally allow that for the trip.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{coll}/{doc=**} {
+      allow read: if true;
+      allow write: if coll in ['scores', 'players', 'cup', 'meta'];
+    }
+  }
+}
