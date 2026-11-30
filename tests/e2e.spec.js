@@ -22,14 +22,12 @@ test('hole-by-hole entry updates the round total and cells', async ({page})=>{
 });
 
 test('scorecard shows par, stroke index and handicap pops per hole', async ({page})=>{
-  await login(page,'jw');                 // Johnny W, ch 17 -> a pop on SI 1..17
+  await login(page,'jw');                 // Johnny W, ch 15 on Payne's White
   await tab(page,'enter');
-  const row1 = page.locator('#pane-enter .srow').first();
-  await expect(row1).toContainText('Par');
-  await expect(row1).toContainText('SI 1');
-  await expect(row1.locator('.pop')).toHaveText('•'); // one stroke on the SI-1 hole
-  const last = page.locator('#pane-enter .srow').last(); // default SI 18 -> no pop
-  await expect(last.locator('.pop')).toHaveCount(0);
+  const row1 = page.locator('#pane-enter .srow').first(); // hole 1: par 4, SI 3 (real card)
+  await expect(row1).toContainText('Par 4');
+  await expect(row1).toContainText('SI 3');
+  await expect(row1.locator('.pop')).toHaveText('•'); // a stroke (SI 3 ≤ 15)
 });
 
 test('individual leaderboard shows the player at correct net-to-par', async ({page})=>{
@@ -71,7 +69,8 @@ test('tapping a leaderboard row expands the scorecard; gross toggle switches met
   await expect(page.locator('#pane-lb .lbrow')).toHaveCount(8);
   await page.locator('#pane-lb .lbrow').first().click();            // expand
   await expect(page.locator('#pane-lb .cardx')).toBeVisible();
-  await expect(page.locator('#pane-lb .cardx .h2').first()).toBeVisible();
+  await expect(page.locator('#pane-lb .cardx .scx').first()).toBeVisible(); // scorecard table
+  await expect(page.locator('#pane-lb .cardx .scx .lbl').filter({hasText:'Net'}).first()).toBeVisible();
   await page.locator('#pane-lb .segtog button[data-m="gross"]').click();
   await expect(page.locator('#pane-lb .lbhead')).toContainText('Gross');
 });

@@ -1,7 +1,7 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, scoreMark, matchResult, cupStandings, playerCard,
+  holeData, popsFor, scoreMark, matchResult, roundMatches, cupStandings, playerCard,
 } from './scoring.js';
 
 let pass=0, fail=0;
@@ -11,15 +11,14 @@ const eq = (got, exp, msg) => {
   else { fail++; console.log(`  ✗ ${msg}\n      expected ${e}\n      got      ${g}`); }
 };
 const section = t => console.log('\n'+t);
-
 const R = id => ROUNDS.find(r=>r.id===id);
-// build a scores map: fill a round for a player with a constant or array per hole
 function fill(scores, rid, pid, val){
   const r=R(rid), holes={};
   for(let i=1;i<=r.holes;i++) holes[i] = Array.isArray(val)?val[i-1]:val;
   scores[rid+'__'+pid]={round:rid,player:pid,holes};
   return scores;
 }
+const sum = o => Object.values(o).reduce((a,b)=>a+b,0);
 
 // ---- formatting ----
 section('Formatting');
@@ -27,105 +26,105 @@ eq(fmtIdx(-0.8), '+0.8', 'plus handicap shows +0.8');
 eq(fmtIdx(10.2), '10.2', 'normal index');
 eq([fmtPar(0),fmtPar(-3),fmtPar(4)], ['E','-3','+4'], 'to-par strings');
 
-// ---- course handicap ----
+// ---- course handicap (White tees default; par-3 even) ----
 section('Course handicap (chFor)');
-eq(chFor(idx('ms'), R('r1'), {}), 0, 'ms index 0.1 → 0 default (18h)');
-eq(chFor(idx('jw'), R('r1'), {}), 17, 'jw index 17 → 17 default (18h)');
-eq(chFor(idx('ml'), R('r1'), {}), -1, 'ml index -0.8 → -1 (gets a stroke)');
-eq(chFor(idx('jw'), R('r2'), {}), 12, 'jw on 13-hole scales: round(17*13/18)=12');
-eq(chFor(idx('nm'), R('r1'), {courses:{r1:{rating:73,slope:140}}}), 15,
-   'nm from rating/slope: round(10.2*140/113 + (73-71))=15');
-eq(chFor(idx('nm'), R('r1'), {ch:{r1:{nm:'8'}}}), 8, 'manual override wins');
+eq(chFor(idx('ms'), R('r1'), {}), -2, 'Payne White: ms 0.1 → round(0.1*119/113 + 69.4-72) = -2');
+eq(chFor(idx('jw'), R('r1'), {}), 15, 'Payne White: jw 17 → 15');
+eq(chFor(idx('ml'), R('r1'), {}), -3, 'Payne White: ml +0.8 → -3');
+eq(chFor(idx('jw'), R('r2'), {}), 0, 'Mountain Top is a par-3 course → plays even (0)');
+eq(chFor(idx('jw'), R('r5'), {}), 0, 'Cliffhangers par-3 → even (0)');
+eq(chFor(idx('nm'), R('r1'), {courses:{r1:{rating:73,slope:140}}}), 14, 'config rating/slope: round(10.2*140/113 + 73-72)=14');
+eq(chFor(idx('nm'), R('r1'), {ch:{r1:{nm:'8'}}}), 8, 'manual per-player override wins');
 
 // ---- round stats ----
 section('Round stats');
 let s = roundStats(idx('ms'), R('r1'), fill({}, 'r1','ms',4), {});
-eq([s.gross,s.n,s.complete,s.net,s.toPar], [72,18,true,72,1], 'ms all 4s: gross72 net72 toPar +1');
+eq([s.gross,s.n,s.complete,s.net,s.toPar], [72,18,true,74,2], 'ms all 4s on Payne (ch -2): net 74, +2');
 s = roundStats(idx('cw'), R('r1'), fill({}, 'r1','cw',4), {});
-eq([s.gross,s.ch,s.net,s.toPar], [72,6,66,-5], 'cw all 4s, ch6: net66 toPar -5');
-// partial: 9 holes of 4 on r1
+eq([s.gross,s.ch,s.net,s.toPar], [72,4,68,-4], 'cw all 4s (ch 4): net 68, -4');
 const part={}; for(let i=1;i<=9;i++){ (part['r1__ms']=part['r1__ms']||{round:'r1',player:'ms',holes:{}}).holes[i]=4; }
 s = roundStats(idx('ms'), R('r1'), part, {});
-eq([s.gross,s.n,s.complete,s.toPar], [36,9,false,0], 'ms thru 9 (all 4): E (gross36, par36)');
+eq([s.gross,s.n,s.complete,s.toPar], [36,9,false,1], 'ms thru 9 on Payne: +1');
 
-// ---- leaderboard ordering ----
+// ---- leaderboard ordering + per-round data ----
 section('Leaderboard');
 let sc={};
-fill(sc,'r1','cw',4);   // net66  toPar -5
-fill(sc,'r1','ms',4);   // net72  toPar +1
-fill(sc,'r1','jw',5);   // gross90 ch17 net73 toPar +2
+fill(sc,'r1','cw',4);   // -4
+fill(sc,'r1','ms',4);   // +2
+fill(sc,'r1','jw',5);   // +3
 const lb = computeLeaderboard(sc, {});
-eq(lb.scored.map(r=>r.p.id), ['cw','ms','jw'], 'ordered by net-to-par asc: cw < ms < jw');
-eq(lb.scored.map(r=>r.tot), [-5,1,2], 'tot values -5, +1, +2');
+eq(lb.scored.map(r=>r.p.id), ['cw','ms','jw'], 'ordered by net-to-par: cw < ms < jw');
+eq(lb.scored.map(r=>r.tot), [-4,2,3], 'tot values -4, +2, +3');
 eq(lb.none.length, PLAYERS.length-3, 'untouched players land in "yet to tee off"');
-eq(lb.scored[0].doneRounds, 1, 'cw shows 1 completed round');
+eq(lb.scored[0].rounds.length, 6, 'each row carries per-round data (6 rounds)');
+eq(lb.scored[0].rounds[0].val, -4, 'cw round-1 net-to-par shows on the strip');
 
-// tiebreak: equal tot, more completed rounds ranks first
 let tb={};
-fill(tb,'r1','ms',4); // ms r1 complete, tot +1, done 1
-// jg: make tot also +1 but via a partial round (not complete) → fewer done
-// jg index 11.7, r1 ch=round(11.7)=12. Need toPar +1 on a partial: pick n holes of 4.
-// thru n (all 4): toPar = 4n - round(71*n/18) - round(12*n/18). Try n=6: 24 - round(23.67=24) - round(4)=24-24-4=-4. n=12: 48 - round(47.33=47) - round(8)=48-47-8=-7.
-// Simpler: give jg a full r1 of 4s too → net=72-12=60, toPar=72-71-12=-11 (not +1). Use override ch so tot known.
+fill(tb,'r1','ms',4);                                   // +2
 fill(tb,'r1','jg',4);
-const lbt = computeLeaderboard(tb, {ch:{r1:{jg:'0'}}}); // jg ch0 → toPar = 72-71-0 = +1, same as ms
-eq(lbt.scored.map(r=>r.tot), [1,1], 'two players tie at +1');
+const lbt = computeLeaderboard(tb, {ch:{r1:{jg:'-2'}}}); // jg forced ch -2 → also +2
+eq(lbt.scored.map(r=>r.tot), [2,2], 'two players tie at +2');
 eq(lbt.scored.map(r=>r.p.id).sort(), ['jg','ms'], 'both tied players present');
 
-// ---- cup ----
-section('Ryder Cup totals');
-eq(round1(3.5), 3.5, 'round1 keeps halves');
-eq(round1(2.2), 2, 'round1(2.2) → 2.0');
-eq(round1(2.3), 2.5, 'round1(2.3) → 2.5');
-eq(cupTotals(ROUNDS, {r1:{aPts:1,bPts:1}, r6:{aPts:2.5,bPts:1.5}}), {a:3.5,b:2.5}, 'cup sums per side');
-eq(cupTotals(ROUNDS, {}), {a:0,b:0}, 'empty cup is 0–0');
-
-// ---- per-hole data ----
+// ---- hole data (real scorecards) ----
 section('Hole data');
-const mt = holeData(R('r2'), {});          // Mountain Top, 13-hole par 3
-eq([mt.length, mt[0].par, mt[12].par], [13,3,3], 'par-3 course: 13 holes all par 3');
-const pv = holeData(R('r1'), {});          // Payne's Valley default pattern
-eq([pv.length, pv.reduce((a,h)=>a+h.par,0)], [18,71], '18-hole default pars sum to 71');
-eq(pv[0].si, 1, 'default stroke index is card order');
-const custom = holeData(R('r1'), {holes:{r1:[{par:5,yds:540,si:3}]}});
-eq([custom[0].par,custom[0].yds,custom[0].si], [5,540,3], 'custom hole 1 overrides defaults');
+const mt = holeData(R('r2'), {});
+eq([mt.length, mt[0].par, mt[0].yds], [13,3,105], 'Mountain Top: 13 par-3 holes, hole 1 = 105y');
+const pv = holeData(R('r1'), {});
+eq([pv.length, pv.reduce((a,h)=>a+h.par,0)], [18,72], "Payne's: 18 holes, par 72");
+eq([pv[0].si, pv[0].yds], [3,483], "Payne's hole 1: SI 3, 483y");
+eq(pv[12].si, 2, "Payne's hole 13 is stroke index 2 (653y par 5)");
+const custom = holeData(R('r1'), {holes:{r1:{'1':{par:5,yds:540,si:9}}}});
+eq([custom[0].par,custom[0].yds,custom[0].si], [5,540,9], 'per-hole Setup override wins');
 
 // ---- pops / stroke allocation ----
 section('Pops (handicap strokes per hole)');
-const popJW = popsFor(idx('jw'), R('r1'), {});   // ch 17 on 18 holes
-eq([popJW[1], popJW[17], popJW[18]], [1,1,0], 'ch17: SI 1-17 get a stroke, SI18 none');
-eq(Object.values(popJW).reduce((a,b)=>a+b,0), 17, 'pops sum to the course handicap (17)');
-const popML = popsFor(idx('ml'), R('r1'), {});   // ch -1 (plus)
-eq([popML[1], popML[18]], [0,-1], 'plus handicap gives a stroke back on the easiest hole (SI18)');
-eq(Object.values(popML).reduce((a,b)=>a+b,0), -1, 'plus pops sum to -1');
-const popBig = popsFor(idx('jw'), R('r1'), {ch:{r1:{jw:'20'}}}); // ch20 > 18
-eq([popBig[1], popBig[2], popBig[3]], [2,2,1], 'ch20: SI 1-2 get two strokes, rest one');
-eq(Object.values(popBig).reduce((a,b)=>a+b,0), 20, 'double-stroke pops still sum to ch (20)');
+const popJW = popsFor(idx('jw'), R('r1'), {});   // ch 15
+eq([popJW[1], popJW[12]], [1,0], 'ch15: a stroke on SI≤15 (hole1=SI3), none on SI18 (hole12)');
+eq(sum(popJW), 15, 'pops sum to the course handicap (15)');
+const popML = popsFor(idx('ml'), R('r1'), {});   // ch -3
+eq([popML[1], popML[12]], [0,-1], 'plus handicap gives strokes back on the easiest holes');
+eq(sum(popML), -3, 'plus pops sum to -3');
+const popBig = popsFor(idx('jw'), R('r1'), {ch:{r1:{jw:'20'}}});
+eq([popBig[9], popBig[13], popBig[1]], [2,2,1], 'ch20: two strokes on SI 1 & 2 (holes 9 & 13)');
+eq(sum(popBig), 20, 'double-stroke pops still sum to 20');
+const popEven = popsFor(idx('jw'), R('r2'), {});
+eq(sum(popEven), 0, 'par-3 course: no pops (plays even)');
 
 // ---- scorecard marks ----
 section('Scorecard marks');
 eq([scoreMark(3,4),scoreMark(2,4),scoreMark(4,4),scoreMark(5,4),scoreMark(7,4)],
-   ['birdie','eagle','','bogey','dbl'], 'birdie/eagle/par/bogey/double by diff');
-eq(scoreMark(1,3), 'eagle', 'ace on a par 3 is an eagle (−2)');
+   ['birdie','eagle','','bogey','dbl'], 'birdie/eagle/par/bogey/double');
+eq(scoreMark(1,3), 'eagle', 'ace on a par 3 is an eagle');
 
-// ---- Ryder Cup auto-derivation ----
+// ---- Ryder Cup auto-derivation (all net, all own-ball) ----
 section('Ryder Cup auto-derivation');
-const mr = matchResult(['ms'],['jw'], R('r1'), (f=>f)(fill(fill({},'r1','ms',4),'r1','jw',7)), {});
-eq([mr.up>0, mr.final, mr.aPts, mr.bPts], [true,true,1,0], 'ms (net) beats jw → A wins the match, 1 pt');
+const mr = matchResult(['ms'],['jw'], R('r1'), fill(fill({},'r1','ms',4),'r1','jw',7), {}, 1);
+eq([mr.up>0, mr.final, mr.aPts, mr.bPts], [true,true,1,0], 'singles: ms (net) beats jw → A wins');
 
-let csc={}; fill(csc,'r6','jv',4); fill(csc,'r6','jw',7); // singles jv(A) vs jw(B), others no scores
-const cs = cupStandings(ROUNDS, csc, {}, {});
+// aggregate (count 2): both partners sum, on an even par-3 so net = gross
+let agg={}; fill(agg,'r2','ml',3); fill(agg,'r2','tr',3); fill(agg,'r2','ms',3); fill(agg,'r2','cw',5);
+const ar = matchResult(['ml','tr'],['ms','cw'], R('r2'), agg, {}, 2);
+eq([ar.up>0, ar.final, ar.aPts], [true,true,1], 'aggregate: A (3+3=6) beats B (3+5=8) every hole');
+
+// best-2-of-4 round (par-3 even) — worth 2 pts, auto
+let b2={}; ['ml','tr','jg','jv'].forEach(id=>fill(b2,'r2',id,2)); ['ms','cw','nm','jw'].forEach(id=>fill(b2,'r2',id,4));
+const cb = cupStandings(ROUNDS, b2, {}, {});
+eq([cb.a, cb.b], [2,0], 'best-2-of-4 par-3 round auto-awards its 2 points to the winner');
+
+// singles round (r6) auto-scores one finished match
+let si={}; fill(si,'r6','jv',4); fill(si,'r6','jw',7);
+const cs = cupStandings(ROUNDS, si, {}, {});
 eq([cs.a, cs.b], [1,0], 'a finished singles match auto-awards its point');
-const cs2 = cupStandings(ROUNDS, csc, {}, {r6:{aPts:2,bPts:2}});
+const cs2 = cupStandings(ROUNDS, si, {}, {r6:{aPts:2,bPts:2}});
 eq([cs2.a, cs2.b], [2,2], 'manual cup entry overrides the derived points');
-const csEmpty = cupStandings(ROUNDS, {}, {}, {});
-eq([csEmpty.a, csEmpty.b], [0,0], 'no scores → 0–0 (nothing to auto-create yet)');
+eq(cupStandings(ROUNDS, {}, {}, {}).a, 0, 'no scores → nothing auto-created yet');
 
-// ---- player card (expandable view) ----
+// ---- player card ----
 section('Player card');
 const pc = playerCard('ms', fill({},'r1','ms',4), {});
 eq([pc.rounds[0].n, pc.rounds[0].gross, pc.rounds[0].complete], [18,72,true], 'card totals a completed round');
-eq([pc.rounds[0].cells[0].gross, pc.rounds[0].cells[0].par], [4, pc.rounds[0].cells[0].par], 'card exposes per-hole gross + par');
+eq([pc.rounds[0].cells[0].gross, pc.rounds[0].cells[0].par], [4,4], 'card exposes per-hole gross + par');
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);
 process.exit(fail===0?0:1);

@@ -62,9 +62,9 @@
 
   /* leaderboard */
   h2.ph{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);margin:0 0 12px}
-  .lbrow{display:grid;grid-template-columns:24px 20px 1fr auto;gap:10px;align-items:center;background:var(--card);
-    border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px}
+  .lbrow{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin-bottom:8px}
   .lbrow.lead{border-color:var(--brass)}
+  .lbtop{display:grid;grid-template-columns:22px 20px 1fr auto;gap:10px;align-items:center}
   .lbrow .pos{font-family:var(--mono);font-weight:600;color:var(--muted);text-align:center}
   .lbrow.lead .pos{color:var(--brass)}
   .tc{font-family:var(--mono);font-size:10px;font-weight:700;width:20px;height:20px;border-radius:5px;display:grid;place-items:center}
@@ -73,6 +73,13 @@
   .lbrow .nm small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted);font-weight:400}
   .lbrow .sc{font-family:var(--mono);font-size:20px;font-weight:600;text-align:right;min-width:40px}
   .sc.u{color:var(--good)}
+  .rstrip{display:flex;gap:4px;margin-top:9px}
+  .rstrip .rc{flex:1;min-width:0;text-align:center;border:1px solid var(--line);border-radius:6px;padding:3px 1px;font-family:var(--mono)}
+  .rstrip .rc i{display:block;font-size:8px;color:var(--muted);font-style:normal;letter-spacing:.02em}
+  .rstrip .rc b{font-size:12px;font-weight:600}
+  .rstrip .rc.na b{color:var(--muted);font-weight:400}
+  .rstrip .rc.live{border-color:var(--brass)}
+  .rstrip .rc.u b{color:var(--good)}
   .empty{text-align:center;color:var(--muted);font-size:13.5px;padding:28px 16px;border:1px dashed var(--line);border-radius:12px}
 
   /* cup */
@@ -143,24 +150,31 @@
   /* traditional score marks: circle birdie, double-circle eagle, square bogey, double-square double+ */
   .mk{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .12em;line-height:1}
   .mk.birdie{border:1.5px solid var(--good);border-radius:50%}
-  .mk.eagle{border:1.5px solid var(--good);border-radius:50%;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--good)}
+  .mk.eagle{border:1.5px solid var(--good);border-radius:50%;box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--good)}
   .mk.bogey{border:1.5px solid var(--muted)}
-  .mk.dbl{border:1.5px solid var(--bad);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--bad)}
+  .mk.dbl{border:1.5px solid var(--bad);box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--bad)}
   /* expandable player scorecard */
   .lbrow.clk{cursor:pointer}
   .cardx{background:var(--card);border:1px solid var(--brass);border-radius:10px;padding:11px 13px;margin:-4px 0 10px}
-  .cardx .rr{padding:9px 0;border-top:1px solid var(--line)}
+  .cardx .rr{padding:11px 0;border-top:1px solid var(--line)}
   .cardx .rr:first-child{border-top:0;padding-top:0}
-  .cardx .rrh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:12.5px;flex-wrap:wrap}
+  .cardx .rrh{display:flex;align-items:baseline;gap:8px;margin-bottom:9px;font-size:12.5px;flex-wrap:wrap}
   .cardx .rrh b{font-family:var(--serif);font-size:14px}
-  .cardx .rrh .rt{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
-  .cardx .rrh .rt b{font-family:var(--mono);color:var(--ink);font-size:13px}
-  .cardx .hls{display:flex;flex-wrap:wrap;gap:4px}
-  .cardx .h2{width:28px;text-align:center;font-family:var(--mono)}
-  .cardx .h2 .n{font-size:8px;color:var(--muted)}
-  .cardx .h2 .s{font-size:13px;font-weight:600;display:flex;justify-content:center}
-  .cardx .h2 .s .mk{font-size:12px}
+  .cardx .rrh .rt{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
   .cardx .none{color:var(--muted);font-size:12px}
+  .scwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scx{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:11px}
+  .scx td{min-width:21px;height:23px;text-align:center;padding:0 1px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .scx tr:first-child td{border-top:1px solid var(--line)}
+  .scx td:first-child{border-left:1px solid var(--line)}
+  .scx .lbl{position:sticky;left:0;background:var(--card);text-align:left;padding:0 8px 0 4px;color:var(--muted);font-size:10px;min-width:40px;z-index:1}
+  .scx .hd td{color:var(--muted);font-size:9px}
+  .scx .sub,.scx .tot{background:color-mix(in srgb,var(--line) 30%,var(--card));font-weight:600}
+  .scx .tot{color:var(--brass)}
+  .scx tr.g td{font-weight:600}
+  .scx tr.nt td{color:var(--ink)}
+  .scx tr.nt .lbl{color:var(--good)}
+  .scx .mk{min-width:1.4em;height:1.4em;font-size:11px}
   /* cup match rows */
   .matchrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
   .matchrow:first-of-type{border-top:0}
@@ -377,10 +391,7 @@ async function seedRound(rid){
   for(const p of PLAYERS){ const holes={}; hd.forEach(hh=>holes[hh.hole]=Math.max(1,hh.par+rnd(-1,2)));
     await F.setDoc(F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes,by:p.id,at:Date.now()}); }
 }
-async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id);
-  // singles/four-ball auto-derive from the seeded scores; seed the two foursomes rounds
-  await F.setDoc(F.doc(db,col('cup'),'r2'), {aPts:1,bPts:1}, {merge:true});
-  await F.setDoc(F.doc(db,col('cup'),'r4'), {aPts:1.5,bPts:0.5}, {merge:true}); }
+async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id); } // every round auto-scores now
 async function clearTest(){
   const dels=[];
   Object.keys(SCORES).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('scores'),k))));
@@ -456,6 +467,21 @@ function render(){
   else if(active==='setup') renderSetup(pane);
 }
 
+function scTable(rr){
+  const cells=rr.cells, holes=rr.round.holes;
+  const front=cells.slice(0,Math.min(9,holes)), back=holes>9?cells.slice(9):[];
+  const sg=a=>a.reduce((x,c)=>x+(c.gross||0),0), sn=a=>a.reduce((x,c)=>x+(c.net!=null?c.net:0),0), sp=a=>a.reduce((x,c)=>x+c.par,0);
+  const hd=a=>a.map(c=>`<td>${c.hole}</td>`).join(''), pr=a=>a.map(c=>`<td>${c.par}</td>`).join('');
+  const gr=a=>a.map(c=>`<td>${c.gross==null?'·':markHtml(c.gross,c.par)}</td>`).join('');
+  const nr=a=>a.map(c=>`<td>${c.net==null?'·':c.net}</td>`).join('');
+  const B=(fn,sub)=> holes>9?`${fn(back)}<td class="sub">${sub}</td>`:'';
+  return `<div class="scwrap"><table class="scx">
+    <tr class="hd"><td class="lbl">Hole</td>${hd(front)}<td class="sub">Out</td>${B(hd,'In')}<td class="tot">Tot</td></tr>
+    <tr><td class="lbl">Par</td>${pr(front)}<td class="sub">${sp(front)}</td>${B(pr,sp(back))}<td class="tot">${rr.round.par}</td></tr>
+    <tr class="g"><td class="lbl">Gross</td>${gr(front)}<td class="sub">${sg(front)}</td>${B(gr,sg(back))}<td class="tot">${rr.gross}</td></tr>
+    <tr class="nt"><td class="lbl">Net</td>${nr(front)}<td class="sub">${sn(front)}</td>${B(nr,sn(back))}<td class="tot">${sn(front)+sn(back)}</td></tr>
+  </table></div>`;
+}
 function cardHtml(pid){
   const card=S.playerCard(pid,SCORES,META);
   if(card.rounds.every(rr=>rr.n===0)) return `<div class="cardx"><div class="none">No scores entered yet.</div></div>`;
@@ -464,11 +490,7 @@ function cardHtml(pid){
     const sess=(META.sessions&&META.sessions[rr.round.id])||rr.round.session;
     h+=`<div class="rr"><div class="rrh"><b>${esc(rr.round.name)}</b>
       <span class="mstat">${SESSION_LABEL[sess]}</span>
-      <span class="rt">thru ${rr.n}/${rr.round.holes} · gross <b>${rr.gross}</b> · net <b>${rr.complete?rr.net:'–'}</b></span></div>
-      <div class="hls">`;
-    rr.cells.forEach(c=>{ const show = c.gross==null ? '·' : markHtml(metric==='net'?c.net:c.gross, c.par);
-      h+=`<div class="h2"><div class="n">${c.hole}</div><div class="s">${show}</div></div>`; });
-    h+=`</div></div>`;
+      <span class="rt">thru ${rr.n}/${rr.round.holes}</span></div>${scTable(rr)}</div>`;
   });
   return h+`</div>`;
 }
@@ -488,11 +510,17 @@ function renderLB(el){
       const pos=i+1;
       const thru = r.cr?`thru ${r.cthru} · ${r.cr.day}` : `${r.doneRounds}/6 rds`;
       const sub = metric==='gross' ? `${thru} · ${r.grossStrokes} strokes` : thru;
+      const strip = r.rounds.map((rd,ri)=>{ const played=rd.n>0, live=played&&!rd.complete;
+        return `<span class="rc ${played?(rd.val<0?'u':''):'na'} ${live?'live':''}"><i>R${ri+1}</i><b>${played?fmtPar(rd.val):'–'}</b></span>`;
+      }).join('');
       const row=`<div class="lbrow clk ${i===0?'lead':''}" data-exp="${r.p.id}">
-        <div class="pos">${pos}</div>
-        <span class="tc ${teamOf(r.p.id)}">${teamOf(r.p.id)}</span>
-        <div class="nm">${esc(r.p.name)}<small>${sub}</small></div>
-        <div class="sc ${r.tot<0?'u':''}">${fmtPar(r.tot)}</div></div>`;
+        <div class="lbtop">
+          <div class="pos">${pos}</div>
+          <span class="tc ${teamOf(r.p.id)}">${teamOf(r.p.id)}</span>
+          <div class="nm">${esc(r.p.name)}<small>${sub}</small></div>
+          <div class="sc ${r.tot<0?'u':''}">${fmtPar(r.tot)}</div>
+        </div>
+        <div class="rstrip">${strip}</div></div>`;
       return row + (expanded===r.p.id ? cardHtml(r.p.id) : '');
     }).join('');
     html+=`<p class="hint" style="margin-top:10px">Tap a player to open their scorecard.</p>`;
@@ -527,16 +555,17 @@ function renderCup(el){
     <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
     <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
     <div class="cap">${a+b} of ${TOTAL_PTS} points · Team A vs Team B</div></div>`;
-  html+=`<p class="hint">Singles &amp; four-ball <b>auto-score</b> from the live net scores. Foursomes (one ball per side) you enter below${canEdit?'':' — log in to edit'}. Tap ± to override any round.</p>`;
+  html+=`<p class="hint">Every round <b>auto-scores</b> (net) from the live hole scores as match play. Tap ± to override a round if you need to${canEdit?'':' — log in to edit'}.</p>`;
   ROUNDS.forEach(r=>{
-    const per=st.per[r.id], pts=SESSION_PTS[per.sess], foursomes=per.sess==='foursomes';
+    const per=st.per[r.id], pts=SESSION_PTS[per.sess];
     html+=`<div class="sess"><div class="h"><span class="st">${esc(r.name)}</span>
       <span class="sf">${SESSION_LABEL[per.sess]}</span><span class="day">${r.day} · ${pts} pt${pts>1?'s':''}</span></div>`;
     per.matches.forEach(m=>{
-      const aN=m.a.map(id=>esc(idx(id).name)).join(' + '), bN=m.b.map(id=>esc(idx(id).name)).join(' + ');
-      const cls = foursomes?'':(m.up>0?'a':(m.up<0?'b':''));
+      const aN=m.type==='best2'?'Team A':m.a.map(id=>esc(idx(id).name)).join(' + ');
+      const bN=m.type==='best2'?'Team B':m.b.map(id=>esc(idx(id).name)).join(' + ');
+      const cls = m.up>0?'a':(m.up<0?'b':'');
       html+=`<div class="matchrow"><div class="ma"><span class="nm2">${aN}</span></div>
-        <span class="mstat ${cls}">${foursomes?'foursomes':esc(m.status)}</span>
+        <span class="mstat ${cls}">${esc(m.status)}</span>
         <div class="mb"><span class="nm2">${bN}</span></div></div>`;
     });
     html+=`<div class="step" style="margin-top:9px">
@@ -549,7 +578,7 @@ function renderCup(el){
           <button data-r="${r.id}" data-s="b" data-d="-1" ${canEdit?'':'disabled'}>–</button>
           <span class="v">${per.rb}</span>
           <button data-r="${r.id}" data-s="b" data-d="1" ${canEdit?'':'disabled'}>+</button></div></div>
-      </div>${per.manual?`<div class="derived"><button class="chip" data-reset="${r.id}" ${canEdit?'':'disabled'} style="font-size:11px;padding:4px 10px">↺ back to auto</button></div>`:(!foursomes?`<div class="derived">auto-scored — tap ± to override</div>`:'')}</div>`;
+      </div>${per.manual?`<div class="derived"><button class="chip" data-reset="${r.id}" ${canEdit?'':'disabled'} style="font-size:11px;padding:4px 10px">↺ back to auto</button></div>`:`<div class="derived">auto-scored — tap ± to override</div>`}</div>`;
   });
   el.innerHTML=html;
   el.querySelectorAll('.step button').forEach(btn=>btn.onclick=()=>{
