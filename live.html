@@ -35,7 +35,12 @@
   header.top{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--pine),var(--pine-deep));
     color:#F2EFE2;border-bottom:3px solid var(--brass);padding-top:env(safe-area-inset-top,0)}
   .top .bar{display:flex;align-items:center;gap:10px;height:54px;max-width:720px;margin:0 auto;padding:0 16px}
-  .top .bm{font-family:var(--serif);font-weight:600;font-size:17px}
+  .top .bm{font-family:var(--serif);font-weight:600;font-size:17px;color:#F2EFE2;text-decoration:none}
+  a.bm:hover{opacity:.85}
+  .segtog{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-left:auto}
+  .segtog button{border:0;background:var(--card);color:var(--muted);font-weight:600;font-size:12px;padding:5px 11px;cursor:pointer}
+  .segtog button[aria-pressed="true"]{background:var(--pine);color:#F2EFE2}
+  .lbhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .top .bm .yr{color:var(--brass-bright)}
   .top .me{margin-left:auto;font-size:12px;color:#CBD4C6;display:flex;align-items:center;gap:8px}
   .top .me b{color:#F2EFE2}
@@ -135,6 +140,36 @@
   .srow .sval .dot{color:var(--muted)}
   .srow .hnet{font-size:11px;font-weight:600;color:var(--muted)}
   .srow .hnet.u{color:var(--good)}
+  /* traditional score marks: circle birdie, double-circle eagle, square bogey, double-square double+ */
+  .mk{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;padding:0 .12em;line-height:1}
+  .mk.birdie{border:1.5px solid var(--good);border-radius:50%}
+  .mk.eagle{border:1.5px solid var(--good);border-radius:50%;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--good)}
+  .mk.bogey{border:1.5px solid var(--muted)}
+  .mk.dbl{border:1.5px solid var(--bad);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--bad)}
+  /* expandable player scorecard */
+  .lbrow.clk{cursor:pointer}
+  .cardx{background:var(--card);border:1px solid var(--brass);border-radius:10px;padding:11px 13px;margin:-4px 0 10px}
+  .cardx .rr{padding:9px 0;border-top:1px solid var(--line)}
+  .cardx .rr:first-child{border-top:0;padding-top:0}
+  .cardx .rrh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:12.5px;flex-wrap:wrap}
+  .cardx .rrh b{font-family:var(--serif);font-size:14px}
+  .cardx .rrh .rt{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .cardx .rrh .rt b{font-family:var(--mono);color:var(--ink);font-size:13px}
+  .cardx .hls{display:flex;flex-wrap:wrap;gap:4px}
+  .cardx .h2{width:28px;text-align:center;font-family:var(--mono)}
+  .cardx .h2 .n{font-size:8px;color:var(--muted)}
+  .cardx .h2 .s{font-size:13px;font-weight:600;display:flex;justify-content:center}
+  .cardx .h2 .s .mk{font-size:12px}
+  .cardx .none{color:var(--muted);font-size:12px}
+  /* cup match rows */
+  .matchrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+  .matchrow:first-of-type{border-top:0}
+  .matchrow .nm2{font-size:12.5px;font-weight:600}
+  .matchrow .ma{text-align:right}.matchrow .mb{text-align:left}
+  .mstat{font-family:var(--mono);font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .mstat.a{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+  .mstat.b{color:var(--brass);border-color:color-mix(in srgb,var(--brass) 45%,var(--line))}
+  .derived{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:7px}
   /* per-hole editor */
   .holeedit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
   .holeedit summary{font-size:12px;color:var(--brass);font-weight:600;cursor:pointer}
@@ -203,7 +238,7 @@
 
 <header class="top">
   <div class="bar">
-    <span class="bm">Big Cedar <span class="yr">’27</span> · Live</span>
+    <a class="bm" href="index.html" title="Back to home">Big Cedar <span class="yr">’27</span> · Live</a>
     <span class="me" id="me" hidden></span>
   </div>
 </header>
@@ -241,6 +276,8 @@ let SCORES={}, PLAYERDOCS={}, META={}, CUP={};
 let ME=null; // pid
 let active='lb';
 let enterRound = ROUNDS[0].id, selHole=1;
+let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
+let expanded=null;         // pid whose scorecard is expanded on the leaderboard
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
 // into test_* collections on the same Firebase; ?e2e=1 uses the in-memory mock.
 let PFX='', SANDBOX=false;
@@ -341,7 +378,9 @@ async function seedRound(rid){
     await F.setDoc(F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes,by:p.id,at:Date.now()}); }
 }
 async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id);
-  await F.setDoc(F.doc(db,col('cup'),'r1'), {aPts:1.5,bPts:0.5}, {merge:true}); }
+  // singles/four-ball auto-derive from the seeded scores; seed the two foursomes rounds
+  await F.setDoc(F.doc(db,col('cup'),'r2'), {aPts:1,bPts:1}, {merge:true});
+  await F.setDoc(F.doc(db,col('cup'),'r4'), {aPts:1.5,bPts:0.5}, {merge:true}); }
 async function clearTest(){
   const dels=[];
   Object.keys(SCORES).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('scores'),k))));
@@ -417,36 +456,58 @@ function render(){
   else if(active==='setup') renderSetup(pane);
 }
 
+function cardHtml(pid){
+  const card=S.playerCard(pid,SCORES,META);
+  if(card.rounds.every(rr=>rr.n===0)) return `<div class="cardx"><div class="none">No scores entered yet.</div></div>`;
+  let h=`<div class="cardx">`;
+  card.rounds.forEach(rr=>{ if(rr.n===0) return;
+    const sess=(META.sessions&&META.sessions[rr.round.id])||rr.round.session;
+    h+=`<div class="rr"><div class="rrh"><b>${esc(rr.round.name)}</b>
+      <span class="mstat">${SESSION_LABEL[sess]}</span>
+      <span class="rt">thru ${rr.n}/${rr.round.holes} · gross <b>${rr.gross}</b> · net <b>${rr.complete?rr.net:'–'}</b></span></div>
+      <div class="hls">`;
+    rr.cells.forEach(c=>{ const show = c.gross==null ? '·' : markHtml(metric==='net'?c.net:c.gross, c.par);
+      h+=`<div class="h2"><div class="n">${c.hole}</div><div class="s">${show}</div></div>`; });
+    h+=`</div></div>`;
+  });
+  return h+`</div>`;
+}
+
 function renderLB(el){
-  const {scored,none}=S.computeLeaderboard(SCORES,META);
+  const {scored,none}=S.computeLeaderboard(SCORES,META,metric);
   let html = SANDBOX ? `<div class="seedpanel"><b>Scenarios</b>
       <button data-seed="r1">Seed R1</button>
       <button data-seed="trip">Seed full trip</button>
       <button data-seed="clear">Clear test data</button></div>` : '';
-  html += `<h2 class="ph">Overall · Net to par</h2>`;
+  html += `<div class="lbhead"><h2 class="ph" style="margin:0">Overall · ${metric==='gross'?'Gross':'Net'} to par</h2>
+    <span class="segtog"><button data-m="net" aria-pressed="${metric==='net'}">Net</button><button data-m="gross" aria-pressed="${metric==='gross'}">Gross</button></span></div>`;
   if(scored.length===0){
     html+=`<div class="empty">No scores yet.<br>Head to <b>Enter</b> to tap in your holes — the board goes live the second you do.</div>`;
   } else {
     html+=scored.map((r,i)=>{
       const pos=i+1;
       const thru = r.cr?`thru ${r.cthru} · ${r.cr.day}` : `${r.doneRounds}/6 rds`;
-      return `<div class="lbrow ${i===0?'lead':''}">
+      const sub = metric==='gross' ? `${thru} · ${r.grossStrokes} strokes` : thru;
+      const row=`<div class="lbrow clk ${i===0?'lead':''}" data-exp="${r.p.id}">
         <div class="pos">${pos}</div>
         <span class="tc ${teamOf(r.p.id)}">${teamOf(r.p.id)}</span>
-        <div class="nm">${esc(r.p.name)}<small>${thru}</small></div>
+        <div class="nm">${esc(r.p.name)}<small>${sub}</small></div>
         <div class="sc ${r.tot<0?'u':''}">${fmtPar(r.tot)}</div></div>`;
+      return row + (expanded===r.p.id ? cardHtml(r.p.id) : '');
     }).join('');
+    html+=`<p class="hint" style="margin-top:10px">Tap a player to open their scorecard.</p>`;
   }
-  if(none.length) html+=`<p class="hint" style="margin-top:14px">Yet to tee off: ${none.map(r=>esc(r.p.name)).join(', ')}</p>`;
-  // cup mini
-  const {a,b}=cupTotals();
+  if(none.length) html+=`<p class="hint" style="margin-top:10px">Yet to tee off: ${none.map(r=>esc(r.p.name)).join(', ')}</p>`;
+  const {a,b}=cupStand();
   html+=`<h2 class="ph" style="margin-top:22px">Ryder Cup</h2>
     <div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
       <span class="mid">${a>CLINCH?'Team A wins':b>CLINCH?'Team B wins':'to '+CLINCH}</span>
       <span class="B"><span class="big">${b}</span></span></div>
       <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
-      <div class="cap">Team A &nbsp;•&nbsp; Team B &nbsp;—&nbsp; ${a+b} of ${TOTAL_PTS} points played</div></div>`;
+      <div class="cap">${a+b} of ${TOTAL_PTS} points · auto-scored from the matches</div></div>`;
   el.innerHTML=html;
+  el.querySelectorAll('.segtog button').forEach(b=>b.onclick=()=>{ metric=b.dataset.m; render(); });
+  el.querySelectorAll('.lbrow.clk').forEach(rw=>rw.onclick=()=>{ expanded = expanded===rw.dataset.exp?null:rw.dataset.exp; render(); });
   if(SANDBOX) el.querySelectorAll('.seedpanel button').forEach(btn=>btn.onclick=async()=>{
     el.querySelectorAll('.seedpanel button').forEach(x=>x.disabled=true);
     try{ const s=btn.dataset.seed; if(s==='clear') await clearTest(); else if(s==='trip') await seedTrip(); else await seedRound(s); }
@@ -455,46 +516,50 @@ function renderLB(el){
   });
 }
 
-const cupTotals = () => S.cupTotals(ROUNDS, CUP);
+const cupStand = () => S.cupStandings(ROUNDS, SCORES, META, CUP);
 const round1 = n => S.round1(n);
+const markHtml = (gross, par, big) => { const m=S.scoreMark(gross,par);
+  return `<span class="mk ${m}">${big?'<b>'+gross+'</b>':gross}</span>`; };
 
 function renderCup(el){
-  const {a,b}=cupTotals();
-  const canEdit=!!ME;
+  const st=cupStand(); const a=st.a, b=st.b, canEdit=!!ME;
   let html=`<div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
     <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
     <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
-    <div class="cap">${a+b} of ${TOTAL_PTS} points played · Team A vs Team B</div></div>`;
-  html+=`<p class="hint">${canEdit?'Set each session’s points as matches finish. Singles/four-ball you can also eyeball from the live leaderboard; foursomes you’ll enter here.':'Log in (Enter tab) to record points.'}</p>`;
+    <div class="cap">${a+b} of ${TOTAL_PTS} points · Team A vs Team B</div></div>`;
+  html+=`<p class="hint">Singles &amp; four-ball <b>auto-score</b> from the live net scores. Foursomes (one ball per side) you enter below${canEdit?'':' — log in to edit'}. Tap ± to override any round.</p>`;
   ROUNDS.forEach(r=>{
-    const pts=SESSION_PTS[r.session]; const c=CUP[r.id]||{}; const av=+c.aPts||0, bv=+c.bPts||0;
-    const pairTxt = r.session==='singles'
-      ? PAIRS.singles.map(m=>`${idx(m[0]).name} v ${idx(m[1]).name}`).join(' · ')
-      : PAIRS.team.slice(0,2).map((m,i)=>`${idx(PAIRS.team[i*2]?PAIRS.team[i*2][0]:m[0]).name}`).join('') ;
-    const pt = r.session==='singles'
-      ? PAIRS.singles.map(m=>`${esc(idx(m[0]).name)} v ${esc(idx(m[1]).name)}`).join('  ·  ')
-      : `${esc(idx('ml').name)}+${esc(idx('tr').name)} v ${esc(idx('ms').name)}+${esc(idx('cw').name)}  ·  ${esc(idx('jg').name)}+${esc(idx('jv').name)} v ${esc(idx('nm').name)}+${esc(idx('jw').name)}`;
+    const per=st.per[r.id], pts=SESSION_PTS[per.sess], foursomes=per.sess==='foursomes';
     html+=`<div class="sess"><div class="h"><span class="st">${esc(r.name)}</span>
-      <span class="sf">${SESSION_LABEL[r.session]}</span><span class="day">${r.day} · ${pts} pt${pts>1?'s':''}</span></div>
-      <div class="pair">${pt}</div>
-      <div class="step">
+      <span class="sf">${SESSION_LABEL[per.sess]}</span><span class="day">${r.day} · ${pts} pt${pts>1?'s':''}</span></div>`;
+    per.matches.forEach(m=>{
+      const aN=m.a.map(id=>esc(idx(id).name)).join(' + '), bN=m.b.map(id=>esc(idx(id).name)).join(' + ');
+      const cls = foursomes?'':(m.up>0?'a':(m.up<0?'b':''));
+      html+=`<div class="matchrow"><div class="ma"><span class="nm2">${aN}</span></div>
+        <span class="mstat ${cls}">${foursomes?'foursomes':esc(m.status)}</span>
+        <div class="mb"><span class="nm2">${bN}</span></div></div>`;
+    });
+    html+=`<div class="step" style="margin-top:9px">
         <div class="sd"><div class="t">Team A</div><div class="ctl">
           <button data-r="${r.id}" data-s="a" data-d="-1" ${canEdit?'':'disabled'}>–</button>
-          <span class="v">${av}</span>
+          <span class="v">${per.ra}</span>
           <button data-r="${r.id}" data-s="a" data-d="1" ${canEdit?'':'disabled'}>+</button></div></div>
-        <div class="vs">vs<br>${pts} up</div>
+        <div class="vs">${per.manual?'manual':'auto'}<br>${pts} up</div>
         <div class="sd"><div class="t">Team B</div><div class="ctl">
           <button data-r="${r.id}" data-s="b" data-d="-1" ${canEdit?'':'disabled'}>–</button>
-          <span class="v">${bv}</span>
+          <span class="v">${per.rb}</span>
           <button data-r="${r.id}" data-s="b" data-d="1" ${canEdit?'':'disabled'}>+</button></div></div>
-      </div></div>`;
+      </div>${per.manual?`<div class="derived"><button class="chip" data-reset="${r.id}" ${canEdit?'':'disabled'} style="font-size:11px;padding:4px 10px">↺ back to auto</button></div>`:(!foursomes?`<div class="derived">auto-scored — tap ± to override</div>`:'')}</div>`;
   });
   el.innerHTML=html;
   el.querySelectorAll('.step button').forEach(btn=>btn.onclick=()=>{
-    const rid=btn.dataset.r, side=btn.dataset.s, d=+btn.dataset.d, max=SESSION_PTS[ROUNDS.find(x=>x.id===rid).session];
-    const c=CUP[rid]||{}; let a=+c.aPts||0,b=+c.bPts||0;
-    if(side==='a') a=Math.max(0,Math.min(max, round1(a+d*0.5))); else b=Math.max(0,Math.min(max, round1(b+d*0.5)));
-    CUP[rid]={aPts:a,bPts:b}; writeCup(rid,{aPts:a,bPts:b}); render();
+    const rid=btn.dataset.r, side=btn.dataset.s, d=+btn.dataset.d, max=SESSION_PTS[st.per[rid].sess];
+    let av=st.per[rid].ra, bv=st.per[rid].rb;
+    if(side==='a') av=Math.max(0,Math.min(max, round1(av+d*0.5))); else bv=Math.max(0,Math.min(max, round1(bv+d*0.5)));
+    CUP[rid]={aPts:av,bPts:bv}; writeCup(rid,{aPts:av,bPts:bv}); render();
+  });
+  el.querySelectorAll('button[data-reset]').forEach(btn=>btn.onclick=()=>{
+    const rid=btn.dataset.reset; delete CUP[rid]; if(F&&F.deleteDoc) F.deleteDoc(F.doc(db,col('cup'),rid)); render();
   });
 }
 
@@ -518,7 +583,7 @@ function renderEnter(el){
     html+=`<div class="srow ${i===selHole?'sel':''} ${hasv?'done':''}" data-h="${i}">
       <div class="sh">${i}</div>
       <div class="sinfo"><span class="par">Par ${hh.par}</span>${hh.yds?`<span class="yd">${hh.yds}y</span>`:''}<span class="si">SI ${hh.si}</span>${popBadge}</div>
-      <div class="sval">${hasv?v:'<span class="dot">·</span>'}${net}</div>
+      <div class="sval">${hasv?markHtml(v,hh.par):'<span class="dot">·</span>'}${net}</div>
     </div>`;
   });
   html+=`</div>

@@ -65,6 +65,25 @@ test('test-mode scenario seeder populates and clears the board', async ({page})=
   await expect(page.locator('#pane-lb .empty')).toBeVisible();       // back to empty state
 });
 
+test('tapping a leaderboard row expands the scorecard; gross toggle switches metric', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('.seedpanel button[data-seed="r1"]').click();
+  await expect(page.locator('#pane-lb .lbrow')).toHaveCount(8);
+  await page.locator('#pane-lb .lbrow').first().click();            // expand
+  await expect(page.locator('#pane-lb .cardx')).toBeVisible();
+  await expect(page.locator('#pane-lb .cardx .h2').first()).toBeVisible();
+  await page.locator('#pane-lb .segtog button[data-m="gross"]').click();
+  await expect(page.locator('#pane-lb .lbhead')).toContainText('Gross');
+});
+
+test('cup auto-scores a seeded trip (no manual entry needed)', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await page.locator('#tabs button[data-tab="cup"]').click();
+  await expect(page.locator('#pane-cup .vs').filter({hasText:'auto'}).first()).toBeVisible();
+  await expect(page.locator('#pane-cup .cupbar .cap')).toContainText('14 of 14'); // all points scored
+});
+
 test('Ryder Cup points increment half a point per tap, per side', async ({page})=>{
   await login(page,'ms');
   await tab(page,'cup');

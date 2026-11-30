@@ -1,7 +1,7 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor,
+  holeData, popsFor, scoreMark, matchResult, cupStandings, playerCard,
 } from './scoring.js';
 
 let pass=0, fail=0;
@@ -101,6 +101,31 @@ eq(Object.values(popML).reduce((a,b)=>a+b,0), -1, 'plus pops sum to -1');
 const popBig = popsFor(idx('jw'), R('r1'), {ch:{r1:{jw:'20'}}}); // ch20 > 18
 eq([popBig[1], popBig[2], popBig[3]], [2,2,1], 'ch20: SI 1-2 get two strokes, rest one');
 eq(Object.values(popBig).reduce((a,b)=>a+b,0), 20, 'double-stroke pops still sum to ch (20)');
+
+// ---- scorecard marks ----
+section('Scorecard marks');
+eq([scoreMark(3,4),scoreMark(2,4),scoreMark(4,4),scoreMark(5,4),scoreMark(7,4)],
+   ['birdie','eagle','','bogey','dbl'], 'birdie/eagle/par/bogey/double by diff');
+eq(scoreMark(1,3), 'eagle', 'ace on a par 3 is an eagle (−2)');
+
+// ---- Ryder Cup auto-derivation ----
+section('Ryder Cup auto-derivation');
+const mr = matchResult(['ms'],['jw'], R('r1'), (f=>f)(fill(fill({},'r1','ms',4),'r1','jw',7)), {});
+eq([mr.up>0, mr.final, mr.aPts, mr.bPts], [true,true,1,0], 'ms (net) beats jw → A wins the match, 1 pt');
+
+let csc={}; fill(csc,'r6','jv',4); fill(csc,'r6','jw',7); // singles jv(A) vs jw(B), others no scores
+const cs = cupStandings(ROUNDS, csc, {}, {});
+eq([cs.a, cs.b], [1,0], 'a finished singles match auto-awards its point');
+const cs2 = cupStandings(ROUNDS, csc, {}, {r6:{aPts:2,bPts:2}});
+eq([cs2.a, cs2.b], [2,2], 'manual cup entry overrides the derived points');
+const csEmpty = cupStandings(ROUNDS, {}, {}, {});
+eq([csEmpty.a, csEmpty.b], [0,0], 'no scores → 0–0 (nothing to auto-create yet)');
+
+// ---- player card (expandable view) ----
+section('Player card');
+const pc = playerCard('ms', fill({},'r1','ms',4), {});
+eq([pc.rounds[0].n, pc.rounds[0].gross, pc.rounds[0].complete], [18,72,true], 'card totals a completed round');
+eq([pc.rounds[0].cells[0].gross, pc.rounds[0].cells[0].par], [4, pc.rounds[0].cells[0].par], 'card exposes per-hole gross + par');
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);
 process.exit(fail===0?0:1);

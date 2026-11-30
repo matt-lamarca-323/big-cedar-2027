@@ -63,27 +63,104 @@ export function roundStats(p, r, scores, meta){
   const ch = chFor(p, r, meta);
   const parThru = Math.round(r.par * n/r.holes);
   const strThru = Math.round(ch * n/r.holes);
-  return {gross, n, ch, complete:n===r.holes, net:gross-ch, toPar:gross-parThru-strThru};
+  return {gross, n, ch, complete:n===r.holes, net:gross-ch,
+          toPar:gross-parThru-strThru, grossToPar:gross-parThru, parThru};
 }
 
-// Overall net-to-par leaderboard across all six rounds.
-export function computeLeaderboard(scores, meta){
+// Overall leaderboard across all six rounds, by net-to-par (default) or gross-to-par.
+export function computeLeaderboard(scores, meta, metric='net'){
   const rows = PLAYERS.map(p=>{
-    let tot=0, any=false, cr=null, cthru=0;
-    ROUNDS.forEach(r=>{ const s=roundStats(p,r,scores,meta); if(s.n>0){ any=true; tot+=s.toPar; } });
+    let net=0, gross=0, grossStrokes=0, any=false, cr=null, cthru=0;
+    ROUNDS.forEach(r=>{ const s=roundStats(p,r,scores,meta);
+      if(s.n>0){ any=true; net+=s.toPar; gross+=s.grossToPar; grossStrokes+=s.gross; } });
     for(const r of ROUNDS){ const s=roundStats(p,r,scores,meta); if(s.n>0 && s.n<r.holes){ cr=r; cthru=s.n; } }
     const doneRounds = ROUNDS.filter(r=>roundStats(p,r,scores,meta).complete).length;
-    return {p, tot, any, doneRounds, cr, cthru};
+    return {p, net, gross, grossStrokes, tot: metric==='gross'?gross:net, any, doneRounds, cr, cthru};
   });
   const scored = rows.filter(r=>r.any).sort((a,b)=> a.tot-b.tot || b.doneRounds-a.doneRounds);
   const none = rows.filter(r=>!r.any);
   return {scored, none};
 }
 
+// Full per-round scorecard for one player (for the expandable leaderboard view).
+export function playerCard(pid, scores, meta){
+  const p = idx(pid);
+  const rounds = ROUNDS.map(r=>{
+    const holes = holesOf(scores, r.id, pid), hd = holeData(r, meta), pops = popsFor(p, r, meta);
+    const cells = hd.map(h=>{ const g=holes[h.hole], has=(g!=null&&g!==''); const pop=pops[h.hole]||0;
+      return {hole:h.hole, par:h.par, si:h.si, pop, gross:has?+g:null, net:has?(+g-pop):null}; });
+    const n = cells.filter(c=>c.gross!=null).length;
+    const gross = cells.reduce((a,c)=>a+(c.gross||0),0);
+    return {round:r, cells, n, gross, ch:chFor(p,r,meta), net:gross-chFor(p,r,meta), complete:n===r.holes};
+  });
+  return {p, rounds};
+}
+
 export function cupTotals(rounds, cup){
   let a=0, b=0;
   rounds.forEach(r=>{ const c=cup[r.id]||{}; a+=+c.aPts||0; b+=+c.bPts||0; });
   return {a:round1(a), b:round1(b)};
+}
+
+// Scorecard mark vs par: eagle+ = double circle, birdie = circle,
+// bogey = square, double+ = double square, par = none.
+export function scoreMark(gross, par){
+  if(gross==null || par==null) return '';
+  const d = gross - par;
+  if(d <= -2) return 'eagle';
+  if(d === -1) return 'birdie';
+  if(d === 1) return 'bogey';
+  if(d >= 2) return 'dbl';
+  return '';
+}
+
+// ---- Ryder Cup auto-derivation from hole scores ----
+// Net strokes per hole for a player (gross minus pops).
+export function netHoles(p, r, scores, meta){
+  const holes=holesOf(scores,r.id,p.id), pops=popsFor(p,r,meta), net={};
+  holeData(r,meta).forEach(h=>{ const g=holes[h.hole]; if(g!=null&&g!=='') net[h.hole]=(+g)-(pops[h.hole]||0); });
+  return net;
+}
+const bestNet = (nets,h) => { let b=null; nets.forEach(nm=>{ if(nm[h]!=null) b=(b==null?nm[h]:Math.min(b,nm[h])); }); return b; };
+
+// Match play result between side A (ids) and side B (ids), best-ball net.
+// Positive `up` = A ahead. Awards points when the match is final/closed out.
+export function matchResult(aIds, bIds, r, scores, meta){
+  const aN=aIds.map(id=>netHoles(idx(id),r,scores,meta)), bN=bIds.map(id=>netHoles(idx(id),r,scores,meta));
+  let up=0, played=0;
+  for(let h=1;h<=r.holes;h++){ const a=bestNet(aN,h), b=bestNet(bN,h); if(a==null||b==null) continue; played++; if(a<b) up++; else if(b<a) up--; }
+  const remaining=r.holes-played, decided=Math.abs(up)>remaining, final=(played===r.holes||decided);
+  let status;
+  if(played===0) status='—';
+  else if(decided) status=`${up>0?'A':'B'} ${Math.abs(up)}&${remaining}`;
+  else if(up===0) status = played===r.holes ? 'Halved' : `AS · thru ${played}`;
+  else status = `${up>0?'A':'B'} ${Math.abs(up)} up${final?'':` · thru ${played}`}`;
+  return {up, played, remaining, final, status, aPts: up>0?1:(up<0?0:0.5), bPts: up<0?1:(up>0?0:0.5)};
+}
+
+// Matches for a round based on its session type + default pairings.
+export function roundMatches(r, scores, meta){
+  const sess=(meta.sessions&&meta.sessions[r.id])||r.session;
+  if(sess==='singles') return PAIRS.singles.map(m=>({type:'singles',a:[m[0]],b:[m[1]],foursomes:false,...matchResult([m[0]],[m[1]],r,scores,meta)}));
+  const pairs=[[PAIRS.team[0],PAIRS.team[2]],[PAIRS.team[1],PAIRS.team[3]]]; // A-pair vs B-pair
+  return pairs.map(([ap,bp])=> sess==='foursomes'
+    ? {type:'foursomes',a:ap,b:bp,foursomes:true,final:false,played:0,aPts:0,bPts:0,status:'enter manually'}
+    : {type:'fourball',a:ap,b:bp,foursomes:false,...matchResult(ap,bp,r,scores,meta)});
+}
+
+// Cup standings: auto-derived points for singles/four-ball rounds (counted
+// once each match is final), manual entry (cup doc) for foursomes or any override.
+export function cupStandings(rounds, scores, meta, cup){
+  let a=0, b=0; const per={};
+  rounds.forEach(r=>{
+    const ms=roundMatches(r,scores,meta), c=cup[r.id], manual=!!(c&&(c.aPts!=null||c.bPts!=null));
+    let ra=0, rb=0;
+    if(manual){ ra=+c.aPts||0; rb=+c.bPts||0; }
+    else ms.forEach(m=>{ if(m.final && !m.foursomes){ ra+=m.aPts; rb+=m.bPts; } });
+    per[r.id]={ra,rb,matches:ms,manual,sess:(meta.sessions&&meta.sessions[r.id])||r.session};
+    a+=ra; b+=rb;
+  });
+  return {a:round1(a), b:round1(b), per};
 }
 
 // Per-hole course data: par, yardage, stroke index. Pulls from
