@@ -1,0 +1,376 @@
+<title>Big Cedar 2027</title>
+<style>
+  /* Layout: a clubhouse "pairings & format sheet" — pine-green hero band over paper,
+     stacked ruled sections (itinerary, field, format, money) in a single centered column. */
+  :root{
+    --paper:#ECEEE5;      /* green-biased paper */
+    --ink:#18241D;
+    --card:#F7F8F1;
+    --pine:#1C4633;       /* deep forest — hero + headers */
+    --pine-deep:#112A1F;
+    --brass:#9C7A2C;      /* accent */
+    --brass-bright:#B9923C;
+    --muted:#5C6760;
+    --line:#D4D7CB;
+    --good:#2F7D52;
+    color-scheme:light;
+    --sans:"Libre Franklin",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --mono:"Spline Sans Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --paper:#0F1410; --ink:#E7E9DE; --card:#171D16;
+      --pine:#214E39; --pine-deep:#0C1D15;
+      --brass:#C7A355; --brass-bright:#D9B868;
+      --muted:#99A393; --line:#2B332A; --good:#5DB382;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#0F1410; --ink:#E7E9DE; --card:#171D16;
+    --pine:#214E39; --pine-deep:#0C1D15;
+    --brass:#C7A355; --brass-bright:#D9B868;
+    --muted:#99A393; --line:#2B332A; --good:#5DB382;
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;
+    -webkit-font-smoothing:antialiased;font-size:15px}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;text-wrap:balance;margin:0;line-height:1.08}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  a{color:inherit}
+
+  .wrap{max-width:860px;margin:0 auto;padding-inline:20px}
+
+  /* ---------- top nav ---------- */
+  .nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+    background:color-mix(in srgb,var(--paper) 86%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav .wrap{display:flex;align-items:center;gap:14px;height:52px}
+  .brandmark{font-family:var(--serif);font-weight:600;letter-spacing:.01em;font-size:16px;margin-right:auto}
+  .brandmark .yr{color:var(--brass)}
+  .nav a.lnk{font-size:12.5px;text-decoration:none;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.09em;font-weight:600}
+  .nav a.lnk:hover{color:var(--ink)}
+  .nav .hide-sm{display:inline}
+  .tgl{background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;
+    width:30px;height:30px;cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center}
+  .tgl:hover{color:var(--ink);border-color:var(--brass)}
+
+  /* ---------- hero ---------- */
+  .hero{background:
+      radial-gradient(120% 90% at 80% -10%,color-mix(in srgb,var(--pine) 60%,#000 0%) 0%,transparent 55%),
+      linear-gradient(180deg,var(--pine) 0%,var(--pine-deep) 100%);
+    color:#F2EFE2;border-bottom:3px solid var(--brass)}
+  .hero .wrap{padding-block:46px 40px}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--brass-bright);font-weight:700;margin-bottom:16px}
+  .hero h1{font-size:clamp(44px,11vw,78px);letter-spacing:-.015em;color:#F6F3E7}
+  .hero h1 em{font-style:italic;color:var(--brass-bright)}
+  .hero .sub{margin-top:14px;font-size:clamp(15px,3.4vw,18px);color:#CBD4C6;max-width:46ch}
+  .hero .meta{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px}
+  .pill{font-family:var(--mono);font-size:12.5px;letter-spacing:.02em;padding:7px 12px;border-radius:999px;
+    border:1px solid color-mix(in srgb,#F2EFE2 26%,transparent);color:#E7E4D6}
+  .pill b{color:var(--brass-bright);font-weight:600}
+
+  /* ---------- section frame ---------- */
+  section{padding-block:46px;border-bottom:1px solid var(--line)}
+  .shead{display:flex;align-items:baseline;gap:14px;margin-bottom:26px}
+  .snum{font-family:var(--mono);font-size:12px;color:var(--brass);letter-spacing:.1em;font-weight:500;
+    padding-top:6px}
+  .shead h2{font-size:clamp(26px,6vw,36px);letter-spacing:-.01em}
+  .shead .note{margin-left:auto;font-size:12.5px;color:var(--muted);max-width:22ch;text-align:right}
+
+  /* ---------- itinerary ---------- */
+  .day{margin-bottom:26px}
+  .day:last-child{margin-bottom:0}
+  .daylabel{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .daylabel .d{font-family:var(--serif);font-size:19px;font-weight:600}
+  .daylabel .ln{flex:1;height:1px;background:var(--line)}
+  .daylabel .dd{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .round{display:grid;grid-template-columns:76px 1fr;gap:16px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-left:3px solid var(--brass);
+    border-radius:10px;padding:14px 16px;margin-bottom:10px}
+  .round:last-child{margin-bottom:0}
+  .tee{text-align:center}
+  .tee .t{font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:-.02em}
+  .tee .t2{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+  .rmid .cx{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.1}
+  .rmid .tags{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;color:var(--muted);
+    border:1px solid var(--line);border-radius:5px;padding:2px 7px}
+  .tag.p3{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+  .cost{font-family:var(--mono);font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
+  .cost span{display:block;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.03em}
+
+  /* ---------- field ---------- */
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .team{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 10px}
+  .team h3{font-size:18px;display:flex;align-items:center;justify-content:space-between}
+  .team h3 .agg{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--muted)}
+  .team .cap{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;
+    margin:2px 0 10px}
+  .plr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  .plr .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-family:var(--mono);font-size:12px;font-weight:600;background:var(--pine);color:#F2EFE2}
+  .plr .nm{font-weight:600;font-size:14.5px}
+  .plr .hi{margin-left:auto;font-family:var(--mono);font-size:14px;font-weight:600}
+  .plr .hil{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+    margin-top:-2px;text-align:right}
+  .newbie{font-size:9px;background:var(--brass);color:#fff;border-radius:4px;padding:1px 5px;
+    letter-spacing:.06em;font-weight:700;text-transform:uppercase}
+  :root[data-theme="dark"] .newbie,:root:not([data-theme="light"]) .newbie{color:#1a1206}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .newbie{color:#1a1206}}
+
+  /* ---------- format cards ---------- */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .fcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .fcard .k{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--brass);font-weight:700;
+    margin-bottom:8px}
+  .fcard h3{font-size:19px;margin-bottom:8px}
+  .fcard p{margin:0;font-size:13.5px;color:var(--muted)}
+  .fcard p+p{margin-top:9px}
+  .fcard strong{color:var(--ink)}
+  .formula{grid-column:1/-1;background:var(--pine);color:#EEEBDC;border-radius:12px;padding:22px 20px;
+    border:1px solid var(--pine-deep)}
+  .formula .k{color:var(--brass-bright)}
+  .formula .eq{font-family:var(--mono);font-size:clamp(14px,3.6vw,18px);margin-top:10px;line-height:1.7;
+    letter-spacing:-.01em;overflow-x:auto}
+  .formula .eq b{color:var(--brass-bright);font-weight:600}
+  .formula .cap{margin-top:12px;font-size:12.5px;color:#BDC7BA}
+
+  /* ---------- money ---------- */
+  .money{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+  .paybox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .payrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;
+    border-top:1px solid var(--line);gap:12px}
+  .payrow:first-of-type{border-top:0}
+  .payrow .lbl{font-size:14px}
+  .payrow .lbl b{font-weight:600}
+  .payrow .lbl span{display:block;font-size:12px;color:var(--muted)}
+  .payrow .amt{font-family:var(--mono);font-weight:600;font-size:16px;white-space:nowrap}
+  .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:14px;
+    border-top:2px solid var(--brass)}
+  .total .l{font-family:var(--serif);font-size:16px;font-weight:600}
+  .total .v{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--brass)}
+  .tallyrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;
+    padding:6px 0;color:var(--muted)}
+  .tallyrow b{color:var(--ink);font-weight:600}
+
+  /* ---------- callout ---------- */
+  .lock{background:color-mix(in srgb,var(--brass) 12%,var(--card));border:1px solid var(--brass);
+    border-radius:12px;padding:18px 20px;margin-top:24px}
+  .lock .k{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--brass);font-weight:700}
+  .lock ul{margin:10px 0 0;padding-left:18px;font-size:13.5px}
+  .lock li{margin:5px 0}
+
+  /* ---------- footer ---------- */
+  footer{padding-block:34px 44px;text-align:center}
+  footer .def{font-size:13px;color:var(--muted);max-width:52ch;margin:0 auto}
+  footer .def b{color:var(--ink)}
+  footer .sig{font-family:var(--serif);font-size:15px;margin-top:16px;color:var(--brass)}
+
+  @media (max-width:620px){
+    .nav .hide-sm{display:none}
+    .teams,.cards,.money{grid-template-columns:1fr}
+    .round{grid-template-columns:66px 1fr;row-gap:8px}
+  }
+</style>
+
+<nav class="nav">
+  <div class="wrap">
+    <span class="brandmark">Big Cedar <span class="yr">’27</span></span>
+    <a class="lnk hide-sm" href="#itinerary">Itinerary</a>
+    <a class="lnk hide-sm" href="#field">Field</a>
+    <a class="lnk hide-sm" href="#format">Format</a>
+    <a class="lnk hide-sm" href="#money">Money</a>
+    <button class="tgl" id="tgl" title="Toggle theme" aria-label="Toggle light and dark">◑</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Big Cedar Lodge · Ridgedale, Missouri</div>
+    <h1>The <em>Ozarks</em> Invitational</h1>
+    <p class="sub">Three days, six rounds, eight players. Individual net stroke play for the overall, a daily net dogfight between two four-man sides, and a lot of par 3s with a view.</p>
+    <div class="meta">
+      <span class="pill"><b>3</b> days</span>
+      <span class="pill"><b>6</b> rounds</span>
+      <span class="pill"><b>8</b> players</span>
+      <span class="pill"><b>$900</b> pool</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ITINERARY -->
+  <section id="itinerary">
+    <div class="shead">
+      <span class="snum">01</span>
+      <h2>Itinerary</h2>
+      <span class="note">Tee times show the two-group split.</span>
+    </div>
+
+    <div class="day">
+      <div class="daylabel"><span class="d">Thursday</span><span class="ln"></span><span class="dd">Day 1 · 2 rounds</span></div>
+      <div class="round">
+        <div class="tee"><div class="t">9:30</div><div class="t2">/ 9:40 am</div></div>
+        <div class="rmid"><div class="cx">Payne’s Valley</div><div class="tags"><span class="tag">18 holes</span><span class="tag">Championship</span></div></div>
+      </div>
+      <div class="round">
+        <div class="tee"><div class="t">3:30</div><div class="t2">/ 3:40 pm</div></div>
+        <div class="rmid"><div class="cx">Mountain Top</div><div class="tags"><span class="tag p3">Par 3</span><span class="tag">13 holes</span></div></div>
+      </div>
+    </div>
+
+    <div class="day">
+      <div class="daylabel"><span class="d">Friday</span><span class="ln"></span><span class="dd">Day 2 · 2 rounds</span></div>
+      <div class="round">
+        <div class="tee"><div class="t">10:10</div><div class="t2">/ 10:20 am</div></div>
+        <div class="rmid"><div class="cx">Ozarks National</div><div class="tags"><span class="tag">18 holes</span><span class="tag">Championship</span></div></div>
+      </div>
+      <div class="round">
+        <div class="tee"><div class="t">4:45</div><div class="t2">/ 4:55 pm</div></div>
+        <div class="rmid"><div class="cx">Mountain Top</div><div class="tags"><span class="tag p3">Par 3</span><span class="tag">13 holes</span></div></div>
+      </div>
+    </div>
+
+    <div class="day">
+      <div class="daylabel"><span class="d">Saturday</span><span class="ln"></span><span class="dd">Day 3 · 2 rounds</span></div>
+      <div class="round">
+        <div class="tee"><div class="t">9:45</div><div class="t2">/ 10:00 am</div></div>
+        <div class="rmid"><div class="cx">Cliffhangers</div><div class="tags"><span class="tag p3">Par 3</span><span class="tag">18 holes</span></div></div>
+      </div>
+      <div class="round">
+        <div class="tee"><div class="t">2:20</div><div class="t2">/ 2:30 pm</div></div>
+        <div class="rmid"><div class="cx">Buffalo Ridge</div><div class="tags"><span class="tag">18 holes</span><span class="tag">Championship</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIELD -->
+  <section id="field">
+    <div class="shead">
+      <span class="snum">02</span>
+      <h2>The Field</h2>
+      <span class="note">Handicap index shown. Teams below are a suggested split.</span>
+    </div>
+
+    <div class="teams">
+      <div class="team">
+        <h3>Team A <span class="agg">Σ 36.2</span></h3>
+        <div class="cap">Suggested — snake by index</div>
+        <div class="plr"><span class="av">MS</span><span class="nm">Matt S</span><span class="hi">0.9</span></div>
+        <div class="plr"><span class="av">TR</span><span class="nm">Trey <span class="newbie">New</span></span><span class="hi">8.0</span></div>
+        <div class="plr"><span class="av">NO</span><span class="nm">Noah <span class="newbie">New</span></span><span class="hi">10.3</span></div>
+        <div class="plr"><span class="av">JW</span><span class="nm">Johnny W</span><span class="hi">17.0</span></div>
+      </div>
+      <div class="team">
+        <h3>Team B <span class="agg">Σ 35.8</span></h3>
+        <div class="cap">Suggested — snake by index</div>
+        <div class="plr"><span class="av">ML</span><span class="nm">Matty L</span><span class="hi">1.6</span></div>
+        <div class="plr"><span class="av">CW</span><span class="nm">Chris</span><span class="hi">6.3</span></div>
+        <div class="plr"><span class="av">JA</span><span class="nm">Jason</span><span class="hi">12.5</span></div>
+        <div class="plr"><span class="av">JO</span><span class="nm">Joel</span><span class="hi">15.4</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMAT -->
+  <section id="format">
+    <div class="shead">
+      <span class="snum">03</span>
+      <h2>Format &amp; Rules</h2>
+    </div>
+
+    <div class="cards">
+      <div class="fcard">
+        <div class="k">The Overall</div>
+        <h3>Individual Net</h3>
+        <p>Six-round <strong>individual stroke play, net.</strong> Lowest net total across all six rounds wins the title. Every round counts — par 3s included.</p>
+      </div>
+      <div class="fcard">
+        <div class="k">The Cup</div>
+        <h3>4 vs. 4</h3>
+        <p>Two even four-man sides play a <strong>daily net match</strong> each round. Win a round, take the points; most points over the trip lifts the cup.</p>
+        <p><strong>To settle:</strong> aggregate net vs. best-3-of-4 net per side.</p>
+      </div>
+
+      <div class="formula">
+        <div class="k">How net is figured</div>
+        <div class="eq">Course Handicap = round<b>(</b> (Index × Slope ÷ 113) + (Rating − Par) <b>)</b></div>
+        <div class="cap">USGA course handicap, computed from each course’s own rating &amp; slope — so the par-3 and championship days each scale to their own card.</div>
+      </div>
+    </div>
+
+    <div class="lock">
+      <div class="k">⚑ Still to lock before Day 1</div>
+      <ul>
+        <li><b>Team rosters</b> — the A/B split above is a suggestion (balanced to ~0.4 of a stroke). Draft captains or redraw as you like.</li>
+        <li><b>Cup scoring</b> — aggregate net vs. best 3 of 4 net per side.</li>
+        <li><b>Payout amounts</b> — the figures under Money are last year’s model carried forward; confirm the per-round and overall splits now that it’s six rounds.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- MONEY -->
+  <section id="money">
+    <div class="shead">
+      <span class="snum">04</span>
+      <h2>Money</h2>
+      <span class="note">Proposed — carried from 2026, not yet locked.</span>
+    </div>
+
+    <div class="money" style="grid-template-columns:1fr;max-width:460px">
+      <div class="paybox">
+        <div class="payrow">
+          <div class="lbl"><b>Overall — 1st</b><span>Low net, six rounds</span></div>
+          <div class="amt">$200</div>
+        </div>
+        <div class="payrow">
+          <div class="lbl"><b>Overall — 2nd</b><span>Runner-up net</span></div>
+          <div class="amt">$100</div>
+        </div>
+        <div class="payrow">
+          <div class="lbl"><b>Daily medalist</b><span>Low net each round · $100 × 6</span></div>
+          <div class="amt">$600</div>
+        </div>
+        <div class="payrow">
+          <div class="lbl"><b>Team Cup</b><span>Bragging rights &amp; trophy</span></div>
+          <div class="amt">$0</div>
+        </div>
+        <div class="total"><span class="l">Proposed pool</span><span class="v">$900</span></div>
+        <p style="font-size:12px;color:var(--muted);margin:14px 0 0">Buy-in ~$112.50/guy at the proposed $900 — split and amounts to be confirmed now that it’s six rounds.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <p class="def"><b>Defending:</b> Chris took the 2026 overall at 289 net; Matty L was 2nd at 291. Team 2 won the cup 12–4. Trey and Noah join for Big Cedar; John Y sits out.</p>
+  <div class="sig">See you on the first tee.</div>
+</footer>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Libre+Franklin:wght@400;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+
+<script>
+  (function(){
+    var root=document.documentElement, btn=document.getElementById('tgl');
+    var saved;
+    try{saved=localStorage.getItem('bc27-theme')}catch(e){}
+    if(saved==='dark'||saved==='light') root.setAttribute('data-theme',saved);
+    btn.addEventListener('click',function(){
+      var cur=root.getAttribute('data-theme');
+      if(!cur){ // follow system → pick the opposite of what's showing
+        cur=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+      }
+      var next=cur==='dark'?'light':'dark';
+      root.setAttribute('data-theme',next);
+      try{localStorage.setItem('bc27-theme',next)}catch(e){}
+    });
+  })();
+</script>
