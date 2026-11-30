@@ -208,11 +208,11 @@
   .scx.mh td{min-width:25px;height:24px;white-space:nowrap}
   .scx .count{background:color-mix(in srgb,var(--pine) 20%,var(--card));font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pine)}
   .scx td{position:relative}
-  .scx .pop{position:absolute;top:1px;right:2px;color:var(--brass);font-size:13px;font-weight:900;line-height:1}
+  .scx .pop{position:absolute;top:0;left:0;right:0;text-align:center;color:var(--ink);font-size:15px;line-height:12px;letter-spacing:1px;font-weight:900}
+  .scx tr.g td{padding-top:11px;height:36px}
   .mlegend{font-size:11px;color:var(--muted);margin:2px 0 4px;line-height:1.45}
-  .mlegend .pop{color:var(--brass);font-weight:900}
-  .mlegend .pop.give{color:var(--good)}
-  .scx .pop.give{color:var(--good)}
+  .mlegend .pop{color:var(--ink);font-weight:900}
+  .scx .pop.give{font-size:13px}
   .scx .wa{background:color-mix(in srgb,var(--good) 24%,var(--card));font-weight:700}
   .scx .wb{background:color-mix(in srgb,var(--brass) 22%,var(--card));font-weight:700}
   .scx .sidelbl td{text-align:left;color:var(--muted);font-size:9px;background:color-mix(in srgb,var(--line) 22%,var(--card));padding:0 6px;height:15px;line-height:15px}
@@ -510,7 +510,7 @@ function scTable(rr){
   const sg=a=>a.reduce((x,c)=>x+(c.gross||0),0), sn=a=>a.reduce((x,c)=>x+(c.net!=null?c.net:0),0), sp=a=>a.reduce((x,c)=>x+c.par,0);
   const hd=a=>a.map(c=>`<td>${c.hole}</td>`).join(''), pr=a=>a.map(c=>`<td>${c.par}</td>`).join('');
   const pd=c=>c.pop>0?`<span class="pop">${'•'.repeat(Math.min(c.pop,2))}</span>`:(c.pop<0?'<span class="pop give">–</span>':'');
-  const gr=a=>a.map(c=>`<td>${c.gross==null?'·':markHtml(c.gross,c.par)+pd(c)}</td>`).join('');
+  const gr=a=>a.map(c=>c.gross==null?'<td>·</td>':`<td class="${c.pop?'hp':''}">${pd(c)}${markHtml(c.gross,c.par)}</td>`).join('');
   const nr=a=>a.map(c=>`<td>${c.net==null?'·':c.net}</td>`).join('');
   const B=(fn,sub)=> holes>9?`${fn(back)}<td class="sub">${sub}</td>`:'';
   return `<div class="scwrap"><table class="scx">
@@ -606,7 +606,7 @@ function playerHoleRow(pid, r, label, cnt){
     const d = pop>0 ? `<span class="pop">${'•'.repeat(Math.min(pop,2))}</span>`
             : pop<0 ? `<span class="pop give">–</span>` : '';
     const counts = cnt && cnt[hh.hole] && cnt[hh.hole].has(pid);
-    return `<td class="${counts?'count':''}">${markHtml(+g,hh.par)}${d}</td>`; }).join('');
+    return `<td class="${counts?'count':''}${pop?' hp':''}">${d}${markHtml(+g,hh.par)}</td>`; }).join('');
   return `<tr class="g"><td class="lbl">${label}</td>${cells}</tr>`;
 }
 function matchHolesHtml(m, r){
@@ -616,7 +616,7 @@ function matchHolesHtml(m, r){
   const st=h=>(h.a==null||h.b==null)?'':(h.up===0?'AS':(h.up>0?'A'+h.up:'B'+(-h.up)));
   const statusCells=hs.map(h=>`<td class="${h.w==='a'?'wa':h.w==='b'?'wb':''}">${st(h)}</td>`).join('');
   const nc=hs.length+1, kept=m.count>1?`lowest ${m.count} count`:'low ball counts';
-  return `<div class="mlegend"><span class="pop">•</span> = pop (stroke) &nbsp; <span class="pop give">–</span> = gives one back &nbsp; shaded = ball that counts (${kept}) &nbsp; ○ birdie &nbsp; □ bogey</div><div class="mdetail scwrap"><table class="scx mh">
+  return `<div class="mlegend"><span class="pop">•</span> / <span class="pop">••</span> = 1 or 2 strokes (above the score) &nbsp; <span class="pop">–</span> = gives one back &nbsp; shaded = ball that counts (${kept}) &nbsp; ○ birdie &nbsp; □ bogey</div><div class="mdetail scwrap"><table class="scx mh">
     <tr class="hd"><td class="lbl">Hole</td>${hs.map(h=>`<td>${h.hole}</td>`).join('')}</tr>
     <tr><td class="lbl">Par</td>${hs.map(h=>`<td>${h.par}</td>`).join('')}</tr>
     <tr class="sidelbl"><td colspan="${nc}">${m.type==='best2'?'Team A':'Side A'} · gross</td></tr>
