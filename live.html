@@ -219,16 +219,43 @@ const chFor = (p,r) => S.chFor(p, r, META);
 const holesOf = (rid,pid) => S.holesOf(SCORES, rid, pid);
 const roundStats = (p,r) => S.roundStats(p, r, SCORES, META);
 
+// ---------- test seam: in-memory Firestore stand-in (only with ?e2e=1) ----------
+function deepMerge(a,b){ const o=Object.assign({},a||{}); for(const k in b){ const v=b[k];
+  o[k]=(v&&typeof v==='object'&&!Array.isArray(v))?deepMerge(o[k]||{},v):v; } return o; }
+function makeMock(){
+  const store={}, listeners=[];
+  const colSnap = coll => ({forEach(fn){ const o=store[coll]||{}; Object.keys(o).forEach(id=>fn({id,data:()=>o[id]})); }});
+  const docSnap = (coll,id) => ({id, exists:()=>!!(store[coll]&&store[coll][id]!==undefined), data:()=>store[coll]&&store[coll][id]});
+  const notify = (coll,id) => listeners.forEach(l=>{ if(l.coll===coll && (l.id==null||l.id===id)) l.fire(); });
+  const F={
+    collection:(_db,coll)=>({__coll:coll,__id:null}),
+    doc:(_db,coll,id)=>({__coll:coll,__id:id}),
+    getFirestore:()=>({}),
+    onSnapshot:(ref,cb)=>{ const l={coll:ref.__coll,id:ref.__id,
+      fire:()=> ref.__id==null ? cb(colSnap(ref.__coll)) : cb(docSnap(ref.__coll,ref.__id))};
+      listeners.push(l); setTimeout(l.fire,0); return ()=>{const i=listeners.indexOf(l); if(i>=0) listeners.splice(i,1);}; },
+    setDoc:(ref,data,opts)=>{ const {__coll:coll,__id:id}=ref; store[coll]=store[coll]||{};
+      store[coll][id] = (opts&&opts.merge) ? deepMerge(store[coll][id]||{},data) : JSON.parse(JSON.stringify(data));
+      notify(coll,id); return Promise.resolve(); },
+  };
+  window.__TESTSTORE__=store;
+  return {F, db:{}};
+}
+
 // ---------- init ----------
 async function init(){
-  if(needsSetup){ renderSetupNeeded(); return; }
-  try{
-    const [{initializeApp},fs] = await Promise.all([
-      import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js'),
-    ]);
-    F=fs; const app=initializeApp(cfg); db=fs.getFirestore(app);
-  }catch(e){ document.getElementById('boot').innerHTML='Could not load Firebase. Check your connection and config.<br><small>'+esc(e.message||e)+'</small>'; return; }
+  const testMode = new URLSearchParams(location.search).get('e2e')==='1';
+  if(needsSetup && !testMode){ renderSetupNeeded(); return; }
+  if(testMode){ const m=makeMock(); F=m.F; db=m.db; }
+  else {
+    try{
+      const [{initializeApp},fs] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js'),
+      ]);
+      F=fs; const app=initializeApp(cfg); db=fs.getFirestore(app);
+    }catch(e){ document.getElementById('boot').innerHTML='Could not load Firebase. Check your connection and config.<br><small>'+esc(e.message||e)+'</small>'; return; }
+  }
 
   const guard=setTimeout(()=>{const b=document.getElementById('boot'); if(b&&!b.hidden) b.textContent='Still connecting… the database may not be reachable yet.';},10000);
   const onFirst=()=>{clearTimeout(guard); const b=document.getElementById('boot'); if(b) b.hidden=true;

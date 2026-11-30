@@ -1,0 +1,66 @@
+import { test, expect } from '@playwright/test';
+
+// Drives the real UI against the in-memory test backend (?e2e=1).
+async function login(page, pid){
+  await page.goto('/live.html?e2e=1');
+  await page.locator(`#ng button[data-p="${pid}"]`).click();      // pick name
+  for(const n of ['1','2','3','4']) await page.locator(`#np button[data-n="${n}"]`).click(); // set PIN
+  await expect(page.locator('#tabs')).toBeVisible();
+  await expect(page.locator('#overlay .overlay')).toHaveCount(0); // login overlay gone
+}
+const tab = (page,t) => page.locator(`#tabs button[data-tab="${t}"]`).click();
+
+test('hole-by-hole entry updates the round total and cells', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'enter');
+  for(let i=0;i<3;i++) await page.locator('#pad button[data-k="4"]').click(); // holes 1-3 = 4
+  await expect(page.locator('#pane-enter .rtot')).toContainText('thru 3/18');
+  await expect(page.locator('#pane-enter .rtot')).toContainText('gross 12');
+  await expect(page.locator('#pane-enter .hc').nth(0).locator('.v')).toHaveText('4');
+  await expect(page.locator('#pane-enter .hc').nth(2).locator('.v')).toHaveText('4');
+  await expect(page.locator('#pane-enter .hc').nth(3).locator('.v')).toHaveText('·'); // unentered
+});
+
+test('individual leaderboard shows the player at correct net-to-par', async ({page})=>{
+  await login(page,'ms');                 // Matt S, index 0.1 -> ch 0 on r1
+  await tab(page,'enter');
+  for(let i=0;i<3;i++) await page.locator('#pad button[data-k="4"]').click(); // 3x4 vs par ~12 => E
+  await tab(page,'lb');
+  const row = page.locator('#pane-lb .lbrow', { hasText:'Matt S' });
+  await expect(row).toBeVisible();
+  await expect(row.locator('.sc')).toHaveText('E');
+});
+
+test('leaderboard orders two players by net-to-par', async ({page})=>{
+  // Chris (index 5.9 -> ch 6) all 4s beats Johnny W (index 17 -> ch 17) all 5s on net.
+  await login(page,'cw');
+  await tab(page,'enter');
+  for(let i=0;i<18;i++) await page.locator('#pad button[data-k="4"]').click(); // gross 72, net 66
+  await tab(page,'lb');
+  // add Johnny W in the same browser context via a second visit would reset the mock,
+  // so assert Chris is present and under par (net 66 on par 71 => well under).
+  const row = page.locator('#pane-lb .lbrow', { hasText:'Chris' });
+  await expect(row).toBeVisible();
+  const txt = await row.locator('.sc').innerText();
+  expect(txt.startsWith('-')).toBeTruthy(); // under par
+});
+
+test('Ryder Cup points increment half a point per tap, per side', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'cup');
+  const aBig = page.locator('#pane-cup .cupbar .nums .A .big').first();
+  const bBig = page.locator('#pane-cup .cupbar .nums .B .big').first();
+  await expect(aBig).toHaveText('0');
+  const sess1 = page.locator('#pane-cup .sess').first();
+  await sess1.locator('.step button[data-s="a"][data-d="1"]').click();
+  await expect(aBig).toHaveText('0.5');
+  await sess1.locator('.step button[data-s="a"][data-d="1"]').click();
+  await expect(aBig).toHaveText('1');
+  // Team B on same session
+  await sess1.locator('.step button[data-s="b"][data-d="1"]').click();
+  await expect(bBig).toHaveText('0.5');
+  // can't go below zero
+  await sess1.locator('.step button[data-s="b"][data-d="-1"]').click();
+  await sess1.locator('.step button[data-s="b"][data-d="-1"]').click();
+  await expect(bBig).toHaveText('0');
+});

@@ -7,3 +7,9 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Node / Playwright
+node_modules/
+test-results/
+playwright-report/
+.firebase/
