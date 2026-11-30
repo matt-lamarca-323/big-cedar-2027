@@ -1,0 +1,87 @@
+// Big Cedar 2027 — pure scoring logic (no DOM, no Firebase).
+// Imported by live.html and unit-tested by test-scoring.mjs so the math
+// is verified independently of the UI.
+
+export const PLAYERS = [
+  {id:'ml',name:'Matty L',index:-0.8,team:'A'},
+  {id:'tr',name:'Trey',index:8.0,team:'A'},
+  {id:'jg',name:'Jason',index:11.7,team:'A'},
+  {id:'jv',name:'Joel',index:14.3,team:'A'},
+  {id:'ms',name:'Matt S',index:0.1,team:'B'},
+  {id:'cw',name:'Chris',index:5.9,team:'B'},
+  {id:'nm',name:'Noah',index:10.2,team:'B'},
+  {id:'jw',name:'Johnny W',index:17.0,team:'B'},
+];
+export const ROUNDS = [
+  {id:'r1',day:'Thu AM',name:"Payne's Valley",holes:18,par:71,session:'fourball'},
+  {id:'r2',day:'Thu PM',name:'Mountain Top',holes:13,par:39,session:'foursomes'},
+  {id:'r3',day:'Fri AM',name:'Ozarks National',holes:18,par:71,session:'fourball'},
+  {id:'r4',day:'Fri PM',name:'Mountain Top',holes:13,par:39,session:'foursomes'},
+  {id:'r5',day:'Sat AM',name:'Cliffhangers',holes:18,par:54,session:'fourball'},
+  {id:'r6',day:'Sat PM',name:'Buffalo Ridge',holes:18,par:71,session:'singles'},
+];
+export const SESSION_LABEL = {fourball:'Four-ball',foursomes:'Foursomes',singles:'Singles'};
+export const SESSION_PTS = {fourball:2,foursomes:2,singles:4};
+export const CLINCH = 7.5, TOTAL_PTS = 14;
+export const PAIRS = {
+  team:[['ml','tr'],['jg','jv'],['ms','cw'],['nm','jw']],
+  singles:[['ml','ms'],['tr','cw'],['jg','nm'],['jv','jw']],
+};
+
+export const idx = id => PLAYERS.find(p=>p.id===id);
+export const fmtIdx = v => v<0 ? '+'+Math.abs(v).toFixed(1) : v.toFixed(1);
+export const fmtPar = n => n===0 ? 'E' : (n>0?'+'+n:''+n);
+export const round1 = n => Math.round(n*2)/2;
+
+export function teamOf(pid, meta){
+  return (meta && meta.teams && meta.teams[pid]) || idx(pid).team;
+}
+
+// USGA course handicap: round( index*slope/113 + (rating - par) ).
+// Manual per-player override wins; else compute from rating/slope; else a
+// rough default scaled by holes played (admin sets real ratings in Setup).
+export function chFor(p, r, meta){
+  const ov = meta && meta.ch && meta.ch[r.id] && meta.ch[r.id][p.id];
+  if(ov!=null && ov!=='' && !isNaN(+ov)) return Math.round(+ov);
+  const c = meta && meta.courses && meta.courses[r.id];
+  if(c && c.slope && c.rating!=null && c.rating!=='') return Math.round(p.index*(+c.slope)/113 + (+c.rating - r.par));
+  return Math.round(p.index * r.holes/18);
+}
+
+export function holesOf(scores, rid, pid){
+  const d = scores[rid+'__'+pid];
+  return (d && d.holes) || {};
+}
+
+// Per-round stats for one player. `toPar` is the live net-to-par thru N holes:
+// gross - par(thru) - handicap-strokes(thru). At N = all holes it equals
+// net - par, so the running number converges to true net ranking.
+export function roundStats(p, r, scores, meta){
+  const h = holesOf(scores, r.id, p.id);
+  let gross=0, n=0;
+  for(let i=1;i<=r.holes;i++){ const v=h[i]; if(v!=null && v!==''){ gross+=+v; n++; } }
+  const ch = chFor(p, r, meta);
+  const parThru = Math.round(r.par * n/r.holes);
+  const strThru = Math.round(ch * n/r.holes);
+  return {gross, n, ch, complete:n===r.holes, net:gross-ch, toPar:gross-parThru-strThru};
+}
+
+// Overall net-to-par leaderboard across all six rounds.
+export function computeLeaderboard(scores, meta){
+  const rows = PLAYERS.map(p=>{
+    let tot=0, any=false, cr=null, cthru=0;
+    ROUNDS.forEach(r=>{ const s=roundStats(p,r,scores,meta); if(s.n>0){ any=true; tot+=s.toPar; } });
+    for(const r of ROUNDS){ const s=roundStats(p,r,scores,meta); if(s.n>0 && s.n<r.holes){ cr=r; cthru=s.n; } }
+    const doneRounds = ROUNDS.filter(r=>roundStats(p,r,scores,meta).complete).length;
+    return {p, tot, any, doneRounds, cr, cthru};
+  });
+  const scored = rows.filter(r=>r.any).sort((a,b)=> a.tot-b.tot || b.doneRounds-a.doneRounds);
+  const none = rows.filter(r=>!r.any);
+  return {scored, none};
+}
+
+export function cupTotals(rounds, cup){
+  let a=0, b=0;
+  rounds.forEach(r=>{ const c=cup[r.id]||{}; a+=+c.aPts||0; b+=+c.bPts||0; });
+  return {a:round1(a), b:round1(b)};
+}

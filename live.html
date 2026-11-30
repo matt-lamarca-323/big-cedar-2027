@@ -198,36 +198,9 @@
 <div id="overlay"></div>
 
 <script type="module">
-// ---------- constants ----------
-const PLAYERS = [
-  {id:'ml',name:'Matty L',index:-0.8,team:'A'},
-  {id:'tr',name:'Trey',index:8.0,team:'A'},
-  {id:'jg',name:'Jason',index:11.7,team:'A'},
-  {id:'jv',name:'Joel',index:14.3,team:'A'},
-  {id:'ms',name:'Matt S',index:0.1,team:'B'},
-  {id:'cw',name:'Chris',index:5.9,team:'B'},
-  {id:'nm',name:'Noah',index:10.2,team:'B'},
-  {id:'jw',name:'Johnny W',index:17.0,team:'B'},
-];
-const ROUNDS = [
-  {id:'r1',day:'Thu AM',name:"Payne's Valley",holes:18,par:71,session:'fourball'},
-  {id:'r2',day:'Thu PM',name:'Mountain Top',holes:13,par:39,session:'foursomes'},
-  {id:'r3',day:'Fri AM',name:'Ozarks National',holes:18,par:71,session:'fourball'},
-  {id:'r4',day:'Fri PM',name:'Mountain Top',holes:13,par:39,session:'foursomes'},
-  {id:'r5',day:'Sat AM',name:'Cliffhangers',holes:18,par:54,session:'fourball'},
-  {id:'r6',day:'Sat PM',name:'Buffalo Ridge',holes:18,par:71,session:'singles'},
-];
-const SESSION_LABEL = {fourball:'Four-ball',foursomes:'Foursomes',singles:'Singles'};
-const SESSION_PTS = {fourball:2,foursomes:2,singles:4};
-const CLINCH = 7.5, TOTAL_PTS = 14;
-// default pairings (reference, editable later)
-const PAIRS = {
-  team:[['ml','tr'],['jg','jv'],['ms','cw'],['nm','jw']],
-  singles:[['ml','ms'],['tr','cw'],['jg','nm'],['jv','jw']],
-};
-const idx = id => PLAYERS.find(p=>p.id===id);
-const fmtIdx = v => v<0 ? '+'+Math.abs(v).toFixed(1) : v.toFixed(1);
-const fmtPar = n => n===0 ? 'E' : (n>0?'+'+n:''+n);
+// ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
+import * as S from './scoring.js';
+const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,PAIRS,idx,fmtIdx,fmtPar} = S;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- state ----------
@@ -241,22 +214,10 @@ let enterRound = ROUNDS[0].id, selHole=1;
 const cfg = window.FIREBASE_CONFIG;
 const needsSetup = !cfg || !cfg.apiKey || /PASTE/.test(JSON.stringify(cfg));
 
-function teamOf(pid){ return (META.teams&&META.teams[pid]) || idx(pid).team; }
-function chFor(p, r){
-  const ov = META.ch && META.ch[r.id] && META.ch[r.id][p.id];
-  if(ov!=null && ov!=='' && !isNaN(+ov)) return Math.round(+ov);
-  const c = META.courses && META.courses[r.id];
-  if(c && c.slope && c.rating!=null && c.rating!=='') return Math.round(p.index*(+c.slope)/113 + (+c.rating - r.par));
-  return Math.round(p.index * r.holes/18);
-}
-function holesOf(rid,pid){ const d=SCORES[rid+'__'+pid]; return (d&&d.holes)||{}; }
-function roundStats(p,r){
-  const h=holesOf(r.id,p.id); let gross=0,n=0;
-  for(let i=1;i<=r.holes;i++){ const v=h[i]; if(v!=null&&v!==''){gross+=+v;n++;} }
-  const ch=chFor(p,r);
-  const parThru=Math.round(r.par*n/r.holes), strThru=Math.round(ch*n/r.holes);
-  return {gross,n,ch,complete:n===r.holes,net:gross-ch,toPar:gross-parThru-strThru};
-}
+const teamOf = pid => S.teamOf(pid, META);
+const chFor = (p,r) => S.chFor(p, r, META);
+const holesOf = (rid,pid) => S.holesOf(SCORES, rid, pid);
+const roundStats = (p,r) => S.roundStats(p, r, SCORES, META);
 
 // ---------- init ----------
 async function init(){
@@ -369,16 +330,7 @@ function render(){
 }
 
 function renderLB(el){
-  const rows=PLAYERS.map(p=>{
-    let tot=0, anyScore=false, cr=null, cthru=0;
-    ROUNDS.forEach(r=>{ const s=roundStats(p,r); if(s.n>0){anyScore=true; tot+=s.toPar; if(!cr||r.id>cr){} } });
-    // find current round progress for this player (last round with entries)
-    for(const r of ROUNDS){ const s=roundStats(p,r); if(s.n>0 && s.n<r.holes){ cr=r; cthru=s.n; } }
-    const doneRounds=ROUNDS.filter(r=>roundStats(p,r).complete).length;
-    return {p,tot,anyScore,doneRounds,cr,cthru};
-  });
-  const scored=rows.filter(r=>r.anyScore).sort((a,b)=> a.tot-b.tot || b.doneRounds-a.doneRounds);
-  const none=rows.filter(r=>!r.anyScore);
+  const {scored,none}=S.computeLeaderboard(SCORES,META);
   let html=`<h2 class="ph">Overall · Net to par</h2>`;
   if(scored.length===0){
     html+=`<div class="empty">No scores yet.<br>Head to <b>Enter</b> to tap in your holes — the board goes live the second you do.</div>`;
@@ -405,8 +357,8 @@ function renderLB(el){
   el.innerHTML=html;
 }
 
-function cupTotals(){ let a=0,b=0; ROUNDS.forEach(r=>{const c=CUP[r.id]||{}; a+=+c.aPts||0; b+=+c.bPts||0;}); return {a:round1(a),b:round1(b)}; }
-function round1(n){ return Math.round(n*2)/2; }
+const cupTotals = () => S.cupTotals(ROUNDS, CUP);
+const round1 = n => S.round1(n);
 
 function renderCup(el){
   const {a,b}=cupTotals();

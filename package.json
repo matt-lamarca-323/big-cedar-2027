@@ -1,0 +1,8 @@
+{
+  "name": "big-cedar-2027",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test-scoring.mjs"
+  }
+}
