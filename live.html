@@ -206,7 +206,12 @@
   .matchrow.clk{cursor:pointer}
   .mdetail{margin:2px 0 8px}
   .scx.mh td{min-width:19px}
-  .scx .win{background:color-mix(in srgb,var(--good) 26%,var(--card));font-weight:700}
+  .scx .count{background:color-mix(in srgb,var(--pine) 20%,var(--card));font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pine)}
+  .scx .pop{color:var(--brass);font-size:8px}
+  .scx .pop.give{color:var(--good)}
+  .scx .wa{background:color-mix(in srgb,var(--good) 24%,var(--card));font-weight:700}
+  .scx .wb{background:color-mix(in srgb,var(--brass) 22%,var(--card));font-weight:700}
+  .scx .sidelbl td{text-align:left;color:var(--muted);font-size:9.5px;background:color-mix(in srgb,var(--line) 22%,var(--card));padding:3px 6px}
   /* per-hole editor */
   .holeedit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
   .holeedit summary{font-size:12px;color:var(--brass);font-weight:600;cursor:pointer}
@@ -577,19 +582,43 @@ const round1 = n => S.round1(n);
 const markHtml = (gross, par, big) => { const m=S.scoreMark(gross,par);
   return `<span class="mk ${m}">${big?'<b>'+gross+'</b>':gross}</span>`; };
 
+// Which player(s) net counts for the side on each hole (lowest `count` nets).
+// Null when the side has no choice (players <= count, e.g. singles).
+function countingSet(ids, r, count){
+  if(ids.length<=count) return null;
+  const nets={}; ids.forEach(id=>nets[id]=S.netHoles(idx(id),r,SCORES,META));
+  const out={};
+  S.holeData(r,META).forEach(h=>{
+    const arr=ids.map(id=>({id,net:nets[id][h.hole]})).filter(x=>x.net!=null).sort((a,b)=>a.net-b.net);
+    if(arr.length) out[h.hole]=new Set(arr.slice(0,count).map(x=>x.id));
+  });
+  return out;
+}
+function playerHoleRow(pid, r, label, cnt){
+  const h=holesOf(r.id,pid), pops=S.popsFor(idx(pid),r,META), hd=S.holeData(r,META);
+  const cells=hd.map(hh=>{ const g=h[hh.hole]; if(g==null||g==='') return '<td>·</td>';
+    const pop=pops[hh.hole]||0;
+    const d = pop>0 ? `<sup class="pop">${'•'.repeat(Math.min(pop,2))}</sup>`
+            : pop<0 ? `<sup class="pop give">–</sup>` : '';
+    const counts = cnt && cnt[hh.hole] && cnt[hh.hole].has(pid);
+    return `<td class="${counts?'count':''}">${g}${d}</td>`; }).join('');
+  return `<tr class="g"><td class="lbl">${label}</td>${cells}</tr>`;
+}
 function matchHolesHtml(m, r){
   const hs=S.matchHoles(m.a, m.b, r, SCORES, META, m.count);
   const short=id=>esc(idx(id).name.split(' ')[0]);
-  const aL=m.type==='best2'?'Team A':m.a.map(short).join('/');
-  const bL=m.type==='best2'?'Team B':m.b.map(short).join('/');
-  const cell=(h,key)=>`<td class="${h.w===key?'win':''}">${h[key]==null?'·':h[key]}</td>`;
+  const cntA=countingSet(m.a,r,m.count), cntB=countingSet(m.b,r,m.count);
   const st=h=>(h.a==null||h.b==null)?'':(h.up===0?'AS':(h.up>0?'A'+h.up:'B'+(-h.up)));
+  const statusCells=hs.map(h=>`<td class="${h.w==='a'?'wa':h.w==='b'?'wb':''}">${st(h)}</td>`).join('');
+  const nc=hs.length+1, kept=m.count>1?`lowest ${m.count} count`:'low ball counts';
   return `<div class="mdetail scwrap"><table class="scx mh">
     <tr class="hd"><td class="lbl">Hole</td>${hs.map(h=>`<td>${h.hole}</td>`).join('')}</tr>
     <tr><td class="lbl">Par</td>${hs.map(h=>`<td>${h.par}</td>`).join('')}</tr>
-    <tr class="g"><td class="lbl">${aL}</td>${hs.map(h=>cell(h,'a')).join('')}</tr>
-    <tr class="g"><td class="lbl">${bL}</td>${hs.map(h=>cell(h,'b')).join('')}</tr>
-    <tr class="nt"><td class="lbl">Match</td>${hs.map(h=>`<td>${st(h)}</td>`).join('')}</tr>
+    <tr class="sidelbl"><td colspan="${nc}">${m.type==='best2'?'Team A':'Side A'} — gross · <span class="pop">•</span>=pop · highlighted = counts (${kept})</td></tr>
+    ${m.a.map(id=>playerHoleRow(id,r,short(id),cntA)).join('')}
+    <tr class="sidelbl"><td colspan="${nc}">${m.type==='best2'?'Team B':'Side B'}</td></tr>
+    ${m.b.map(id=>playerHoleRow(id,r,short(id),cntB)).join('')}
+    <tr class="nt"><td class="lbl">Match</td>${statusCells}</tr>
   </table></div>`;
 }
 function renderCup(el){
@@ -598,7 +627,7 @@ function renderCup(el){
     <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
     <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
     <div class="cap">${a+b} of ${TOTAL_PTS} points · Team A vs Team B</div></div>`;
-  html+=`<p class="hint">Every round <b>auto-scores</b> (net) from the live hole scores as match play. Tap ± to override a round if you need to${canEdit?'':' — log in to edit'}.</p>`;
+  html+=`<p class="hint">Every round <b>auto-scores</b> (net) from the live hole scores. <b>Tap any match</b> to open it hole-by-hole. Tap ± to override a round${canEdit?'':' — log in to edit'}.</p>`;
   ROUNDS.forEach(r=>{
     const per=st.per[r.id], pts=SESSION_PTS[per.sess];
     html+=`<div class="sess"><div class="h"><span class="st">${esc(r.name)}</span>
