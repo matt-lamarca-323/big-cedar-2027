@@ -155,26 +155,26 @@
   .mk.dbl{border:1.5px solid var(--bad);box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--bad)}
   /* expandable player scorecard */
   .lbrow.clk{cursor:pointer}
-  .cardx{background:var(--card);border:1px solid var(--brass);border-radius:10px;padding:11px 13px;margin:6px 0 12px;width:100%;box-sizing:border-box;overflow:hidden}
-  .cardx .rr{padding:11px 0;border-top:1px solid var(--line)}
+  .cardx{background:var(--card);border:1px solid var(--brass);border-radius:10px;padding:8px 10px;margin:4px 0 10px;width:100%;box-sizing:border-box;overflow:hidden}
+  .cardx .rr{padding:7px 0;border-top:1px solid var(--line)}
   .cardx .rr:first-child{border-top:0;padding-top:0}
-  .cardx .rrh{display:flex;align-items:baseline;gap:8px;margin-bottom:9px;font-size:12.5px;flex-wrap:wrap}
+  .cardx .rrh{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;font-size:12.5px;flex-wrap:wrap}
   .cardx .rrh b{font-family:var(--serif);font-size:14px}
   .cardx .rrh .rt{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
   .cardx .none{color:var(--muted);font-size:12px}
   .scwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
   .scx{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:11px}
-  .scx td{min-width:21px;height:23px;text-align:center;padding:0 1px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .scx td{min-width:20px;height:21px;text-align:center;padding:0 1px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
   .scx tr:first-child td{border-top:1px solid var(--line)}
   .scx td:first-child{border-left:1px solid var(--line)}
-  .scx .lbl{position:sticky;left:0;background:var(--card);text-align:left;padding:0 8px 0 4px;color:var(--muted);font-size:10px;min-width:40px;z-index:1}
-  .scx .hd td{color:var(--muted);font-size:9px}
+  .scx .lbl{position:sticky;left:0;background:var(--card);text-align:left;padding:0 5px 0 4px;color:var(--muted);font-size:10px;min-width:0;z-index:1}
+  .scx .hd td{color:var(--muted);font-size:9px;height:16px}
   .scx .sub,.scx .tot{background:color-mix(in srgb,var(--line) 30%,var(--card));font-weight:600}
   .scx .tot{color:var(--brass)}
   .scx tr.g td{font-weight:600}
   .scx tr.nt td{color:var(--ink)}
   .scx tr.nt .lbl{color:var(--good)}
-  .scx .mk{min-width:1.4em;height:1.4em;font-size:11px}
+  .scx .mk{min-width:1.35em;height:1.35em;font-size:11px}
   /* cup match rows */
   .matchrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
   .matchrow:first-of-type{border-top:0}
@@ -204,14 +204,18 @@
   .poolsum .pl.ital{color:var(--muted);font-style:italic;font-size:12px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
   /* match hole-by-hole */
   .matchrow.clk{cursor:pointer}
-  .mdetail{margin:2px 0 8px}
-  .scx.mh td{min-width:19px}
+  .mdetail{margin:0 0 6px}
+  .scx.mh td{min-width:25px;height:24px;white-space:nowrap}
   .scx .count{background:color-mix(in srgb,var(--pine) 20%,var(--card));font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pine)}
-  .scx .pop{color:var(--brass);font-size:8px}
+  .scx td{position:relative}
+  .scx .pop{position:absolute;top:1px;right:2px;color:var(--brass);font-size:13px;font-weight:900;line-height:1}
+  .mlegend{font-size:11px;color:var(--muted);margin:2px 0 4px;line-height:1.45}
+  .mlegend .pop{color:var(--brass);font-weight:900}
+  .mlegend .pop.give{color:var(--good)}
   .scx .pop.give{color:var(--good)}
   .scx .wa{background:color-mix(in srgb,var(--good) 24%,var(--card));font-weight:700}
   .scx .wb{background:color-mix(in srgb,var(--brass) 22%,var(--card));font-weight:700}
-  .scx .sidelbl td{text-align:left;color:var(--muted);font-size:9.5px;background:color-mix(in srgb,var(--line) 22%,var(--card));padding:3px 6px}
+  .scx .sidelbl td{text-align:left;color:var(--muted);font-size:9px;background:color-mix(in srgb,var(--line) 22%,var(--card));padding:0 6px;height:15px;line-height:15px}
   /* per-hole editor */
   .holeedit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
   .holeedit summary{font-size:12px;color:var(--brass);font-weight:600;cursor:pointer}
@@ -505,7 +509,8 @@ function scTable(rr){
   const front=cells.slice(0,Math.min(9,holes)), back=holes>9?cells.slice(9):[];
   const sg=a=>a.reduce((x,c)=>x+(c.gross||0),0), sn=a=>a.reduce((x,c)=>x+(c.net!=null?c.net:0),0), sp=a=>a.reduce((x,c)=>x+c.par,0);
   const hd=a=>a.map(c=>`<td>${c.hole}</td>`).join(''), pr=a=>a.map(c=>`<td>${c.par}</td>`).join('');
-  const gr=a=>a.map(c=>`<td>${c.gross==null?'·':markHtml(c.gross,c.par)}</td>`).join('');
+  const pd=c=>c.pop>0?`<span class="pop">${'•'.repeat(Math.min(c.pop,2))}</span>`:(c.pop<0?'<span class="pop give">–</span>':'');
+  const gr=a=>a.map(c=>`<td>${c.gross==null?'·':markHtml(c.gross,c.par)+pd(c)}</td>`).join('');
   const nr=a=>a.map(c=>`<td>${c.net==null?'·':c.net}</td>`).join('');
   const B=(fn,sub)=> holes>9?`${fn(back)}<td class="sub">${sub}</td>`:'';
   return `<div class="scwrap"><table class="scx">
@@ -598,10 +603,10 @@ function playerHoleRow(pid, r, label, cnt){
   const h=holesOf(r.id,pid), pops=S.popsFor(idx(pid),r,META), hd=S.holeData(r,META);
   const cells=hd.map(hh=>{ const g=h[hh.hole]; if(g==null||g==='') return '<td>·</td>';
     const pop=pops[hh.hole]||0;
-    const d = pop>0 ? `<sup class="pop">${'•'.repeat(Math.min(pop,2))}</sup>`
-            : pop<0 ? `<sup class="pop give">–</sup>` : '';
+    const d = pop>0 ? `<span class="pop">${'•'.repeat(Math.min(pop,2))}</span>`
+            : pop<0 ? `<span class="pop give">–</span>` : '';
     const counts = cnt && cnt[hh.hole] && cnt[hh.hole].has(pid);
-    return `<td class="${counts?'count':''}">${g}${d}</td>`; }).join('');
+    return `<td class="${counts?'count':''}">${markHtml(+g,hh.par)}${d}</td>`; }).join('');
   return `<tr class="g"><td class="lbl">${label}</td>${cells}</tr>`;
 }
 function matchHolesHtml(m, r){
@@ -611,10 +616,10 @@ function matchHolesHtml(m, r){
   const st=h=>(h.a==null||h.b==null)?'':(h.up===0?'AS':(h.up>0?'A'+h.up:'B'+(-h.up)));
   const statusCells=hs.map(h=>`<td class="${h.w==='a'?'wa':h.w==='b'?'wb':''}">${st(h)}</td>`).join('');
   const nc=hs.length+1, kept=m.count>1?`lowest ${m.count} count`:'low ball counts';
-  return `<div class="mdetail scwrap"><table class="scx mh">
+  return `<div class="mlegend"><span class="pop">•</span> = pop (stroke) &nbsp; <span class="pop give">–</span> = gives one back &nbsp; shaded = ball that counts (${kept}) &nbsp; ○ birdie &nbsp; □ bogey</div><div class="mdetail scwrap"><table class="scx mh">
     <tr class="hd"><td class="lbl">Hole</td>${hs.map(h=>`<td>${h.hole}</td>`).join('')}</tr>
     <tr><td class="lbl">Par</td>${hs.map(h=>`<td>${h.par}</td>`).join('')}</tr>
-    <tr class="sidelbl"><td colspan="${nc}">${m.type==='best2'?'Team A':'Side A'} — gross · <span class="pop">•</span>=pop · highlighted = counts (${kept})</td></tr>
+    <tr class="sidelbl"><td colspan="${nc}">${m.type==='best2'?'Team A':'Side A'} · gross</td></tr>
     ${m.a.map(id=>playerHoleRow(id,r,short(id),cntA)).join('')}
     <tr class="sidelbl"><td colspan="${nc}">${m.type==='best2'?'Team B':'Side B'}</td></tr>
     ${m.b.map(id=>playerHoleRow(id,r,short(id),cntB)).join('')}
