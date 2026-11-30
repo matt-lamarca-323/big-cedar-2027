@@ -1,15 +1,9 @@
-// Big Cedar 2027 — Firebase config
-// ---------------------------------------------------------------
-// Paste the config object from your Firebase project here.
-// Firebase console → Project settings (gear) → "Your apps" → Web app → "SDK setup and configuration" → Config.
-// These keys are SAFE to be public in a client app (that's how Firebase web apps work).
-// Until you replace the PASTE_ values, the live page shows a setup screen.
-// ---------------------------------------------------------------
+// Big Cedar 2027 — Firebase config (public client keys — safe in a public repo).
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyBW-SVqnPcF27TppDv015xIENS0m1xqLoA",
+  authDomain: "big-cedar-2027.firebaseapp.com",
+  projectId: "big-cedar-2027",
+  storageBucket: "big-cedar-2027.firebasestorage.app",
+  messagingSenderId: "656149587108",
+  appId: "1:656149587108:web:d57c6cfd4d428d2c2e3231"
 };
