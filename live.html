@@ -155,14 +155,14 @@
   .mk.dbl{border:1.5px solid var(--bad);box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--bad)}
   /* expandable player scorecard */
   .lbrow.clk{cursor:pointer}
-  .cardx{background:var(--card);border:1px solid var(--brass);border-radius:10px;padding:11px 13px;margin:-4px 0 10px}
+  .cardx{background:var(--card);border:1px solid var(--brass);border-radius:10px;padding:11px 13px;margin:6px 0 12px;width:100%;box-sizing:border-box;overflow:hidden}
   .cardx .rr{padding:11px 0;border-top:1px solid var(--line)}
   .cardx .rr:first-child{border-top:0;padding-top:0}
   .cardx .rrh{display:flex;align-items:baseline;gap:8px;margin-bottom:9px;font-size:12.5px;flex-wrap:wrap}
   .cardx .rrh b{font-family:var(--serif);font-size:14px}
   .cardx .rrh .rt{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
   .cardx .none{color:var(--muted);font-size:12px}
-  .scwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
   .scx{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:11px}
   .scx td{min-width:21px;height:23px;text-align:center;padding:0 1px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
   .scx tr:first-child td{border-top:1px solid var(--line)}
@@ -191,6 +191,12 @@
   .moneyrow .mn small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
   .moneyrow .mamt{font-family:var(--mono);font-size:17px;font-weight:600}
   .moneyrow .tsh{color:var(--brass);font-weight:600;font-style:italic;font-size:13px}
+  .moneyrow.clk{cursor:pointer}
+  .mbreak{background:color-mix(in srgb,var(--brass) 8%,var(--card));border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 12px;width:100%;box-sizing:border-box}
+  .mbl{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:4px 0}
+  .mbl b{font-family:var(--mono)}
+  .mbl.ital{color:var(--brass);font-style:italic}
+  .mbl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-weight:600}
   .poolsum{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:16px}
   .poolsum .k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;margin-bottom:8px}
   .poolsum .pl{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:4px 0}
@@ -312,6 +318,7 @@ let enterRound = ROUNDS[0].id, selHole=1;
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
+let expandedMoney=null;    // pid whose money breakdown is open
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
 // into test_* collections on the same Firebase; ?e2e=1 uses the in-memory mock.
 let PFX='', SANDBOX=false;
@@ -641,10 +648,20 @@ function renderMoney(el){
   if(!anyMoney){
     html+=`<div class="empty">No money on the board yet — it fills in as rounds finish and the cup swings.</div>`;
   } else {
-    html+=rows.map(({p,m})=>`<div class="moneyrow">
-      <span class="tc ${teamOf(p.id)}">${teamOf(p.id)}</span>
-      <div class="mn"><b>${esc(p.name)}</b><small>round $${m.round} · overall $${m.overall}${m.teamLeading?' · +cup share (leading)':''}</small></div>
-      <div class="mamt">$${m.total}${m.teamShare?` <i class="tsh">+$${m.teamShare}</i>`:''}</div></div>`).join('');
+    html+=rows.map(({p,m})=>{
+      const row=`<div class="moneyrow clk" data-money="${p.id}">
+        <span class="tc ${teamOf(p.id)}">${teamOf(p.id)}</span>
+        <div class="mn"><b>${esc(p.name)}</b><small>round $${m.round} · overall $${m.overall}${m.teamLeading?' · +cup (leading)':''}</small></div>
+        <div class="mamt">$${m.total}${m.teamShare?` <i class="tsh">+$${m.teamShare}</i>`:''}</div></div>`;
+      if(expandedMoney!==p.id) return row;
+      const lines=S.NON_PAR3.map(rid=>{ const rnd=ROUNDS.find(x=>x.id===rid), amt=m.byRound[rid]||0;
+        return `<div class="mbl"><span>${esc(rnd.name)} · net</span><b>${amt?'$'+amt:'—'}</b></div>`; }).join('');
+      const brk=`<div class="mbreak">${lines}
+        <div class="mbl"><span>Overall net (projected)</span><b>${m.overall?'$'+m.overall:'—'}</b></div>
+        ${m.teamShare?`<div class="mbl ital"><span>Ryder Cup share (team leading)</span><b>+$${m.teamShare}</b></div>`:''}
+        <div class="mbl tot"><span>Total</span><b>$${m.total}${m.teamShare?` <span class="tsh">+$${m.teamShare}</span>`:''}</b></div></div>`;
+      return row+brk;
+    }).join('');
   }
   const teamN = mb.leader ? (PLAYERS.filter(p=>teamOf(p.id,META)===mb.leader).length||4) : 4;
   const ryder = mb.leader ? `Team ${mb.leader} leading — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man)` : 'Ryder Cup tied — no side share yet';
@@ -654,6 +671,7 @@ function renderMoney(el){
     <div class="pl"><span>Ryder Cup · winning side splits</span><b>$1,200</b></div>
     <div class="pl ital"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;
+  el.querySelectorAll('.moneyrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.money; expandedMoney=expandedMoney===k?null:k; render(); });
 }
 
 function renderEnter(el){
@@ -699,12 +717,12 @@ function renderSetup(el){
   if(!ME){ el.innerHTML=`<div class="ro">Log in (Enter tab) to adjust setup.</div>`; return; }
   let html=`<p class="hint">Enter each course’s <b>Rating / Slope</b> (from the scorecard or theGrint) and the net handicaps compute automatically. Blank = a rough default from index. Changes are shared with everyone instantly.</p>`;
   ROUNDS.forEach(r=>{
-    const c=(META.courses&&META.courses[r.id])||{};
-    html+=`<div class="setc"><div class="sh"><b>${esc(r.name)}</b> <span class="sf">${r.day} · ${SESSION_LABEL[r.session]}</span></div>
+    const c=(META.courses&&META.courses[r.id])||{}, dt=S.COURSE_DATA[r.id].defTee;
+    html+=`<div class="setc"><div class="sh"><b>${esc(r.name)}</b> <span class="sf">${r.day} · ${SESSION_LABEL[(META.sessions&&META.sessions[r.id])||r.session]}${dt?'':' · plays even'}</span></div>
       <div class="ins">
         <label>Session<select data-r="${r.id}" data-f="session">${Object.keys(SESSION_LABEL).map(k=>`<option value="${k}" ${(META.sessions&&META.sessions[r.id]||r.session)===k?'selected':''}>${SESSION_LABEL[k]}</option>`).join('')}</select></label>
-        <label>Rating<input data-r="${r.id}" data-f="rating" inputmode="decimal" value="${c.rating!=null?esc(c.rating):''}" placeholder="${r.par}"></label>
-        <label>Slope<input data-r="${r.id}" data-f="slope" inputmode="numeric" value="${c.slope!=null?esc(c.slope):''}" placeholder="113"></label>
+        <label>Rating<input data-r="${r.id}" data-f="rating" inputmode="decimal" value="${c.rating!=null?esc(c.rating):''}" placeholder="${dt?dt.rating:'—'}"></label>
+        <label>Slope<input data-r="${r.id}" data-f="slope" inputmode="numeric" value="${c.slope!=null?esc(c.slope):''}" placeholder="${dt?dt.slope:'—'}"></label>
         <label>Par<input value="${r.par}" disabled></label>
       </div>
       <div class="cht">${PLAYERS.map(p=>{const ov=META.ch&&META.ch[r.id]&&META.ch[r.id][p.id];
@@ -724,6 +742,11 @@ function renderSetup(el){
     ${PLAYERS.map(p=>{const t=teamOf(p.id);return `<div class="teamtog"><span class="nm">${esc(p.name)}</span>
       <button class="A" data-team="${p.id}:A" aria-pressed="${t==='A'}">Team A</button>
       <button class="B" data-team="${p.id}:B" aria-pressed="${t==='B'}">Team B</button></div>`;}).join('')}</div>`;
+  html+=`<div class="setc"><div class="sh"><b>Tees</b> <span class="sf">per player · championship courses</span></div>
+    ${PLAYERS.map(p=>{const lvl=(META.playerTee&&META.playerTee[p.id])||'White';
+      return `<div class="teamtog"><span class="nm">${esc(p.name)} <span class="mono" style="color:var(--muted);font-size:11px">${fmtIdx(p.index)}</span></span>
+      <select data-tee="${p.id}">${S.TEE_LEVELS.map(l=>`<option value="${l}" ${l===lvl?'selected':''}>${l}</option>`).join('')}</select></div>`;}).join('')}
+    <p class="hint" style="margin:8px 0 0">Par-3 courses play even for everyone. Back / White / Forward each map to that course's real tee rating &amp; slope, so every man's handicap comes from the tee he plays.</p></div>`;
   el.innerHTML=html;
   el.querySelectorAll('select[data-f],input[data-f]').forEach(inp=>inp.onchange=()=>{
     const rid=inp.dataset.r,f=inp.dataset.f,val=inp.value;
@@ -739,6 +762,7 @@ function renderSetup(el){
   el.querySelectorAll('button[data-team]').forEach(btn=>btn.onclick=()=>{
     const [pid,t]=btn.dataset.team.split(':'); writeMeta({teams:{[pid]:t}}); render();
   });
+  el.querySelectorAll('select[data-tee]').forEach(sel=>sel.onchange=()=>{ writeMeta({playerTee:{[sel.dataset.tee]:sel.value}}); });
 }
 
 // ---------- setup-needed ----------

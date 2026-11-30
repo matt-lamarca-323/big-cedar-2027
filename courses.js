@@ -36,3 +36,11 @@ export const TEES = {
   r3:[['Ozarks',7036,73.9,131],['Gold',6510,71.3,126],['White',5903,68.6,118],['Red',5025,64.6,112]],
   r6:[['Buffalo',7036,74.0,134],['Blue',6616,72.0,132],['White',5881,68.1,126],['Red',5004,64.2,113]],
 };
+// A player picks one tee LEVEL; each championship course maps it to a real tee's
+// rating/slope so each person's course handicap comes from the tee they play.
+export const TEE_LEVELS = ['Back','White','Forward'];
+export const LEVEL_TEE = {
+  r1:{ Back:{name:'Gold',rating:73.2,slope:125},   White:{name:'White',rating:69.4,slope:119}, Forward:{name:'Red',rating:64.0,slope:102} },
+  r3:{ Back:{name:'Ozarks',rating:73.9,slope:131}, White:{name:'White',rating:68.6,slope:118}, Forward:{name:'Red',rating:64.6,slope:112} },
+  r6:{ Back:{name:'Buffalo',rating:74.0,slope:134},White:{name:'White',rating:68.1,slope:126}, Forward:{name:'Red',rating:64.2,slope:113} },
+};

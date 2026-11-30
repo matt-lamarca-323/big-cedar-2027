@@ -2,7 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA } from './courses.js';
+import { COURSE_DATA, LEVEL_TEE } from './courses.js';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -45,11 +46,14 @@ export function teamOf(pid, meta){
 export function chFor(p, r, meta){
   const ov = meta && meta.ch && meta.ch[r.id] && meta.ch[r.id][p.id];
   if(ov!=null && ov!=='' && !isNaN(+ov)) return Math.round(+ov);
-  const c = meta && meta.courses && meta.courses[r.id];
-  if(c && c.slope && c.rating!=null && c.rating!=='') return Math.round(p.index*(+c.slope)/113 + (+c.rating - r.par));
   const cd = COURSE_DATA[r.id];
   if(cd && cd.even) return 0;                               // par-3 courses play even
-  if(cd && cd.defTee) return Math.round(p.index*cd.defTee.slope/113 + (cd.defTee.rating - r.par)); // White tees
+  const c = meta && meta.courses && meta.courses[r.id];     // admin course-wide override
+  if(c && c.slope && c.rating!=null && c.rating!=='') return Math.round(p.index*(+c.slope)/113 + (+c.rating - r.par));
+  const lvl = (meta && meta.playerTee && meta.playerTee[p.id]) || 'White';  // this player's tee
+  const lt = LEVEL_TEE[r.id] && LEVEL_TEE[r.id][lvl];
+  if(lt) return Math.round(p.index*lt.slope/113 + (lt.rating - r.par));
+  if(cd && cd.defTee) return Math.round(p.index*cd.defTee.slope/113 + (cd.defTee.rating - r.par));
   return Math.round(p.index * r.holes/18);
 }
 
@@ -246,7 +250,7 @@ function distributePrizes(ranked, prizes){   // ranked: [{id,score}] ascending
 // `overall` = projected overall-net prize, `teamShare` = projected Ryder share
 // when their side is currently leading (null otherwise).
 export function moneyBoard(scores, meta, cup){
-  const per={}; PLAYERS.forEach(p=>per[p.id]={pid:p.id, round:0, overall:0, total:0, teamShare:null, teamLeading:false});
+  const per={}; PLAYERS.forEach(p=>per[p.id]={pid:p.id, round:0, overall:0, total:0, teamShare:null, teamLeading:false, byRound:{}});
   const rounds={};
   NON_PAR3.forEach(rid=>{
     const r=ROUNDS.find(x=>x.id===rid);
@@ -255,7 +259,7 @@ export function moneyBoard(scores, meta, cup){
     if(!done.length) return;
     const ranked=done.map(p=>({id:p.id, score:roundStats(p,r,scores,meta).net})).sort((a,b)=>a.score-b.score);
     const prizes=distributePrizes(ranked, [PAYOUTS.round[1], PAYOUTS.round[2]]);
-    Object.entries(prizes).forEach(([pid,amt])=>{ per[pid].round+=amt; rounds[rid].winners.push({pid,amt}); });
+    Object.entries(prizes).forEach(([pid,amt])=>{ per[pid].round+=amt; per[pid].byRound[rid]=amt; rounds[rid].winners.push({pid,amt}); });
   });
   const lb=computeLeaderboard(scores,meta,'net').scored;
   if(lb.length){

@@ -35,6 +35,8 @@ eq(chFor(idx('jw'), R('r2'), {}), 0, 'Mountain Top is a par-3 course → plays e
 eq(chFor(idx('jw'), R('r5'), {}), 0, 'Cliffhangers par-3 → even (0)');
 eq(chFor(idx('nm'), R('r1'), {courses:{r1:{rating:73,slope:140}}}), 14, 'config rating/slope: round(10.2*140/113 + 73-72)=14');
 eq(chFor(idx('nm'), R('r1'), {ch:{r1:{nm:'8'}}}), 8, 'manual per-player override wins');
+eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'Back'}}), 1, 'per-player tee: ms on Back (Gold 73.2/125) → ch 1');
+eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'Forward'}}), -8, 'per-player tee: ms on Forward (Red 64.0/102) → ch -8');
 
 // ---- round stats ----
 section('Round stats');
