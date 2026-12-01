@@ -16,18 +16,22 @@ test('hole-by-hole entry updates the round total and cells', async ({page})=>{
   for(let i=0;i<3;i++) await page.locator('#pad button[data-k="4"]').click(); // holes 1-3 = 4
   await expect(page.locator('#pane-enter .rtot')).toContainText('thru 3/18');
   await expect(page.locator('#pane-enter .rtot')).toContainText('gross 12');
-  await expect(page.locator('#pane-enter .srow').nth(0).locator('.sval')).toContainText('4');
-  await expect(page.locator('#pane-enter .srow').nth(2).locator('.sval')).toContainText('4');
-  await expect(page.locator('#pane-enter .srow').nth(3).locator('.sval')).toContainText('·'); // unentered
+  await expect(page.locator('#pane-enter .hcell[data-h="1"] b')).toHaveText('4');
+  await expect(page.locator('#pane-enter .hcell[data-h="3"] b')).toHaveText('4');
+  await expect(page.locator('#pane-enter .hcell[data-h="4"] b')).toHaveText('');  // unentered
+  await expect(page.locator('#pane-enter .hno b')).toHaveText('4');               // auto-advanced to hole 4
 });
 
 test('scorecard shows par, stroke index and handicap pops per hole', async ({page})=>{
   await login(page,'jw');                 // Johnny W, ch 15 on Payne's White
   await tab(page,'enter');
-  const row1 = page.locator('#pane-enter .srow').first(); // hole 1: par 4, SI 3 (real card)
-  await expect(row1).toContainText('Par 4');
-  await expect(row1).toContainText('SI 3');
-  await expect(row1.locator('.pop')).toHaveText('•'); // a stroke (SI 3 ≤ 15)
+  const card = page.locator('#pane-enter .hcard'); // hole 1: par 4, SI 3 (real card)
+  await expect(card).toContainText('Par 4');
+  await expect(card).toContainText('SI 3');
+  await expect(card.locator('.bigpop .pop')).toHaveText('•'); // a stroke (SI 3 ≤ 15)
+  await expect(card.locator('.bigpop')).toContainText('1 stroke');
+  await page.locator('#pane-enter button[data-nav="1"]').click();
+  await expect(page.locator('#pane-enter .hno b')).toHaveText('2');
 });
 
 test('individual leaderboard shows the player at correct net-to-par', async ({page})=>{
@@ -197,11 +201,21 @@ test('player picks his own tee on the Enter screen; CH and stroke badges follow'
   await login(page,'jw');
   await tab(page,'enter');
   await expect(page.locator('.mytee button[data-mytee="White"]')).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('.mytee .lb b')).toContainText('CH 15');
-  await expect(page.locator('#pane-enter .popb')).toHaveCount(15);
+  await expect(page.locator('#teetog .tch')).toHaveText('CH 15');
+  await expect(page.locator('#pane-enter .hcell.hp')).toHaveCount(15);
   await page.locator('.mytee button[data-mytee="Back"]').click();
-  await expect(page.locator('.mytee .lb b')).toContainText('CH 20');
-  await expect(page.locator('#pane-enter .popb small', {hasText:'2 strokes'})).toHaveCount(2);  // SI 1 & 2 get two
+  await expect(page.locator('#teetog .tch')).toHaveText('CH 20');
+  await expect(page.locator('#pane-enter .hcell .pop', {hasText:'••'})).toHaveCount(2);  // SI 1 & 2 get two
+  await page.locator('#pad button[data-k="5"]').click();                                  // after a score...
+  await expect(page.locator('.mytee')).toHaveCount(0);                                      // chooser folds away
+  await page.locator('#teetog').click();                                                    // ...but is one tap away
+  await page.locator('.mytee button[data-mytee="White"]').click();
+  await expect(page.locator('#teetog .tch')).toHaveText('CH 15');
+  await page.locator('#pane-enter button[data-r="r2"]').click();
+  await expect(page.locator('#pane-enter .teebar.even')).toContainText('plays even');
+  await page.locator('#pane-enter button[data-r="r1"]').click();
+  await page.locator('#teetog').click();
+  await page.locator('.mytee button[data-mytee="Back"]').click();
   await tab(page,'setup');
   await expect(page.locator('select[data-rt="r1:jw"]')).toHaveValue('Back');               // same setting in Setup
 });

@@ -249,6 +249,73 @@
   .chp i{font-style:normal;font-weight:400;font-size:9px;color:var(--muted)}
   .chp.big{font-size:11.5px;padding:1px 6px}
   .scx .lbl .lch{display:block;font-size:8.5px;color:var(--pine);font-weight:700;line-height:1;margin-top:1px}
+  /* enter v2 — one hole at a time */
+  .pickrow.scrollx{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;padding-bottom:2px}
+  .pickrow.scrollx .chip{flex:0 0 auto;padding:6px 11px;font-size:12px}
+  #pane-enter .rtot{margin:0 0 8px;font-size:12px}
+  #pane-enter .rtot b{font-size:14px}
+  #pane-enter .rtot .u{color:var(--good);font-weight:700}
+  .teebar{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:0 0 8px;font-size:12.5px;color:var(--muted);cursor:pointer;text-align:left;font-family:inherit}
+  .teebar b{color:var(--ink)}
+  .teebar .tch{margin-left:auto;font-family:var(--mono);font-weight:700;color:var(--pine)}
+  .teebar .car{font-size:11px;color:var(--brass);font-weight:700}
+  .teebar.even{cursor:default}
+  .mytee .opts button small.c{color:var(--pine);font-weight:700}
+  .mytee button[aria-pressed="true"] small.c{color:#F2EFE2}
+  .hcard{display:grid;grid-template-columns:44px 1fr 44px;align-items:stretch;background:var(--card);border:1.5px solid var(--brass);border-radius:14px;margin-bottom:8px;touch-action:pan-y}
+  .hcard .nav{border:0;background:none;font-size:34px;color:var(--brass);cursor:pointer;padding:0}
+  .hcard .nav:disabled{opacity:.2}
+  .hmid{text-align:center;padding:10px 0 12px}
+  .hno{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .hno b{font-family:var(--serif);font-size:30px;color:var(--ink);letter-spacing:0;margin-left:4px;vertical-align:-3px}
+  .hmeta{font-family:var(--mono);font-size:13px;color:var(--muted);margin:2px 0 8px}
+  .hmeta b{color:var(--ink);font-size:15px}
+  .bigpop{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--pine);background:color-mix(in srgb,var(--pine) 12%,var(--card));color:var(--pine);border-radius:9px;padding:3px 12px 3px 9px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+  .bigpop .pop{font-size:32px;line-height:20px;color:var(--ink);font-weight:900;letter-spacing:2px}
+  .bigpop.give{border-color:var(--brass);color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--card))}
+  .bigpop.none{border:1px dashed var(--line);background:none;color:var(--muted);font-weight:600;font-size:11.5px;padding:5px 10px}
+  .hscore{margin-top:10px;font-family:var(--mono);font-size:34px;font-weight:700;min-height:48px;display:flex;justify-content:center;align-items:center}
+  .hscore .mk{min-width:1.35em;height:1.35em;font-size:34px}
+  .hscore .ph{color:var(--line)}
+  .hnetl{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+  .hnetl.u{color:var(--good);font-weight:700}.hnetl.o{color:var(--bad,#b3261e)}
+  #pane-enter .pad{position:static;padding:0;margin-bottom:10px}
+  #pane-enter .pad button{height:52px;font-size:22px}
+  #pane-enter .pad button.par{border-color:var(--pine);border-width:2px}
+  #pane-enter .pad button.sm{font-size:13px}
+  .strip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}
+  .srw{display:grid;grid-template-columns:repeat(9,1fr) 34px;gap:3px;margin-bottom:3px}
+  .hcell{position:relative;border:1px solid var(--line);background:var(--paper);border-radius:6px;height:46px;padding:0;cursor:pointer;font-family:var(--mono);color:var(--ink)}
+  .hcell i{position:absolute;left:3px;bottom:1px;font-style:normal;font-size:8.5px;color:var(--muted)}
+  .hcell .pop{position:absolute;top:1px;left:0;right:0;text-align:center;font-size:16px;line-height:10px;font-weight:900;color:var(--ink)}
+  .hcell .pop.give{font-size:12px}
+  .hcell b{display:flex;justify-content:center;align-items:center;height:100%;padding-top:6px;box-sizing:border-box;font-size:13px}
+  .hcell .mk{min-width:1.3em;height:1.3em;font-size:12px}
+  .hcell.done{background:color-mix(in srgb,var(--pine) 8%,var(--card))}
+  .hcell.sel{border:2px solid var(--brass);background:color-mix(in srgb,var(--brass) 14%,var(--card))}
+  .stot{display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:var(--mono);font-weight:700;font-size:13px}
+  .stot i{font-style:normal;font-weight:400;font-size:8.5px;color:var(--muted);text-transform:uppercase}
+  .slegend{font-size:10.5px;color:var(--muted);text-align:center;margin-top:3px}
+  .lbt{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .lbh,.lbrow.lbl1{display:grid;grid-template-columns:22px 18px minmax(0,1fr) repeat(6,29px) 36px;gap:3px;align-items:center;padding:0 8px}
+  .lbh{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-transform:uppercase;height:24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--line) 25%,var(--card))}
+  .lbh span{text-align:center}.lbh .nmh{text-align:left}.lbh .toth{text-align:right}
+  .lbrow.lbl1{margin:0;border:0;border-radius:0;border-bottom:1px solid var(--line);min-height:40px;background:none;box-shadow:none}
+  .lbrow.lbl1:last-child{border-bottom:0}
+  .lbrow.lbl1.lead{background:color-mix(in srgb,var(--brass) 9%,var(--card))}
+  .lbrow.lbl1.open{background:color-mix(in srgb,var(--pine) 9%,var(--card))}
+  .lbrow.lbl1 .pos{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+  .lbrow.lbl1 .tc{width:17px;height:17px;font-size:9px}
+  .lbrow.lbl1 .nm{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+  .lbrow.lbl1 .nm small{display:block;font-family:var(--mono);font-size:9px;font-weight:400;color:var(--good)}
+  .lbrow.lbl1 .rv{font-family:var(--mono);font-size:11.5px;text-align:center;color:var(--ink)}
+  .lbrow.lbl1 .rv.u{color:var(--good);font-weight:700}
+  .lbrow.lbl1 .rv.na{color:var(--line)}
+  .lbrow.lbl1 .rv.live{font-style:italic}
+  .lbrow.lbl1 .rv sup{font-size:7.5px;color:var(--good);margin-left:1px}
+  .lbrow.lbl1 .sc{font-family:var(--mono);font-size:15px;font-weight:800;text-align:right}
+  .lbrow.lbl1 .sc.u{color:var(--good)}
+  .lbt .cardx{margin:0;border-radius:0;border-left:0;border-right:0;border-top:0}
   .warn{font-size:11.5px;color:#b3261e;margin:4px 0}
   .ptab{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;margin-top:10px}
   .ptab .hh{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;color:var(--muted)}
@@ -377,7 +444,8 @@ let enterRound = ROUNDS[0].id, selHole=1;
 let lbRound='all';         // leaderboard view: 'all' or a round id
 let lbFrom=null;           // 'money' when jumped here from the Money tab
 let strokesRid='r1';
-let setupRid='r1';       // Strokes tab round
+let setupRid='r1';
+let teeOpen=null;          // Enter tab tee chooser: null = auto (open until first score)       // Strokes tab round
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
@@ -651,24 +719,21 @@ function renderLB(el){
   if(scored.length===0){
     html+=`<div class="empty">No scores yet.<br>Head to <b>Enter</b> to tap in your holes — the board goes live the second you do.</div>`;
   } else {
+    const tp=v=>v==null?'–':fmtPar(v);
+    html+=`<div class="lbt"><div class="lbh"><span></span><span></span><span class="nmh">Player</span>${ROUNDS.map((x,ri)=>`<span>R${ri+1}</span>`).join('')}<span class="toth">Tot</span></div>`;
     html+=scored.map((r,i)=>{
-      const pos=i+1;
-      const thru = r.cr?`thru ${r.cthru} · ${r.cr.day}` : `${r.doneRounds}/6 rds`;
-      const sub = metric==='gross' ? `${thru} · ${r.grossStrokes} strokes` : thru;
-      const strip = r.rounds.map((rd,ri)=>{ const played=rd.n>0, live=played&&!rd.complete;
-        return `<span class="rc ${played?(rd.val<0?'u':''):'na'} ${live?'live':''}"><i>R${ri+1}</i><b>${played?fmtPar(rd.val):'–'}</b></span>`;
-      }).join('');
-      const row=`<div class="lbrow clk ${i===0?'lead':''} ${expanded===r.p.id&&lbFrom?'focus':''}" data-exp="${r.p.id}" id="lbr-${r.p.id}">
-        <div class="lbtop">
-          <div class="pos">${pos}</div>
-          ${tchip(teamOf(r.p.id))}
-          <div class="nm">${esc(r.p.name)}<small>${sub}</small></div>
-          <div class="sc ${r.tot<0?'u':''}">${fmtPar(r.tot)}</div>
-        </div>
-        <div class="rstrip">${strip}</div></div>`;
+      const pos = (i>0&&scored[i-1].tot===r.tot)||(i<scored.length-1&&scored[i+1].tot===r.tot) ? 'T'+(scored.findIndex(y=>y.tot===r.tot)+1) : String(i+1);
+      const cells = r.rounds.map((rd,ri)=>{ const played=rd.n>0, live=played&&!rd.complete;
+        return `<span class="rv ${played?(rd.val<0?'u':''):'na'} ${live?'live':''}">${played?fmtPar(rd.val):'–'}${live?`<sup>${rd.n}</sup>`:''}</span>`; }).join('');
+      const sub = r.cr ? `<small>thru ${r.cthru} · ${esc(r.cr.day)}</small>` : '';
+      const row=`<div class="lbrow lbl1 clk ${i===0?'lead':''} ${expanded===r.p.id?'open':''} ${expanded===r.p.id&&lbFrom?'focus':''}" data-exp="${r.p.id}" id="lbr-${r.p.id}">
+          <span class="pos">${pos}</span>${tchip(teamOf(r.p.id))}
+          <span class="nm">${esc(r.p.name)}${sub}</span>${cells}
+          <span class="sc ${r.tot<0?'u':''}">${fmtPar(r.tot)}</span></div>`;
       return row + (expanded===r.p.id ? cardHtml(r.p.id) : '');
     }).join('');
-    html+=`<p class="hint" style="margin-top:10px">Tap a player to open their scorecard.</p>`;
+    html+=`</div>`;
+    html+=`<p class="hint" style="margin-top:10px">Tap a player to open their scorecards · small number = holes played in a live round · R buttons above = one round’s board.</p>`;
   }
   if(none.length) html+=`<p class="hint" style="margin-top:10px">Yet to tee off: ${none.map(r=>esc(r.p.name)).join(', ')}</p>`;
   const {a,b}=cupStand();
@@ -821,50 +886,81 @@ function renderMoney(el){
 }
 
 // Enter tab: the player picks his own tee for this round (sets his CH + strokes).
-function myTeeHtml(r){
-  if(S.COURSE_DATA[r.id].even) return `<div class="mytee"><div class="lb"><span>Tees</span><b>Par-3 · plays even, no strokes</b></div></div>`;
-  const cur=S.teeFor(ME,r.id,META), ch=chFor(idx(ME),r);
-  return `<div class="mytee"><div class="lb"><span>Your tee today</span><b>CH ${ch} · ${ch>=0?ch+' stroke'+(ch===1?'':'s'):(-ch)+' given back'}</b></div>
-    <div class="opts">${S.TEE_LEVELS.map(l=>{const t=S.teeInfo(ME,r,{...META,roundTee:{[r.id]:{[ME]:l}}});
-      return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(t.name)}<small>${t.rating} / ${t.slope}</small></button>`;}).join('')}</div></div>`;
+// Open by default until he has a score in the round; afterwards a one-line bar he can tap.
+function myTeeHtml(r, n){
+  if(S.COURSE_DATA[r.id].even) return `<div class="teebar even">Tees: <b>par-3 course · everyone plays even</b> — no tee choice, no strokes</div>`;
+  const cur=S.teeFor(ME,r.id,META), t=S.teeInfo(ME,r,META), ch=chFor(idx(ME),r);
+  const open = teeOpen!=null ? teeOpen : n===0;
+  const bar=`<button class="teebar" id="teetog" aria-expanded="${open}">Tee <b>${esc(t.name)}</b> ${t.rating}/${t.slope}
+    <span class="tch">CH ${ch}</span><span class="car">${open?'▴':'change ▾'}</span></button>`;
+  if(!open) return bar;
+  return bar+`<div class="mytee"><div class="opts">${S.TEE_LEVELS.map(l=>{const ti=S.teeInfo(ME,r,{...META,roundTee:{[r.id]:{[ME]:l}}});
+      const c=S.chFor(idx(ME),r,{...META,roundTee:{[r.id]:{[ME]:l}}});
+      return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(ti.name)}<small>${ti.rating} / ${ti.slope}</small><small class="c">CH ${c}</small></button>`;}).join('')}</div></div>`;
 }
+const MARK_WORD={eagle:'eagle',birdie:'birdie',bogey:'bogey',dbl:'double+','':'par'};
 function renderEnter(el){
   if(!ME){ el.innerHTML=`<div class="ro">You’re watching live.<br><br><button class="chip" id="loginbtn">Log in to enter your scores</button></div>`;
     el.querySelector('#loginbtn').onclick=showLogin; return; }
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
   const h=holesOf(r.id,ME);
-  const hd=S.holeData(r,META), pops=S.popsFor(idx(ME),r,META), ch=chFor(idx(ME),r);
-  let gross=0,n=0; for(let i=1;i<=r.holes;i++){const v=h[i]; if(v!=null&&v!==''){gross+=+v;n++;}}
-  const toPar = n? gross-Math.round(r.par*n/r.holes):0;
-  const popTxt = ch>=0 ? `${ch} pops` : `${-ch} given back`;
-  let html=`<div class="pickrow">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
-    <div class="rtot"><b>${esc(r.name)}</b> · ${SESSION_LABEL[r.session]} · thru ${n}/${r.holes} · gross <b>${gross||'–'}</b> ${n?`(${fmtPar(toPar)})`:''} · ${popTxt}</div>
-    ${myTeeHtml(r)}
-    <div class="scard" id="scard">`;
-  hd.forEach(hh=>{
-    const i=hh.hole, v=h[i], hasv=(v!=null&&v!==''), pop=pops[i]||0;
-    const popBadge = pop>0 ? `<span class="popb"><span class="pop">${pop>2?('•'+pop):'•'.repeat(pop)}</span><small>${pop} stroke${pop>1?'s':''}</small></span>`
-                   : pop<0 ? `<span class="popb give"><span class="pop">–</span><small>give 1</small></span>` : '';
-    let net=''; if(hasv){ const nt=(+v)-hh.par-pop; net=`<span class="hnet ${nt<0?'u':nt>0?'o':''}">${fmtPar(nt)}</span>`; }
-    html+=`<div class="srow ${i===selHole?'sel':''} ${hasv?'done':''}" data-h="${i}">
-      <div class="sh">${i}</div>
-      <div class="sinfo"><span class="par">Par ${hh.par}</span>${hh.yds?`<span class="yd">${hh.yds}y</span>`:''}<span class="si">SI ${hh.si}</span>${popBadge}</div>
-      <div class="sval">${hasv?markHtml(v,hh.par):'<span class="dot">·</span>'}${net}</div>
+  const hd=S.holeData(r,META), pops=S.popsFor(idx(ME),r,META);
+  if(selHole>r.holes) selHole=1;
+  let gross=0,n=0,parThru=0,popThru=0;
+  hd.forEach(hh=>{const v=h[hh.hole]; if(v!=null&&v!==''){gross+=+v;n++;parThru+=hh.par;popThru+=(pops[hh.hole]||0);}});
+  const netToPar = gross-parThru-popThru;
+  const hh=hd[selHole-1], v=h[selHole], hasv=v!=null&&v!=='', pop=pops[selHole]||0;
+  const popBig = pop>0 ? `<div class="bigpop"><span class="pop">${'•'.repeat(Math.min(pop,3))}</span><span>${pop} stroke${pop>1?'s':''} here</span></div>`
+               : pop<0 ? `<div class="bigpop give"><span class="pop">–</span><span>you give 1 back here</span></div>`
+               : `<div class="bigpop none">no stroke on this hole</div>`;
+  let netLine='';
+  if(hasv){ const nv=(+v)-pop, mk=S.scoreMark(nv,hh.par), d=nv-hh.par;
+    netLine=`<div class="hnetl ${d<0?'u':d>0?'o':''}">net ${nv} · ${pop?'net ':''}${MARK_WORD[mk]||fmtPar(d)}</div>`; }
+  // 18-hole strip
+  const cellOf=x=>{const g=h[x.hole], p=pops[x.hole]||0, has=g!=null&&g!=='';
+    const d=p>0?`<span class="pop">${'•'.repeat(Math.min(p,2))}</span>`:p<0?'<span class="pop give">–</span>':'';
+    return `<button class="hcell ${x.hole===selHole?'sel':''} ${has?'done':''} ${p?'hp':''}" data-h="${x.hole}"><i>${x.hole}</i>${d}<b>${has?markHtml(+g,x.par):''}</b></button>`;};
+  const sumG=a=>a.reduce((s,x)=>s+((h[x.hole]!=null&&h[x.hole]!=='')?+h[x.hole]:0),0);
+  const front=hd.slice(0,Math.min(9,r.holes)), back=hd.slice(9);
+  let html=`<div class="pickrow scrollx">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
+    <div class="rtot"><b>${esc(r.name)}</b> · thru ${n}/${r.holes} · gross ${gross||'–'} · <span class="${netToPar<0?'u':''}">net ${n?fmtPar(netToPar):'–'}</span></div>
+    ${myTeeHtml(r,n)}
+    <div class="hcard" id="hcard">
+      <button class="nav" data-nav="-1" ${selHole<=1?'disabled':''} aria-label="previous hole">‹</button>
+      <div class="hmid">
+        <div class="hno">Hole <b>${selHole}</b></div>
+        <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.yds} yds`:''} · SI ${hh.si}</div>
+        ${popBig}
+        <div class="hscore">${hasv?markHtml(+v,hh.par):'<span class="ph">–</span>'}</div>
+        ${netLine}
+      </div>
+      <button class="nav" data-nav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
+    </div>
+    <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}" class="${k===hh.par?'par':''}">${k}</button>`).join('')}
+      <button data-k="back" class="sm">⌫ clear</button><button data-k="10">10</button><button data-k="next" class="sm">next ›</button></div>
+    <div class="strip">
+      <div class="srw">${front.map(cellOf).join('')}<span class="stot">${sumG(front)||''}<i>out</i></span></div>
+      ${back.length?`<div class="srw">${back.map(cellOf).join('')}${back.length<9?'<span></span>'.repeat(9-back.length):''}<span class="stot">${sumG(back)||''}<i>in</i></span></div>`:''}
+      <div class="slegend">• = your stroke · tap a hole to jump to it</div>
     </div>`;
-  });
-  html+=`</div>
-    <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}
-      <button data-k="back" class="sm">⌫</button><button data-k="10">10</button><button data-k="next" class="sm">skip ▸</button></div>`;
   el.innerHTML=html;
-  el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; render();};
-  el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ writeMeta({roundTee:{[r.id]:{[ME]:b.dataset.mytee}}}).then(render); });
-  el.querySelector('#scard').onclick=e=>{const c=e.target.closest('.srow'); if(!c)return; selHole=+c.dataset.h; render();};
+  el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; teeOpen=null; render();};
+  const tt=el.querySelector('#teetog'); if(tt) tt.onclick=()=>{ teeOpen=!(tt.getAttribute('aria-expanded')==='true'); render(); };
+  el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[ME]:b.dataset.mytee}}}).then(render); });
+  el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; render(); });
+  el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
+  // swipe left/right on the hole card
+  const hc=el.querySelector('#hcard'); let x0=null;
+  hc.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+  hc.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>45){ selHole=Math.max(1,Math.min(r.holes,selHole+(dx<0?1:-1))); render(); } });
   el.querySelector('#pad').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const k=b.dataset.k;
     const key=r.id+'__'+ME; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
     const H=SCORES[key].holes;
     if(k==='back'){ H[selHole]=''; }
     else if(k==='next'){ selHole=Math.min(r.holes,selHole+1); render(); return; }
     else { H[selHole]=+k; if(selHole<r.holes) selHole++; }
+    if(teeOpen==null) teeOpen=false;
     saveHoles(r.id); render();
   };
 }
