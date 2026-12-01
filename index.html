@@ -118,6 +118,13 @@
   .step h4{font-family:var(--serif);font-size:16.5px;margin:4px 0 6px}
   .step p{margin:0;font-size:13px;color:var(--muted)}
   .step p b{color:var(--ink)}
+  .guest{margin-top:14px;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+  .guest .gt{flex:1 1 240px;font-size:13.5px;color:var(--muted)}
+  .guest .gt b{color:var(--ink)}
+  .guest code{font-family:var(--mono);font-size:12px;color:var(--ink);word-break:break-all}
+  .guest a.go,.guest button{font-family:var(--sans);font-weight:700;font-size:13px;border-radius:999px;padding:8px 14px;cursor:pointer;text-decoration:none}
+  .guest a.go{background:var(--pine);color:#F2EFE2;border:1px solid var(--pine)}
+  .guest button{background:none;border:1px solid var(--line);color:var(--ink)}
   .tag.p3{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
   .cost{font-family:var(--mono);font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
   .cost span{display:block;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.03em}
@@ -326,6 +333,7 @@
       <span class="pill"><b>$300</b> buy-in</span>
     </div>
     <a href="https://matt-lamarca-323.github.io/big-cedar-2027/live.html" style="display:inline-flex;align-items:center;gap:8px;margin-top:24px;background:var(--brass);color:#1a1206;font-family:var(--sans);font-weight:700;font-size:14px;text-decoration:none;padding:11px 18px;border-radius:999px">⛳ Live Scoring &amp; Leaderboard →</a>
+    <a href="https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest" style="display:inline-flex;align-items:center;gap:8px;margin:24px 0 0 8px;border:1px solid rgba(242,239,226,.45);color:inherit;font-family:var(--sans);font-weight:600;font-size:14px;text-decoration:none;padding:10px 16px;border-radius:999px">👀 Follow as a guest</a>
   </div>
 </header>
 
@@ -470,6 +478,11 @@
       <div class="step"><div class="n">03 · ENTER EACH HOLE</div><h4>One hole at a time</h4><p>Big hole card with par, yards, stroke index and <b>● your strokes</b>; tap the number, it jumps to the next hole.</p></div>
       <div class="step"><div class="n">04 · WATCH IT MOVE</div><h4>Everything updates live</h4><p><b>Board</b> (R1–R6 + total), <b>Cup</b> (every match hole-by-hole), <b>Money</b>, and a <b>Strokes</b> grid for who gets what on every hole.</p></div>
     </div>
+    <div class="guest">
+      <div class="gt"><b>👀 Not playing? Follow along.</b> Family, friends, anyone back home — this link opens the live board read-only, no name or PIN:<br><code>https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest</code></div>
+      <a class="go" href="https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest">Open guest view →</a>
+      <button type="button" id="copyguest">Copy link</button>
+    </div>
   </section>
 
   <!-- MONEY -->
@@ -519,6 +532,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Libre+Franklin:wght@400;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
 
 <script>
+  (function(){
+    var b=document.getElementById('copyguest'); if(!b) return;
+    b.onclick=function(){ var u='https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest';
+      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ b.textContent='Copied ✓'; },
+        function(){ window.prompt('Copy this link:', u); }); setTimeout(function(){ b.textContent='Copy link'; },2000); };
+  })();
   // Test mode and guest view carry across pages: index.html?mode=test&guest → live links keep both.
   (function(){
     var q=new URLSearchParams(location.search), test=q.get('mode')==='test', guest=q.has('guest');
