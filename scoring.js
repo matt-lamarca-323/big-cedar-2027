@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE, TEES } from './courses.js?v=20261201g';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201g';
+import { COURSE_DATA, LEVEL_TEE, TEES, TEE_YDS } from './courses.js?v=20261201h';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS, TEE_YDS } from './courses.js?v=20261201h';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -254,16 +254,17 @@ export function cupStandings(rounds, scores, meta, cup){
 // meta.holes[rid] = [{par,yds,si}, ...] when set, else sensible defaults
 // (par-3 courses -> all 3s; others -> a placeholder par pattern; SI in card
 // order). All editable in the Setup tab.
-// Yardage scale for the tee a player plays: published cards give hole-by-hole yards for one
-// tee (ydsTee) and only totals for the rest, so other tees are the base yards scaled by
-// total/total (≈, usually within ~10 yds a hole). Returns {f, approx, tee, total}.
+// Yards for the tee a player plays. Real hole-by-hole yards come from TEE_YDS; if a tee has
+// none (e.g. renamed in Setup) the base yards are scaled by total/total and flagged ≈.
+// Returns {f, approx, tee, total, exact:[18 yards]|null}.
 export function teeYardScale(r, meta, pid){
   const cd=COURSE_DATA[r.id], list=TEES[r.id];
   if(!pid || !cd || cd.even || !list) return {f:1, approx:false};
   const level=teeFor(pid, r.id, meta), lt=LEVEL_TEE[r.id] && LEVEL_TEE[r.id][level];
   const base=list.find(t=>t[0]===cd.ydsTee), mine=lt && list.find(t=>t[0]===lt.name);
   if(!base || !mine) return {f:1, approx:false};
-  return {f: mine[1]/base[1], approx: mine[0]!==base[0], tee: mine[0], total: mine[1]};
+  const exact = (TEE_YDS[r.id] && TEE_YDS[r.id][mine[0]]) || null;
+  return {f: mine[1]/base[1], approx: !exact && mine[0]!==base[0], tee: mine[0], total: mine[1], exact};
 }
 export function holeData(r, meta, pid){
   const sc = teeYardScale(r, meta, pid);
@@ -278,7 +279,7 @@ export function holeData(r, meta, pid){
     const par = (c.par!=null && c.par!=='') ? +c.par : (b.par!=null ? b.par : (isPar3 ? 3 : 4));
     const si  = (c.si!=null  && c.si!=='')  ? +c.si  : (b.si!=null  ? b.si  : (i+1));
     const own = c.yds!=null && c.yds!=='';
-    const yds = own ? +c.yds : (b.yds!=null ? Math.round(b.yds*sc.f) : null);
+    const yds = own ? +c.yds : (sc.exact && sc.exact[i]!=null) ? sc.exact[i] : (b.yds!=null ? Math.round(b.yds*sc.f) : null);
     out.push({hole:i+1, par, si, yds, ydsApprox: !own && sc.approx});
   }
   return out;
