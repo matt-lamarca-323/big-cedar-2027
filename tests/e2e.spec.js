@@ -256,3 +256,18 @@ test('seeded scores are realistic: no round better than -5 net, no worse than tr
   const marks = await page.locator('#pane-lb .cardx .scx tr.g td .mk').allTextContents();
   expect(marks.length).toBeGreaterThan(0);
 });
+
+test('logo home link and brochure live links keep test mode', async ({page})=>{
+  await page.goto('/live.html?mode=test');
+  await expect(page.locator('#homelink')).toHaveAttribute('href','index.html?mode=test');
+  await page.goto('/index.html?mode=test');
+  await expect(page.locator('body')).toContainText('TEST MODE');
+  const hrefs = await page.$$eval('a[href*="live.html"]', as=>as.map(a=>a.href));
+  expect(hrefs.length).toBeGreaterThan(0);
+  for(const h of hrefs) expect(h).toContain('mode=test');
+  await page.goto('/index.html');
+  const prod = await page.$$eval('a[href*="live.html"]', as=>as.map(a=>a.href));
+  for(const h of prod) expect(h).not.toContain('mode=test');
+  await page.goto('/live.html');
+  await expect(page.locator('#homelink')).toHaveAttribute('href','index.html');
+});

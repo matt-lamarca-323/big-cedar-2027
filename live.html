@@ -399,7 +399,7 @@
 
 <header class="top">
   <div class="bar">
-    <a class="bm" href="index.html" title="Back to home">Big Cedar <span class="yr">’27</span> · Live</a>
+    <a class="bm" id="homelink" href="index.html" title="Back to home">Big Cedar <span class="yr">’27</span> · Live</a>
     <span class="me" id="me" hidden></span>
   </div>
 </header>
@@ -432,6 +432,8 @@
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
 import * as S from './scoring.js?v=20261201c';   // bump ?v= on each deploy so phones never mix old/new files
+// Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
+{ const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 

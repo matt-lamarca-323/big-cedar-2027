@@ -1,3 +1,6 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Big Cedar 2027</title>
 <style>
   /* Layout: a clubhouse "pairings & format sheet" — pine-green hero band over paper,
@@ -101,6 +104,20 @@
   .rmid .tags{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px}
   .tag{font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;color:var(--muted);
     border:1px solid var(--line);border-radius:5px;padding:2px 7px}
+  .tag.fmt{color:var(--pine);border-color:color-mix(in srgb,var(--pine) 45%,var(--line))}
+  .tag.pay{color:var(--brass);border-color:color-mix(in srgb,var(--brass) 55%,var(--line))}
+  .rtable{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px}
+  .rtable th{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .rtable td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .rtable td.pts{font-family:var(--mono);font-weight:600;text-align:center;white-space:nowrap}
+  .rtable td small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .rtable tr.tot td{border-bottom:0;font-weight:700}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .step .n{font-family:var(--mono);font-size:11px;color:var(--brass);font-weight:600;letter-spacing:.1em}
+  .step h4{font-family:var(--serif);font-size:16.5px;margin:4px 0 6px}
+  .step p{margin:0;font-size:13px;color:var(--muted)}
+  .step p b{color:var(--ink)}
   .tag.p3{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
   .cost{font-family:var(--mono);font-size:16px;font-weight:600;text-align:right;white-space:nowrap}
   .cost span{display:block;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.03em}
@@ -291,6 +308,7 @@
     <a class="lnk hide-sm" href="#itinerary">Itinerary</a>
     <a class="lnk hide-sm" href="#field">Field</a>
     <a class="lnk hide-sm" href="#format">Format</a>
+    <a class="lnk hide-sm" href="#live">Scoring</a>
     <a class="lnk hide-sm" href="#money">Money</a>
     <button class="tgl" id="tgl" title="Toggle theme" aria-label="Toggle light and dark">◑</button>
   </div>
@@ -318,18 +336,18 @@
     <div class="shead">
       <span class="snum">01</span>
       <h2>Itinerary</h2>
-      <span class="note">Tee times show the two-group split.</span>
+      <span class="note">Tee times show the two-group split · <b>Cup format</b> and <b>round prize</b> on each.</span>
     </div>
 
     <div class="day">
       <div class="daylabel"><span class="d">Thursday</span><span class="ln"></span><span class="dd">Day 1 · 2 rounds</span></div>
       <div class="round">
         <div class="tee"><div class="t">9:30</div><div class="t2">/ 9:40 am</div></div>
-        <div class="rmid"><div class="cx">Payne’s Valley</div><div class="tags"><span class="tag">18 holes</span><span class="tag">Championship</span></div></div>
+        <div class="rmid"><div class="cx">Payne’s Valley</div><div class="tags"><span class="tag">18 holes</span><span class="tag fmt">Four-ball · 2 pts</span><span class="tag pay">Round prize</span></div></div>
       </div>
       <div class="round">
         <div class="tee"><div class="t">3:30</div><div class="t2">/ 3:40 pm</div></div>
-        <div class="rmid"><div class="cx">Mountain Top</div><div class="tags"><span class="tag p3">Par 3</span><span class="tag">13 holes</span></div></div>
+        <div class="rmid"><div class="cx">Mountain Top</div><div class="tags"><span class="tag p3">Par 3 · plays even</span><span class="tag">13 holes</span><span class="tag fmt">Best 2 of 4 · 2 pts</span></div></div>
       </div>
     </div>
 
@@ -337,11 +355,11 @@
       <div class="daylabel"><span class="d">Friday</span><span class="ln"></span><span class="dd">Day 2 · 2 rounds</span></div>
       <div class="round">
         <div class="tee"><div class="t">10:10</div><div class="t2">/ 10:20 am</div></div>
-        <div class="rmid"><div class="cx">Ozarks National</div><div class="tags"><span class="tag">18 holes</span><span class="tag">Championship</span></div></div>
+        <div class="rmid"><div class="cx">Ozarks National</div><div class="tags"><span class="tag">18 holes</span><span class="tag fmt">2-man aggregate · 2 pts</span><span class="tag pay">Round prize</span></div></div>
       </div>
       <div class="round">
         <div class="tee"><div class="t">4:45</div><div class="t2">/ 4:55 pm</div></div>
-        <div class="rmid"><div class="cx">Mountain Top</div><div class="tags"><span class="tag p3">Par 3</span><span class="tag">13 holes</span></div></div>
+        <div class="rmid"><div class="cx">Mountain Top</div><div class="tags"><span class="tag p3">Par 3 · plays even</span><span class="tag">13 holes</span><span class="tag fmt">Best 2 of 4 · 2 pts</span></div></div>
       </div>
     </div>
 
@@ -349,11 +367,11 @@
       <div class="daylabel"><span class="d">Saturday</span><span class="ln"></span><span class="dd">Day 3 · 2 rounds</span></div>
       <div class="round">
         <div class="tee"><div class="t">9:45</div><div class="t2">/ 10:00 am</div></div>
-        <div class="rmid"><div class="cx">Cliffhangers</div><div class="tags"><span class="tag p3">Par 3</span><span class="tag">18 holes</span></div></div>
+        <div class="rmid"><div class="cx">Cliffhangers</div><div class="tags"><span class="tag p3">Par 3 · plays even</span><span class="tag">18 holes</span><span class="tag fmt">Best 2 of 4 · 2 pts</span><span class="tag pay">Round prize</span></div></div>
       </div>
       <div class="round">
         <div class="tee"><div class="t">2:20</div><div class="t2">/ 2:30 pm</div></div>
-        <div class="rmid"><div class="cx">Buffalo Ridge</div><div class="tags"><span class="tag">18 holes</span><span class="tag">Championship</span></div></div>
+        <div class="rmid"><div class="cx">Buffalo Ridge</div><div class="tags"><span class="tag">18 holes</span><span class="tag fmt">Singles · 4 pts</span><span class="tag pay">Round prize</span></div></div>
       </div>
     </div>
   </section>
@@ -363,13 +381,13 @@
     <div class="shead">
       <span class="snum">02</span>
       <h2>The Field</h2>
-      <span class="note">Official GHIN index. Trey &amp; Johnny W pending; split is a suggestion.</span>
+      <span class="note">Official GHIN index. Trey &amp; Johnny W pending. Sides, team names and pairings are set in the live app.</span>
     </div>
 
     <div class="teams">
       <div class="team">
         <h3>Team A <span class="agg">Σ 33.2</span></h3>
-        <div class="cap">Suggested — balanced by index</div>
+        <div class="cap">Suggested — balanced by index · name TBD</div>
         <div class="plr"><span class="av">ML</span><span class="nm">Matty L</span><span class="hi">+0.8</span></div>
         <div class="plr"><span class="av">TR</span><span class="nm">Trey <span class="newbie">New</span></span><span class="hi">8.0</span></div>
         <div class="plr"><span class="av">JG</span><span class="nm">Jason</span><span class="hi">11.7</span></div>
@@ -377,7 +395,7 @@
       </div>
       <div class="team">
         <h3>Team B <span class="agg">Σ 33.2</span></h3>
-        <div class="cap">Suggested — balanced by index</div>
+        <div class="cap">Suggested — balanced by index · name TBD</div>
         <div class="plr"><span class="av">MS</span><span class="nm">Matt S</span><span class="hi">0.1</span></div>
         <div class="plr"><span class="av">CW</span><span class="nm">Chris</span><span class="hi">5.9</span></div>
         <div class="plr"><span class="av">NM</span><span class="nm">Noah <span class="newbie">New</span></span><span class="hi">10.2</span></div>
@@ -395,37 +413,69 @@
 
     <div class="cards">
       <div class="fcard">
-        <div class="k">The Overall · ½ pot</div>
+        <div class="k">The Overall · ¼ pot</div>
         <h3>Individual Net</h3>
-        <p>Six-round <strong>individual stroke play, net.</strong> Lowest net total across all six rounds wins; <strong>1st and 2nd split half the pot.</strong> Every round counts — par 3s included.</p>
+        <p>Six-round <strong>individual stroke play, net.</strong> Lowest net total across all six rounds wins — <strong>$450 / $150</strong> for 1st and 2nd. Every round counts toward the overall, par 3s included.</p>
+        <p><strong>Round prizes</strong> (¼ pot): low net on each 18-hole round — Payne’s, Ozarks, Cliffhangers, Buffalo — pays <strong>$112.50 / $37.50</strong>. Mountain Top doesn’t pay individually.</p>
       </div>
       <div class="fcard">
         <div class="k">The Cup · ½ pot</div>
         <h3>Ryder Cup</h3>
-        <p>Two four-man sides, <strong>match play</strong> across the six rounds. Most points lifts the cup, and the <strong>winning side takes the other half of the pot.</strong></p>
-        <p><strong>To settle:</strong> the lineup each round (singles / four-ball) and points per match.</p>
+        <p>Two four-man sides, <strong>net match play</strong> every round — <strong>everyone plays his own ball</strong>, no alternate shot. Every match is scored automatically from the hole-by-hole cards.</p>
+        <p><strong>14 points</strong> on offer; <strong>7.5 wins it</strong> and the winning side splits <strong>$1,200</strong>.</p>
+      </div>
+
+      <div class="fcard" style="grid-column:1/-1">
+        <div class="k">The lineup · 14 points</div>
+        <table class="rtable">
+          <tr><th>Round</th><th>Format</th><th style="text-align:center">Pts</th></tr>
+          <tr><td>Payne’s Valley</td><td><b>Four-ball</b><small>2 two-man matches · low net ball of each pair wins the hole</small></td><td class="pts">2</td></tr>
+          <tr><td>Mountain Top · Thu</td><td><b>Best 2 of 4</b><small>whole side vs whole side · two lowest scores per side each hole</small></td><td class="pts">2</td></tr>
+          <tr><td>Ozarks National</td><td><b>2-man aggregate</b><small>2 two-man matches · both partners’ net scores added each hole</small></td><td class="pts">2</td></tr>
+          <tr><td>Mountain Top · Fri</td><td><b>Best 2 of 4</b><small>same as Thursday</small></td><td class="pts">2</td></tr>
+          <tr><td>Cliffhangers</td><td><b>Best 2 of 4</b><small>18-hole par 3 · side vs side</small></td><td class="pts">2</td></tr>
+          <tr><td>Buffalo Ridge</td><td><b>Singles</b><small>4 one-on-one matches · 1 pt each</small></td><td class="pts">4</td></tr>
+          <tr class="tot"><td>Total</td><td>First to 7.5</td><td class="pts">14</td></tr>
+        </table>
+        <p style="margin-top:10px">Team matches are worth 1 point each (½ for a halve); a best-2-of-4 round is all 2 points on one match. Match status reads like <strong>“Team name 3 UP”</strong>, or <strong>4&amp;3</strong> when it ends early.</p>
       </div>
 
       <div class="formula">
         <div class="k">How net is figured</div>
         <div class="eq">Course Handicap = round<b>(</b> (Index × Slope ÷ 113) + (Rating − Par) <b>)</b></div>
-        <div class="cap">USGA course handicap, computed from each course’s own rating &amp; slope — so the par-3 and championship days each scale to their own card.</div>
+        <div class="cap">Full USGA course handicap from the <b>tee each man picks for that round</b> (Back / White / Forward, each with its own rating &amp; slope). Strokes fall on the hardest holes first by stroke index; plus handicaps give strokes back on the easiest. The <b>par-3 courses play even</b> — no strokes. Defaults to the White tees until chosen.</div>
       </div>
     </div>
 
     <div class="lock">
-      <div class="k">⚑ Still to lock before Day 1</div>
+      <div class="k">⚑ Still to lock before Day 1 — all set in the live app’s Setup tab</div>
       <ul>
-        <li><b>Team rosters</b> — the A/B split above is a suggestion (balanced to ~0.4 of a stroke). Draft captains or redraw as you like.</li>
-        <li><b>Ryder Cup lineup</b> — the match format each round (singles, four-ball, or a mix) and how many points are up per round.</li>
+        <li><b>Team rosters &amp; names</b> — the A/B split above is a suggestion (balanced to ~0.4 of a stroke).</li>
+        <li><b>Ryder Cup pairings</b> — who partners whom in four-ball and aggregate, and the Sunday-style singles order. Defaults pair by index until changed.</li>
+        <li><b>Tees</b> — each man picks his tee per round (on his phone before teeing off, or in Setup).</li>
       </ul>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <section id="live">
+    <div class="shead">
+      <span class="snum">04</span>
+      <h2>Live Scoring</h2>
+      <span class="note">On your phone · <a href="https://matt-lamarca-323.github.io/big-cedar-2027/live.html" style="color:var(--brass)">open the live board →</a></span>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n">01 · LOG IN</div><h4>Tap your name</h4><p>Set a 4-digit PIN the first time; the phone remembers you.</p></div>
+      <div class="step"><div class="n">02 · PICK YOUR TEE</div><h4>Before the first hole</h4><p>Gold / White / Red with rating &amp; slope — your <b>course handicap</b> and <b>strokes</b> set from it.</p></div>
+      <div class="step"><div class="n">03 · ENTER EACH HOLE</div><h4>One hole at a time</h4><p>Big hole card with par, yards, stroke index and <b>● your strokes</b>; tap the number, it jumps to the next hole.</p></div>
+      <div class="step"><div class="n">04 · WATCH IT MOVE</div><h4>Everything updates live</h4><p><b>Board</b> (R1–R6 + total), <b>Cup</b> (every match hole-by-hole), <b>Money</b>, and a <b>Strokes</b> grid for who gets what on every hole.</p></div>
     </div>
   </section>
 
   <!-- MONEY -->
   <section id="money">
     <div class="shead">
-      <span class="snum">04</span>
+      <span class="snum">05</span>
       <h2>Money</h2>
       <span class="note">$300 a man · half the pot each way. Locked.</span>
     </div>
@@ -456,7 +506,7 @@
         <div class="total"><span class="l">Team pool</span><span class="v">$1,200</span></div>
       </div>
     </div>
-    <p style="font-size:12.5px;color:var(--muted);margin:16px auto 0;max-width:560px;text-align:center"><b>$300</b> a man · <b>$2,400</b> pot. All competition is <b>net</b>. Individual ($1,200): half to overall net, <b>$450 / $150</b>; half to the rounds, <b>$112.50 / $37.50</b> low net on each of the four 18-hole rounds (Payne’s, Ozarks, Cliffhangers, Buffalo). Mountain Top doesn’t pay individually. Ryder Cup ($1,200): the winning four split it, <b>$300/man</b>. The <b>live Money tab</b> tracks each man's running total.</p>
+    <p style="font-size:12.5px;color:var(--muted);margin:16px auto 0;max-width:560px;text-align:center"><b>$300</b> a man · <b>$2,400</b> pot. All competition is <b>net</b>. Individual ($1,200): half to overall net, <b>$450 / $150</b>; half to the rounds, <b>$112.50 / $37.50</b> low net on each of the four 18-hole rounds (Payne’s, Ozarks, Cliffhangers, Buffalo). Mountain Top doesn’t pay individually. Ryder Cup ($1,200): the winning four split it, <b>$300/man</b>. The <b>live Money tab</b> tracks each man's running total — tap a round to see that round’s leaderboard.</p>
   </section>
 
 </div>
@@ -469,6 +519,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Libre+Franklin:wght@400;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
 
 <script>
+  // Test mode carries across pages: index.html?mode=test → live links open the sandbox too.
+  (function(){
+    var q=new URLSearchParams(location.search), mode=q.get('mode');
+    if(mode!=='test') return;
+    document.querySelectorAll('a[href*="live.html"]').forEach(function(a){
+      var u=new URL(a.getAttribute('href'), location.href); u.searchParams.set('mode','test'); a.href=u.toString(); });
+    var b=document.createElement('div');
+    b.textContent='TEST MODE — links open the sandbox board, not the real trip';
+    b.style.cssText='background:#9a7a2c;color:#1a1206;font:700 12px/1.2 system-ui,sans-serif;text-align:center;padding:7px 10px';
+    document.body.insertBefore(b, document.body.firstChild);
+  })();
   (function(){
     var root=document.documentElement, btn=document.getElementById('tgl');
     var saved;
