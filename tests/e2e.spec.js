@@ -402,7 +402,7 @@ test('hole yardage and tee totals follow the tee picked on Enter', async ({page}
   await expect(page.locator('#teetog')).toContainText('4,957 yds');
   await expect(page.locator('.hmeta')).not.toHaveText(back);
   await expect(page.locator('.hmeta')).not.toContainText('≈');               // real card yards
-  await expect(page.locator('.hcell[data-h="1"] em')).toContainText('319');   // Payne's #1 from the Red tee
+  await expect(page.locator('.hcell[data-h="1"] > s')).toHaveText('319');   // Payne's #1 from the Red tee
 });
 
 test('match scorecard has Out / In / Tot like the Board cards', async ({page})=>{
