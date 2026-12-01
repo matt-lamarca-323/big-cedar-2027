@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201f';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201f';
+import { COURSE_DATA, LEVEL_TEE, TEES } from './courses.js?v=20261201g';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201g';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -254,7 +254,19 @@ export function cupStandings(rounds, scores, meta, cup){
 // meta.holes[rid] = [{par,yds,si}, ...] when set, else sensible defaults
 // (par-3 courses -> all 3s; others -> a placeholder par pattern; SI in card
 // order). All editable in the Setup tab.
-export function holeData(r, meta){
+// Yardage scale for the tee a player plays: published cards give hole-by-hole yards for one
+// tee (ydsTee) and only totals for the rest, so other tees are the base yards scaled by
+// total/total (≈, usually within ~10 yds a hole). Returns {f, approx, tee, total}.
+export function teeYardScale(r, meta, pid){
+  const cd=COURSE_DATA[r.id], list=TEES[r.id];
+  if(!pid || !cd || cd.even || !list) return {f:1, approx:false};
+  const level=teeFor(pid, r.id, meta), lt=LEVEL_TEE[r.id] && LEVEL_TEE[r.id][level];
+  const base=list.find(t=>t[0]===cd.ydsTee), mine=lt && list.find(t=>t[0]===lt.name);
+  if(!base || !mine) return {f:1, approx:false};
+  return {f: mine[1]/base[1], approx: mine[0]!==base[0], tee: mine[0], total: mine[1]};
+}
+export function holeData(r, meta, pid){
+  const sc = teeYardScale(r, meta, pid);
   const custom = (meta && meta.holes && meta.holes[r.id]) || {};
   // custom may be an array (index i) or an object keyed by hole number (i+1)
   const get = i => Array.isArray(custom) ? (custom[i]||{}) : (custom[String(i+1)]||custom[i+1]||{});
@@ -265,8 +277,9 @@ export function holeData(r, meta){
     const c = get(i), b = base[i] || {};
     const par = (c.par!=null && c.par!=='') ? +c.par : (b.par!=null ? b.par : (isPar3 ? 3 : 4));
     const si  = (c.si!=null  && c.si!=='')  ? +c.si  : (b.si!=null  ? b.si  : (i+1));
-    const yds = (c.yds!=null && c.yds!=='') ? +c.yds : (b.yds!=null ? b.yds : null);
-    out.push({hole:i+1, par, si, yds});
+    const own = c.yds!=null && c.yds!=='';
+    const yds = own ? +c.yds : (b.yds!=null ? Math.round(b.yds*sc.f) : null);
+    out.push({hole:i+1, par, si, yds, ydsApprox: !own && sc.approx});
   }
   return out;
 }

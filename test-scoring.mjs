@@ -3,7 +3,7 @@ import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
   holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201f';
+import { seedCard } from './seed.js?v=20261201g';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -218,6 +218,24 @@ section('Seed data realism');
   eq(idx('jw').index, 17, 'clearing override restores GHIN default');
   eq(chFor(idx('jw'), R('r1'), {}), before, 'CH back to default');
   applyIndexes({});
+}
+
+// ---- yardages follow the player's tee ----
+{
+  const R=id=>ROUNDS.find(r=>r.id===id);
+  const yd=(rid,lvl,h)=>holeData(R(rid), {roundTee:{[rid]:{jw:lvl}}}, 'jw')[h-1];
+  eq(yd('r1','White',1).yds < yd('r1','Back',1).yds, true, 'Payne’s: White hole 1 shorter than Back');
+  eq(yd('r1','Forward',1).yds < yd('r1','White',1).yds, true, 'Payne’s: Red shorter than White');
+  const tot=lvl=>holeData(R('r1'), {roundTee:{r1:{jw:lvl}}}, 'jw').reduce((a,h)=>a+h.yds,0);
+  eq(Math.abs(tot('White')-6133)<=9, true, 'Payne’s White hole yards add up to ~6,133');
+  eq(Math.abs(tot('Back')-6876)<=9, true, 'Payne’s Back (Gold) adds up to ~6,876');
+  eq(yd('r3','Back',1).yds, Math.round(495*7036/6510), 'Ozarks Back scaled from Gold');
+  eq(holeData(R('r3'), {roundTee:{r3:{jw:'Back'}}}, 'jw')[0].ydsApprox, true, 'scaled yards flagged ≈');
+  // Ozarks yardages are from the Gold tee, which is no player's level, so all are ≈ ; Buffalo Back = exact
+  eq(holeData(R('r6'), {roundTee:{r6:{jw:'Back'}}}, 'jw')[0].yds, 578, 'Buffalo Back = published hole yards');
+  eq(holeData(R('r6'), {roundTee:{r6:{jw:'Back'}}}, 'jw')[0].ydsApprox, false, 'exact tee not flagged');
+  eq(holeData(R('r2'), {}, 'jw')[1].yds, 221, 'par-3 course unchanged');
+  eq(holeData(R('r1'), {holes:{r1:{'1':{yds:'400'}}}}, 'jw')[0].yds, 400, 'Setup yardage override still wins');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

@@ -388,3 +388,18 @@ test('easter egg: single tap on the live logo still goes home', async ({page})=>
   await page.locator('#homelink .yr').click();
   await expect(page).toHaveURL(/index\.html\?e2e=1/);
 });
+
+test('hole yardage and tee totals follow the tee picked on Enter', async ({page})=>{
+  await login(page,'jw');
+  await tab(page,'enter');
+  await expect(page.locator('.mytee button[data-mytee="Back"]')).toContainText('6,876 yds');
+  await expect(page.locator('.mytee button[data-mytee="White"]')).toContainText('6,133 yds');
+  await page.locator('.mytee button[data-mytee="Back"]').click();
+  await expect(page.locator('#teetog')).toContainText('6,876 yds');
+  const back = await page.locator('.hmeta').textContent();
+  await page.locator('#teetog').click();
+  await page.locator('.mytee button[data-mytee="Forward"]').click();
+  await expect(page.locator('#teetog')).toContainText('4,957 yds');
+  await expect(page.locator('.hmeta')).not.toHaveText(back);
+  await expect(page.locator('.hmeta')).toContainText('≈');
+});

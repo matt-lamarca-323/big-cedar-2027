@@ -302,11 +302,15 @@
   #pane-enter .pad button.sm{font-size:13px}
   .strip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:8px}
   .srw{display:grid;grid-template-columns:repeat(9,1fr) 34px;gap:3px;margin-bottom:3px}
-  .hcell{position:relative;border:1px solid var(--line);background:var(--paper);border-radius:6px;height:46px;padding:0;cursor:pointer;font-family:var(--mono);color:var(--ink)}
-  .hcell i{position:absolute;left:3px;bottom:1px;font-style:normal;font-size:8.5px;color:var(--muted)}
-  .hcell .pop{position:absolute;top:1px;left:0;right:0;text-align:center;font-size:16px;line-height:10px;font-weight:900;color:var(--ink)}
+  .hcell{position:relative;border:1px solid var(--line);background:var(--paper);border-radius:6px;height:54px;padding:0;cursor:pointer;font-family:var(--mono);color:var(--ink)}
+  .hcell i{position:absolute;left:3px;top:2px;font-style:normal;font-size:9px;font-weight:700;color:var(--ink);line-height:1}
+  .hcell .pop{position:absolute;top:1px;right:3px;text-align:right;font-size:16px;line-height:10px;font-weight:900;color:var(--ink)}
+  .hcell em{position:absolute;left:0;right:0;bottom:2px;font-style:normal;font-size:9px;line-height:1;color:var(--muted);display:flex;justify-content:center;gap:2px;white-space:nowrap;letter-spacing:-.03em}
+  .hcell em u{text-decoration:none;font-weight:700;color:var(--pine)}
+  .hcell em u::before{content:'P';font-weight:400;color:var(--muted)}
+  .hcell em s{text-decoration:none}
   .hcell .pop.give{font-size:12px}
-  .hcell b{display:flex;justify-content:center;align-items:center;height:100%;padding-top:6px;box-sizing:border-box;font-size:13px}
+  .hcell b{display:flex;justify-content:center;align-items:center;height:100%;padding:3px 0 8px;box-sizing:border-box;font-size:13px}
   .hcell .mk{min-width:1.3em;height:1.3em;font-size:12px}
   .hcell.done{background:color-mix(in srgb,var(--pine) 8%,var(--card))}
   .hcell.sel{border:2px solid var(--brass);background:color-mix(in srgb,var(--brass) 14%,var(--card))}
@@ -471,8 +475,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201f';
-import { seedCard } from './seed.js?v=20261201f';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201g';
+import { seedCard } from './seed.js?v=20261201g';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -954,12 +958,14 @@ function myTeeHtml(r, n, P){
   if(S.COURSE_DATA[r.id].even) return `<div class="teebar even">Tees: <b>par-3 course · everyone plays even</b> — no tee choice, no strokes</div>`;
   const cur=S.teeFor(P,r.id,META), t=S.teeInfo(P,r,META), ch=chFor(idx(P),r);
   const open = teeOpen!=null ? teeOpen : n===0;
-  const bar=`<button class="teebar" id="teetog" aria-expanded="${open}">Tee <b>${esc(t.name)}</b> ${t.rating}/${t.slope}
+  const ysc=S.teeYardScale(r,META,P);
+  const bar=`<button class="teebar" id="teetog" aria-expanded="${open}">Tee <b>${esc(t.name)}</b> ${ysc.total?ysc.total.toLocaleString()+' yds · ':''}${t.rating}/${t.slope}
     <span class="tch">CH ${ch}</span><span class="car">${open?'▴':'change ▾'}</span></button>`;
   if(!open) return bar;
   return bar+`<div class="mytee"><div class="opts">${S.TEE_LEVELS.map(l=>{const ti=S.teeInfo(P,r,{...META,roundTee:{[r.id]:{[P]:l}}});
       const c=S.chFor(idx(P),r,{...META,roundTee:{[r.id]:{[P]:l}}});
-      return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(ti.name)}<small>${ti.rating} / ${ti.slope}</small><small class="c">CH ${c}</small></button>`;}).join('')}</div></div>`;
+      const ys=S.teeYardScale(r,{...META,roundTee:{[r.id]:{[P]:l}}},P);
+      return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(ti.name)}<small>${ys.total?ys.total.toLocaleString()+' yds':''}</small><small>${ti.rating} / ${ti.slope}</small><small class="c">CH ${c}</small></button>`;}).join('')}</div></div>`;
 }
 const MARK_WORD={eagle:'eagle',birdie:'birdie',bogey:'bogey',dbl:'double+','':'par'};
 function renderEnter(el){
@@ -968,7 +974,7 @@ function renderEnter(el){
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
   const P=(isAdmin()&&enterFor)||ME;
   const h=holesOf(r.id,P);
-  const hd=S.holeData(r,META), pops=S.popsFor(idx(P),r,META);
+  const hd=S.holeData(r,META,P), pops=S.popsFor(idx(P),r,META);
   if(selHole>r.holes) selHole=1;
   let gross=0,n=0,parThru=0,popThru=0;
   hd.forEach(hh=>{const v=h[hh.hole]; if(v!=null&&v!==''){gross+=+v;n++;parThru+=hh.par;popThru+=(pops[hh.hole]||0);}});
@@ -983,7 +989,7 @@ function renderEnter(el){
   // 18-hole strip
   const cellOf=x=>{const g=h[x.hole], p=pops[x.hole]||0, has=g!=null&&g!=='';
     const d=p>0?`<span class="pop">${'•'.repeat(Math.min(p,2))}</span>`:p<0?'<span class="pop give">–</span>':'';
-    return `<button class="hcell ${x.hole===selHole?'sel':''} ${has?'done':''} ${p?'hp':''}" data-h="${x.hole}"><i>${x.hole}</i>${d}<b>${has?markHtml(+g,x.par):''}</b></button>`;};
+    return `<button class="hcell ${x.hole===selHole?'sel':''} ${has?'done':''} ${p?'hp':''}" data-h="${x.hole}"><i>${x.hole}</i>${d}<b>${has?markHtml(+g,x.par):''}</b><em><u>${x.par}</u>${x.yds?`<s>${x.yds}</s>`:''}</em></button>`;};
   const sumG=a=>a.reduce((s,x)=>s+((h[x.hole]!=null&&h[x.hole]!=='')?+h[x.hole]:0),0);
   const front=hd.slice(0,Math.min(9,r.holes)), back=hd.slice(9);
   let html=`<div class="pickrow scrollx">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
@@ -994,14 +1000,14 @@ function renderEnter(el){
     <div class="strip">
       <div class="srw">${front.map(cellOf).join('')}<span class="stot">${sumG(front)||''}<i>out</i></span></div>
       ${back.length?`<div class="srw">${back.map(cellOf).join('')}${back.length<9?'<span></span>'.repeat(9-back.length):''}<span class="stot">${sumG(back)||''}<i>in</i></span></div>`:''}
-      <div class="slegend">tap a hole to jump to it · • = your stroke</div>
+      <div class="slegend">tap a hole to jump to it · P4 = par · yards for your tee · • = your stroke</div>
     </div></section>
     <section class="esec score"><div class="esh"><span class="no">3</span>Enter score<small>hole ${selHole} · par ${hh.par}</small></div>
     <div class="hcard" id="hcard">
       <button class="nav" data-nav="-1" ${selHole<=1?'disabled':''} aria-label="previous hole">‹</button>
       <div class="hmid">
         <div class="hno">Hole <b>${selHole}</b></div>
-        <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.yds} yds`:''} · SI ${hh.si}</div>
+        <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
         ${popBig}
         <div class="hscore">${hasv?markHtml(+v,hh.par):'<span class="ph">–</span>'}</div>
         ${netLine}
@@ -1042,7 +1048,8 @@ function teeTableHtml(r){
   return `<div class="subh">Tees · rating / slope <span class="sf">(par ${r.par} · edit if the card differs)</span></div>
     <div class="ttab"><span class="hh">Tee</span><span class="hh">Rating</span><span class="hh">Slope</span><span class="hh">Players</span>
     ${S.TEE_LEVELS.map(l=>{const b=S.LEVEL_TEE[r.id][l], o=td[l]||{}, who=PLAYERS.filter(p=>S.teeFor(p.id,r.id,META)===l).length;
-      return `<span class="tname"><b>${esc(b.name)}</b> <small>${l}</small></span>
+      const y=(S.TEES[r.id]||[]).find(t=>t[0]===b.name);
+      return `<span class="tname"><b>${esc(b.name)}</b> <small>${l}${y?' · '+y[1].toLocaleString()+' yds':''}</small></span>
       <input data-td="${r.id}:${l}:rating" inputmode="decimal" value="${esc(val(o,'rating',b))}">
       <input data-td="${r.id}:${l}:slope" inputmode="numeric" value="${esc(val(o,'slope',b))}">
       <span class="who">${who||'–'}</span>`;}).join('')}</div>`;
