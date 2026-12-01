@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE, TEES, TEE_YDS } from './courses.js?v=20261201h';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS, TEE_YDS } from './courses.js?v=20261201h';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201i';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201i';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -60,20 +60,23 @@ export function teamOf(pid, meta){
 // Manual per-player override wins; else compute from rating/slope; else a
 // rough default scaled by holes played (admin sets real ratings in Setup).
 // The tee a player plays in a given round (set per round in Setup); default White.
+export const teesFor = rid => TEE_SETS[rid] || [];
+const canonTee = (rid, name) => { const set=teesFor(rid); if(!set.length) return name;
+  const n=(LEGACY_TEE[rid]&&LEGACY_TEE[rid][name])||name; return set.some(t=>t.name===n) ? n : DEFAULT_TEE; };
 export function teeFor(pid, rid, meta){
   const rt = meta && meta.roundTee && meta.roundTee[rid] && meta.roundTee[rid][pid];
-  return rt || 'White';
+  return canonTee(rid, rt || DEFAULT_TEE);
 }
 // Rating/slope for a tee level on a round (Setup edits in meta.teeData win). null on par-3 (even).
 export function teeInfo(pid, r, meta){
   const cd = COURSE_DATA[r.id];
   if(cd && cd.even) return null;
-  const level = teeFor(pid, r.id, meta);
-  const base = (LEVEL_TEE[r.id] && LEVEL_TEE[r.id][level]) || (cd && cd.defTee) || null;
+  const name = teeFor(pid, r.id, meta);
+  const base = teesFor(r.id).find(t=>t.name===name) || (cd && cd.defTee) || null;
   if(!base) return null;
-  const ov = (meta && meta.teeData && meta.teeData[r.id] && meta.teeData[r.id][level]) || {};
+  const ov = (meta && meta.teeData && meta.teeData[r.id] && meta.teeData[r.id][name]) || {};   // Setup rating/slope edits, keyed by tee name
   const num = (v,d) => (v!=null && v!=='' && !isNaN(+v)) ? +v : d;
-  return {level, name: ov.name || base.name, rating: num(ov.rating, base.rating), slope: num(ov.slope, base.slope)};
+  return {level:name, name, rating: num(ov.rating, base.rating), slope: num(ov.slope, base.slope), total: base.total};
 }
 
 // USGA course handicap: round( index*slope/113 + (rating - par) ), from the tee
@@ -258,13 +261,11 @@ export function cupStandings(rounds, scores, meta, cup){
 // none (e.g. renamed in Setup) the base yards are scaled by total/total and flagged ≈.
 // Returns {f, approx, tee, total, exact:[18 yards]|null}.
 export function teeYardScale(r, meta, pid){
-  const cd=COURSE_DATA[r.id], list=TEES[r.id];
-  if(!pid || !cd || cd.even || !list) return {f:1, approx:false};
-  const level=teeFor(pid, r.id, meta), lt=LEVEL_TEE[r.id] && LEVEL_TEE[r.id][level];
-  const base=list.find(t=>t[0]===cd.ydsTee), mine=lt && list.find(t=>t[0]===lt.name);
-  if(!base || !mine) return {f:1, approx:false};
-  const exact = (TEE_YDS[r.id] && TEE_YDS[r.id][mine[0]]) || null;
-  return {f: mine[1]/base[1], approx: !exact && mine[0]!==base[0], tee: mine[0], total: mine[1], exact};
+  const cd=COURSE_DATA[r.id], set=teesFor(r.id);
+  if(!pid || !cd || cd.even || !set.length) return {f:1, approx:false};
+  const mine=set.find(t=>t.name===teeFor(pid, r.id, meta));
+  if(!mine) return {f:1, approx:false};
+  return {f:1, approx:false, tee:mine.name, total:mine.total, exact:mine.yds};
 }
 export function holeData(r, meta, pid){
   const sc = teeYardScale(r, meta, pid);

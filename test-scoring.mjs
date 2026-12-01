@@ -3,7 +3,7 @@ import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
   holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201h';
+import { seedCard } from './seed.js?v=20261201i';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -238,6 +238,22 @@ section('Seed data realism');
   eq(holeData(R('r6'), {roundTee:{r6:{jw:'Back'}}}, 'jw')[0].ydsApprox, false, 'exact tee not flagged');
   eq(holeData(R('r2'), {}, 'jw')[1].yds, 221, 'par-3 course unchanged');
   eq(holeData(R('r1'), {holes:{r1:{'1':{yds:'400'}}}}, 'jw')[0].yds, 400, 'Setup yardage override still wins');
+}
+
+// ---- all 6 tees per championship course ----
+{
+  const R=id=>ROUNDS.find(r=>r.id===id);
+  const m=(rid,t)=>({roundTee:{[rid]:{ms:t}}});
+  eq(['r1','r3','r6'].map(rid=>holeData(R(rid),m(rid,'White'),'ms').length), [18,18,18], 'tee sets cover 18 holes');
+  eq(teeInfo('ms',R('r1'),m('r1','Blue/White')), {level:'Blue/White',name:'Blue/White',rating:71.3,slope:125,total:6505}, 'Payne’s combo tee Blue/White 71.3/125');
+  eq(teeInfo('ms',R('r6'),m('r6','White/Red')).total, 5367, 'Buffalo White/Red 5,367');
+  eq(holeData(R('r1'),m('r1','White/Red'),'ms').reduce((a,h)=>a+h.yds,0), 5414, 'Payne’s White/Red holes add to 5,414');
+  eq(teeFor('ms','r1',m('r1','Back')), 'Blue', 'old "Back" choice maps to Blue at Payne’s');
+  eq(teeFor('ms','r3',m('r3','Gold')), 'Blue', 'old "Gold" name maps to Blue at Ozarks');
+  eq(teeFor('ms','r6',m('r6','Forward')), 'Red', 'old "Forward" maps to Red');
+  eq(teeFor('ms','r1',m('r1','Nonsense')), 'White', 'unknown tee falls back to White');
+  eq(chFor(idx('jw'),R('r3'),m('r3','White')), Math.round(17*120/113+(68.5-71)), 'Ozarks White uses 68.5/120 (theGrint)');
+  eq(chFor(idx('jw'),R('r1'),{roundTee:{r1:{jw:'Blue/White'}}, teeData:{r1:{'Blue/White':{slope:'130'}}}}), Math.round(17*130/113+(71.3-72)), 'Setup slope edit keyed by tee name');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

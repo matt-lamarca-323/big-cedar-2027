@@ -475,8 +475,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201h';
-import { seedCard } from './seed.js?v=20261201h';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201i';
+import { seedCard } from './seed.js?v=20261201i';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -962,18 +962,19 @@ function forPickerHtml(P){
   return `<div class="forpick"><span class="lbl">Entering for</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}</div>`
     + (P!==ME?`<div class="forwarn">Admin: you’re editing <b>${esc(idx(P).name)}</b>’s card.</div>`:'');
 }
+const r1d = v => isNaN(+v) ? v : (+v).toFixed(1);   // ratings always show one decimal (64.0)
 function myTeeHtml(r, n, P){
   if(S.COURSE_DATA[r.id].even) return `<div class="teebar even">Tees: <b>par-3 course · everyone plays even</b> — no tee choice, no strokes</div>`;
   const cur=S.teeFor(P,r.id,META), t=S.teeInfo(P,r,META), ch=chFor(idx(P),r);
   const open = teeOpen!=null ? teeOpen : n===0;
   const ysc=S.teeYardScale(r,META,P);
-  const bar=`<button class="teebar" id="teetog" aria-expanded="${open}">Tee <b>${esc(t.name)}</b> ${ysc.total?ysc.total.toLocaleString()+' yds · ':''}${t.rating}/${t.slope}
+  const bar=`<button class="teebar" id="teetog" aria-expanded="${open}">Tee <b>${esc(t.name)}</b> ${ysc.total?ysc.total.toLocaleString()+' yds · ':''}${r1d(t.rating)}/${t.slope}
     <span class="tch">CH ${ch}</span><span class="car">${open?'▴':'change ▾'}</span></button>`;
   if(!open) return bar;
-  return bar+`<div class="mytee"><div class="opts">${S.TEE_LEVELS.map(l=>{const ti=S.teeInfo(P,r,{...META,roundTee:{[r.id]:{[P]:l}}});
+  return bar+`<div class="mytee"><div class="opts">${S.teesFor(r.id).map(x=>x.name).map(l=>{const ti=S.teeInfo(P,r,{...META,roundTee:{[r.id]:{[P]:l}}});
       const c=S.chFor(idx(P),r,{...META,roundTee:{[r.id]:{[P]:l}}});
       const ys=S.teeYardScale(r,{...META,roundTee:{[r.id]:{[P]:l}}},P);
-      return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(ti.name)}<small>${ys.total?ys.total.toLocaleString()+' yds':''}</small><small>${ti.rating} / ${ti.slope}</small><small class="c">CH ${c}</small></button>`;}).join('')}</div></div>`;
+      return `<button data-mytee="${esc(l)}" aria-pressed="${cur===l}">${esc(ti.name)}<small>${ys.total?ys.total.toLocaleString()+' yds':''}</small><small>${r1d(ti.rating)} / ${ti.slope}</small><small class="c">CH ${c}</small></button>`;}).join('')}</div></div>`;
 }
 const MARK_WORD={eagle:'eagle',birdie:'birdie',bogey:'bogey',dbl:'double+','':'par'};
 function renderEnter(el){
@@ -1048,17 +1049,15 @@ function renderEnter(el){
   };
 }
 
-const TEE_LBL = lv => lv==='Back'?'Back':lv==='Forward'?'Fwd':'White';
 function teeTableHtml(r){
   const cd=S.COURSE_DATA[r.id]; if(cd&&cd.even) return `<p class="hint" style="margin:8px 0 0">Par-3 course — everyone plays even (no strokes).</p>`;
   const td=(META.teeData&&META.teeData[r.id])||{};
   const val=(o,f,b)=>o[f]!=null&&o[f]!==''?o[f]:b[f];
   return `<div class="subh">Tees · rating / slope <span class="sf">(par ${r.par} · edit if the card differs)</span></div>
     <div class="ttab"><span class="hh">Tee</span><span class="hh">Rating</span><span class="hh">Slope</span><span class="hh">Players</span>
-    ${S.TEE_LEVELS.map(l=>{const b=S.LEVEL_TEE[r.id][l], o=td[l]||{}, who=PLAYERS.filter(p=>S.teeFor(p.id,r.id,META)===l).length;
-      const y=(S.TEES[r.id]||[]).find(t=>t[0]===b.name);
-      return `<span class="tname"><b>${esc(b.name)}</b> <small>${l}${y?' · '+y[1].toLocaleString()+' yds':''}</small></span>
-      <input data-td="${r.id}:${l}:rating" inputmode="decimal" value="${esc(val(o,'rating',b))}">
+    ${S.teesFor(r.id).map(b=>{const l=b.name, o=td[l]||{}, who=PLAYERS.filter(p=>S.teeFor(p.id,r.id,META)===l).length;
+      return `<span class="tname"><b>${esc(l)}</b> <small>${b.total.toLocaleString()} yds</small></span>
+      <input data-td="${r.id}:${l}:rating" inputmode="decimal" value="${esc(o.rating!=null&&o.rating!==''?o.rating:r1d(b.rating))}">
       <input data-td="${r.id}:${l}:slope" inputmode="numeric" value="${esc(val(o,'slope',b))}">
       <span class="who">${who||'–'}</span>`;}).join('')}</div>`;
 }
@@ -1067,8 +1066,8 @@ function playerTableHtml(r){
   return `<div class="ptab"><span class="hh">Player · index</span><span class="hh">${even?'':'Tee'}</span><span class="hh">CH</span>
     ${PLAYERS.map(p=>{const ov=META.ch&&META.ch[r.id]&&META.ch[r.id][p.id], rt=META.roundTee&&META.roundTee[r.id]&&META.roundTee[r.id][p.id],
       cur=S.teeFor(p.id,r.id,META), t=S.teeInfo(p.id,r,META);
-      const opt=l=>{const ti=S.teeInfo(p.id,r,{...META,roundTee:{[r.id]:{[p.id]:l}}}); return `<option value="${l}" ${cur===l?'selected':''}>${esc(ti.name)} ${ti.rating}/${ti.slope}</option>`;};
-      const sel=even?'<span></span>':`<select data-rt="${r.id}:${p.id}">${S.TEE_LEVELS.map(opt).join('')}</select>`;
+      const opt=l=>{const ti=S.teeInfo(p.id,r,{...META,roundTee:{[r.id]:{[p.id]:l}}}); return `<option value="${esc(l)}" ${cur===l?'selected':''}>${esc(ti.name)} ${r1d(ti.rating)}/${ti.slope}</option>`;};
+      const sel=even?'<span></span>':`<select data-rt="${r.id}:${p.id}">${S.teesFor(r.id).map(x=>opt(x.name)).join('')}</select>`;
       return `<span class="n">${esc(p.name)} <span class="mono" style="color:var(--muted);font-size:11px">${fmtIdx(p.index)}</span></span>${sel}
       <input data-ch="${r.id}:${p.id}" inputmode="numeric" value="${ov!=null&&ov!==''?esc(ov):''}" placeholder="${S.chFor(p,r,{...META,ch:{}})}">`;}).join('')}</div>
     <p class="hint" style="margin:6px 0 0">CH comes from the tee. Type a number only to force a different one; clear it to go back.</p>`;

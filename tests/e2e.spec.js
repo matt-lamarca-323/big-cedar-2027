@@ -134,7 +134,7 @@ test('strokes grid shows every player and follows a tee change', async ({page})=
   await expect(page.locator('#pane-strokes tr[data-sp]')).toHaveCount(8);
   await expect(jw.locator('.sk')).toHaveCount(15);                // one dot-cell per stroke hole
   await tab(page,'setup');
-  await page.locator('select[data-rt="r1:jw"]').selectOption('Back'); // Gold 73.2/125, this round only
+  await page.locator('select[data-rt="r1:jw"]').selectOption('Blue'); // Gold 73.2/125, this round only
   await tab(page,'strokes');
   await expect(jw.locator('td.tot')).toHaveText('20');
   await tab(page,'setup');
@@ -205,7 +205,7 @@ test('player picks his own tee on the Enter screen; CH and stroke badges follow'
   await expect(page.locator('.mytee button[data-mytee="White"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#teetog .tch')).toHaveText('CH 15');
   await expect(page.locator('#pane-enter .hcell.hp')).toHaveCount(15);
-  await page.locator('.mytee button[data-mytee="Back"]').click();
+  await page.locator('.mytee button[data-mytee="Blue"]').click();
   await expect(page.locator('#teetog .tch')).toHaveText('CH 20');
   await expect(page.locator('#pane-enter .hcell .pop', {hasText:'••'})).toHaveCount(2);  // SI 1 & 2 get two
   await page.locator('#pad button[data-k="5"]').click();                                  // after a score...
@@ -217,9 +217,9 @@ test('player picks his own tee on the Enter screen; CH and stroke badges follow'
   await expect(page.locator('#pane-enter .teebar.even')).toContainText('plays even');
   await page.locator('#pane-enter button[data-r="r1"]').click();
   await page.locator('#teetog').click();
-  await page.locator('.mytee button[data-mytee="Back"]').click();
+  await page.locator('.mytee button[data-mytee="Blue"]').click();
   await tab(page,'setup');
-  await expect(page.locator('select[data-rt="r1:jw"]')).toHaveValue('Back');               // same setting in Setup
+  await expect(page.locator('select[data-rt="r1:jw"]')).toHaveValue('Blue');               // same setting in Setup
 });
 
 test('team names are near the top of Setup and change the team badges', async ({page})=>{
@@ -288,7 +288,7 @@ test('admin-only: non-admin cannot seed, edit Setup, or override the Cup', async
   await expect(page.locator('#pane-cup .step')).toHaveCount(0);
   await tab(page,'enter');
   await expect(page.locator('.forpick')).toHaveCount(0);              // only enters his own card
-  await expect(page.locator('.mytee button[data-mytee="Back"]')).toBeEnabled();  // but picks his own tee
+  await expect(page.locator('.mytee button[data-mytee="Blue"]')).toBeEnabled();  // but picks his own tee
 });
 
 test('admin can enter scores for another player', async ({page})=>{
@@ -392,13 +392,13 @@ test('easter egg: single tap on the live logo still goes home', async ({page})=>
 test('hole yardage and tee totals follow the tee picked on Enter', async ({page})=>{
   await login(page,'jw');
   await tab(page,'enter');
-  await expect(page.locator('.mytee button[data-mytee="Back"]')).toContainText('6,876 yds');
+  await expect(page.locator('.mytee button[data-mytee="Blue"]')).toContainText('6,876 yds');
   await expect(page.locator('.mytee button[data-mytee="White"]')).toContainText('6,133 yds');
-  await page.locator('.mytee button[data-mytee="Back"]').click();
+  await page.locator('.mytee button[data-mytee="Blue"]').click();
   await expect(page.locator('#teetog')).toContainText('6,876 yds');
   const back = await page.locator('.hmeta').textContent();
   await page.locator('#teetog').click();
-  await page.locator('.mytee button[data-mytee="Forward"]').click();
+  await page.locator('.mytee button[data-mytee="Red"]').click();
   await expect(page.locator('#teetog')).toContainText('4,957 yds');
   await expect(page.locator('.hmeta')).not.toHaveText(back);
   await expect(page.locator('.hmeta')).not.toContainText('≈');               // real card yards
