@@ -500,3 +500,16 @@ test('Cup result locks in: won share counts in totals once a side clinches', asy
   const sum = amts.reduce((a,t)=>a+parseFloat(t.replace(/[^0-9.]/g,'')),0);
   expect(Math.round(sum)).toBe(2400);                                          // every dollar of the pot is accounted for
 });
+
+test('Cup: each round header shows its points; finished matches show who banked them', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'cup');
+  await expect(page.locator('.sess .rsb.idle').first()).toContainText('2 pts');   // nothing played yet
+  await tab(page,'lb');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'cup');
+  await expect(page.locator('.sess').first().locator('.rsb.done')).toBeVisible();
+  const mp = await page.locator('.mpts').allTextContents();
+  expect(mp.length).toBe(10);                                                     // 2+1+2+1+1+... matches across 6 rounds
+  for(const t of mp) expect(t).toMatch(/^\+\d .+|each$/);
+});
