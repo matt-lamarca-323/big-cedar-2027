@@ -1,9 +1,9 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201j';
+import { seedCard } from './seed.js?v=20261201k';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -270,6 +270,18 @@ section('Seed data realism');
   let sc3={}; sc3['r1__ml']={holes:{1:3}}; sc3['r1__ms']={holes:{1:4}};
   const r3=playerRecords(ROUNDS, sc3, {});
   eq([r3.ml.n, r3.ml.live.length], [0, 1], 'unfinished match is live, not counted');
+}
+
+// ---- Board filter: par 3s vs championship ----
+{
+  eq(roundsIn('p3'), ['r2','r4','r5'], 'par-3 rounds: both Mountain Tops + Cliffhangers');
+  eq(roundsIn('champ'), ['r1','r3','r6'], 'no-par-3 rounds: Payne’s, Ozarks, Buffalo');
+  let sc={}; fill(sc,'r1','ml',5); fill(sc,'r2','ml',3);                   // ml: +18 gross at Payne's, even at Mountain Top
+  const all=computeLeaderboard(sc,{},'gross','all').scored.find(r=>r.p.id==='ml').tot;
+  const ch=computeLeaderboard(sc,{},'gross','champ').scored.find(r=>r.p.id==='ml').tot;
+  const p3=computeLeaderboard(sc,{},'gross','p3').scored.find(r=>r.p.id==='ml').tot;
+  eq([all,ch,p3], [18,18,0], 'filter totals only the chosen rounds');
+  eq(computeLeaderboard({['r1__ms']:{holes:{1:4}}},{},'net','p3').scored.length, 0, 'player with only Payne’s scores is off the par-3 board');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

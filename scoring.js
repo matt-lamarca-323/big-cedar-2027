@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201j';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201j';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201k';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201k';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -110,14 +110,19 @@ export function roundStats(p, r, scores, meta){
           toPar:gross-parThru-strThru, grossToPar:gross-parThru, parThru};
 }
 
-// Overall leaderboard across all six rounds, by net-to-par (default) or gross-to-par.
-export function computeLeaderboard(scores, meta, metric='net'){
+// Board filter: which rounds count. 'all' | 'champ' (no par-3 courses) | 'p3' (par-3s only).
+export const isPar3Round = rid => !!(COURSE_DATA[rid] && COURSE_DATA[rid].even);
+export const roundsIn = filter => ROUNDS.filter(r => filter==='champ' ? !isPar3Round(r.id) : filter==='p3' ? isPar3Round(r.id) : true).map(r=>r.id);
+
+// Overall leaderboard across all six rounds (or the `filter` subset), by net-to-par (default) or gross-to-par.
+export function computeLeaderboard(scores, meta, metric='net', filter='all'){
+  const inc = new Set(roundsIn(filter));
   const rows = PLAYERS.map(p=>{
     const per = ROUNDS.map(r=>({r, s:roundStats(p,r,scores,meta)}));
     let net=0, gross=0, grossStrokes=0, any=false, cr=null, cthru=0, doneRounds=0;
-    per.forEach(({r,s})=>{ if(s.n>0){ any=true; net+=s.toPar; gross+=s.grossToPar; grossStrokes+=s.gross; }
+    per.forEach(({r,s})=>{ if(!inc.has(r.id)) return; if(s.n>0){ any=true; net+=s.toPar; gross+=s.grossToPar; grossStrokes+=s.gross; }
       if(s.complete) doneRounds++; if(s.n>0 && s.n<r.holes){ cr=r; cthru=s.n; } });
-    const rounds = per.map(({r,s})=>({rid:r.id, n:s.n, holes:r.holes, complete:s.complete,
+    const rounds = per.map(({r,s})=>({rid:r.id, inc:inc.has(r.id), n:s.n, holes:r.holes, complete:s.complete,
       toPar:s.toPar, grossToPar:s.grossToPar, val: metric==='gross'?s.grossToPar:s.toPar }));
     return {p, net, gross, grossStrokes, tot: metric==='gross'?gross:net, any, doneRounds, cr, cthru, rounds};
   });

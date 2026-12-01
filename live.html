@@ -333,6 +333,9 @@
   .recrow .rp{font-family:var(--mono);font-weight:700;text-align:right;color:var(--brass)}
   .recnote{font-size:10.5px;color:var(--muted);margin-top:6px}
   .recnote .rr{display:inline-block;padding:0 3px}
+  .segtog.lbfilt{margin:-4px 0 10px;display:flex;width:100%}
+  .segtog.lbfilt button{flex:1}
+  .lbh .off,.lbrow.lbl1 .rv.off{opacity:.28}
   .lbt{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .lbh,.lbrow.lbl1{display:grid;grid-template-columns:22px 18px minmax(0,1fr) repeat(6,29px) 36px;gap:3px;align-items:center;padding:0 8px}
   .lbh{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-transform:uppercase;height:24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--line) 25%,var(--card))}
@@ -491,8 +494,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201j';
-import { seedCard } from './seed.js?v=20261201j';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201k';
+import { seedCard } from './seed.js?v=20261201k';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -515,6 +518,7 @@ let setupRid='r1';
 let teeOpen=null;          // Enter tab tee chooser: null = auto (open until first score)       // Strokes tab round
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
+let lbFilter='all';        // Board: all rounds / no par 3s / par 3s only
 let recOpen=true;          // Cup → match records card expanded
 let cupEdit=null;         // admin: round id whose ± override stepper is open
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
@@ -776,14 +780,15 @@ function roundBoardHtml(r, allRows){
   return html+`<p class="hint" style="margin-top:10px">Tap a player for this round’s scorecard.</p>`;
 }
 function bindLB(el){
-  el.querySelectorAll('.segtog button').forEach(b=>b.onclick=()=>{ metric=b.dataset.m; render(); });
+  el.querySelectorAll('.segtog button[data-m]').forEach(b=>b.onclick=()=>{ metric=b.dataset.m; render(); });
+  el.querySelectorAll('.segtog button[data-lbf]').forEach(b=>b.onclick=()=>{ lbFilter=b.dataset.lbf; render(); });
   el.querySelectorAll('.lbrow.clk').forEach(rw=>rw.onclick=()=>{ expanded = expanded===rw.dataset.exp?null:rw.dataset.exp; render(); });
   el.querySelectorAll('button[data-lbr]').forEach(b=>b.onclick=()=>{ lbRound=b.dataset.lbr; lbFrom=null; render(); });
   const bk=el.querySelector('#backmoney'); if(bk) bk.onclick=()=>{ active='money'; lbFrom=null; lbRound='all'; render(); window.scrollTo(0,0); };
 }
 
 function renderLB(el){
-  const {scored,none}=S.computeLeaderboard(SCORES,META,metric);
+  const {scored,none}=S.computeLeaderboard(SCORES,META,metric,lbFilter);
   let html = SANDBOX && isAdmin() ? `<div class="seedpanel"><b>Scenarios</b>
       <button data-seed="r1">Seed R1</button>
       <button data-seed="trip">Seed full trip</button>
@@ -792,17 +797,19 @@ function renderLB(el){
   if(lbFrom==='money') html += `<button class="chip backlink" id="backmoney">← Back to Money</button>`;
   html += `<div class="pickrow lbpick"><button class="chip" data-lbr="all" aria-pressed="${!lr}">Overall</button>${ROUNDS.map((x,i)=>`<button class="chip" data-lbr="${x.id}" aria-pressed="${lr&&lr.id===x.id}">R${i+1}</button>`).join('')}</div>`;
   if(lr){ el.innerHTML = html.replace(/<div class="seedpanel">[\s\S]*?<\/div>/,'') + roundBoardHtml(lr, scored.concat(none)); bindLB(el); return; }
-  html += `<div class="lbhead"><h2 class="ph" style="margin:0">Overall · ${metric==='gross'?'Gross':'Net'} to par</h2>
-    <span class="segtog"><button data-m="net" aria-pressed="${metric==='net'}">Net</button><button data-m="gross" aria-pressed="${metric==='gross'}">Gross</button></span></div>`;
+  const FL={all:'All rounds',champ:'No par 3s',p3:'Par 3s only'};
+  html += `<div class="lbhead"><h2 class="ph" style="margin:0">${lbFilter==='all'?'Overall':FL[lbFilter]} · ${metric==='gross'?'Gross':'Net'} to par</h2>
+    <span class="segtog"><button data-m="net" aria-pressed="${metric==='net'}">Net</button><button data-m="gross" aria-pressed="${metric==='gross'}">Gross</button></span></div>
+    <div class="segtog lbfilt">${Object.keys(FL).map(k=>`<button data-lbf="${k}" aria-pressed="${lbFilter===k}">${FL[k]}</button>`).join('')}</div>`;
   if(scored.length===0){
     html+=`<div class="empty">No scores yet.<br>Head to <b>Enter</b> to tap in your holes — the board goes live the second you do.</div>`;
   } else {
     const tp=v=>v==null?'–':fmtPar(v);
-    html+=`<div class="lbt"><div class="lbh"><span></span><span></span><span class="nmh">Player</span>${ROUNDS.map((x,ri)=>`<span>R${ri+1}</span>`).join('')}<span class="toth">Tot</span></div>`;
+    html+=`<div class="lbt"><div class="lbh"><span></span><span></span><span class="nmh">Player</span>${ROUNDS.map((x,ri)=>`<span class="${S.roundsIn(lbFilter).includes(x.id)?'':'off'}">R${ri+1}</span>`).join('')}<span class="toth">Tot</span></div>`;
     html+=scored.map((r,i)=>{
       const pos = (i>0&&scored[i-1].tot===r.tot)||(i<scored.length-1&&scored[i+1].tot===r.tot) ? 'T'+(scored.findIndex(y=>y.tot===r.tot)+1) : String(i+1);
       const cells = r.rounds.map((rd,ri)=>{ const played=rd.n>0, live=played&&!rd.complete;
-        return `<span class="rv ${played?(rd.val<0?'u':''):'na'} ${live?'live':''}">${played?fmtPar(rd.val):'–'}${live?`<sup>${rd.n}</sup>`:''}</span>`; }).join('');
+        return `<span class="rv ${played?(rd.val<0?'u':''):'na'} ${live?'live':''} ${rd.inc?'':'off'}">${played?fmtPar(rd.val):'–'}${live?`<sup>${rd.n}</sup>`:''}</span>`; }).join('');
       const sub = r.cr ? `<small>thru ${r.cthru} · ${esc(r.cr.day)}</small>` : '';
       const row=`<div class="lbrow lbl1 clk ${i===0?'lead':''} ${expanded===r.p.id?'open':''} ${expanded===r.p.id&&lbFrom?'focus':''}" data-exp="${r.p.id}" id="lbr-${r.p.id}">
           <span class="pos">${pos}</span>${tchip(teamOf(r.p.id))}

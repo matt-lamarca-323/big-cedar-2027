@@ -446,3 +446,21 @@ test('Cup shows match records (W-L-H, points) and Money links to them', async ({
   await page.locator('.mbl[data-gocup]').click();
   await expect(page.locator('#tabs button[data-tab="cup"]')).toHaveAttribute('aria-selected','true');
 });
+
+test('Board filter: all rounds / no par 3s / par 3s only', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  const tot = async pid => (await page.locator(`#lbr-${pid} .sc`).textContent()).trim();
+  const val = t => t==='E'?0:parseInt(t.replace('+',''));
+  const all = val(await tot('jw'));
+  await page.locator('button[data-lbf="champ"]').click();
+  await expect(page.locator('.lbhead h2')).toContainText('No par 3s');
+  const champ = val(await tot('jw'));
+  await expect(page.locator('#lbr-jw .rv').nth(1)).toHaveClass(/off/);         // R2 (Mountain Top) dimmed
+  await page.locator('button[data-lbf="p3"]').click();
+  const p3 = val(await tot('jw'));
+  await expect(page.locator('#lbr-jw .rv').nth(0)).toHaveClass(/off/);         // R1 (Payne's) dimmed
+  expect(champ + p3).toBe(all);                                                // the two halves add up
+  await page.locator('button[data-lbf="all"]').click();
+  expect(val(await tot('jw'))).toBe(all);
+});
