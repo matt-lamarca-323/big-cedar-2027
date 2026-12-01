@@ -53,6 +53,14 @@
   .tabs button{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--muted);
     font-weight:600;font-size:13px;padding:9px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
   .tabs button[hidden]{display:none}
+  .idxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px}
+  .setc .idxrow{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+  .idxrow .nm{flex:1;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .idxrow input{width:62px;font-family:var(--mono);font-size:14px;text-align:right;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+  .idxrow input.bad{border-color:var(--bad)}
+  .idxrow.set input{border-color:var(--pine);font-weight:700}
+  .idxrow small{font-family:var(--mono);font-size:9.5px;color:var(--muted);width:40px}
+  .idxnote{font-size:11.5px;color:var(--muted);margin-top:8px}
   .tabs button[aria-selected="true"]{background:var(--pine);color:#F2EFE2;border-color:var(--pine)}
 
   main{padding:18px 0 60px}
@@ -463,8 +471,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201d';
-import { seedCard } from './seed.js?v=20261201d';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201e';
+import { seedCard } from './seed.js?v=20261201e';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -574,7 +582,7 @@ async function init(){
   onSnapshot(collection(db,col('scores')),s=>{SCORES={}; s.forEach(d=>SCORES[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(collection(db,col('players')),s=>{PLAYERDOCS={}; s.forEach(d=>PLAYERDOCS[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(collection(db,col('cup')),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
-  onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; kick();}, err=>fail(err));
+  onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; S.applyIndexes(META); kick();}, err=>fail(err));
 
 }
 function fail(err){ const b=document.getElementById('boot'); if(b){b.hidden=false; b.textContent='Live board error: '+(err.code||err.message||err);} }
@@ -1094,6 +1102,7 @@ function bindSR(el){ el.querySelectorAll('button[data-sr]').forEach(b=>b.onclick
 
 function renderSetup(el){
   let html=`<p class="hint">Everything here is live for everyone${SANDBOX?' (sandbox — separate from the real trip)':''}. Pick a round to see or set each man’s <b>tee</b> (rating/slope → course handicap → strokes) and the Ryder Cup <b>pairings</b>.</p>`;
+  html+=indexCardHtml();
   html+=teamsCardHtml();
   const sr=ROUNDS.find(x=>x.id===setupRid)||ROUNDS[0];
   html+=`<div class="pickrow" style="margin-top:4px">${ROUNDS.map((x,i)=>`<button class="chip" data-setr="${x.id}" aria-pressed="${x.id===sr.id}">R${i+1} ${esc(x.name.split(' ')[0])}</button>`).join('')}</div>`;
@@ -1123,6 +1132,15 @@ function renderSetup(el){
   else { el.querySelectorAll('input,select,button:not([data-setr])').forEach(x=>{x.disabled=true;});
          el.querySelectorAll('button[data-setr]').forEach(b=>b.onclick=()=>{ setupRid=b.dataset.setr; render(); }); }
 }
+function indexCardHtml(){
+  const ov=META.indexes||{};
+  return `<div class="setc"><div class="sh"><b>Handicap index</b> <span class="sf">GHIN · +0.8 = plus</span></div>
+    <div class="idxgrid">${PLAYERS.map(p=>{ const set=S.parseIdx(ov[p.id])!=null;
+      return `<label class="idxrow ${set?'set':''}"><span class="nm">${esc(p.name)}</span>
+        <input data-idx="${p.id}" inputmode="decimal" maxlength="5" value="${set?esc(fmtIdx(p.index)):''}" placeholder="${esc(fmtIdx(p.base!=null?p.base:p.index))}">
+</label>`;}).join('')}</div>
+    <div class="idxnote">Blank uses the GHIN default (grey); a dark box is a change. Updates every round’s course handicap, strokes, matches and money right away.</div></div>`;
+}
 function teamsCardHtml(){
   const tnv=t=>(META.teamNames&&META.teamNames[t])||'';
   return `<div class="setc"><div class="sh"><b>Teams</b> <span class="sf">names + who's on which side</span></div>
@@ -1150,6 +1168,11 @@ function bindSetup(el){
     const L=S.pairsFor(r,META).list, i=+slot, j=L.indexOf(sel.value);
     if(j>=0 && j!==i) L[j]=L[i];            // swap so nobody is in two matches
     L[i]=sel.value; writeMeta({pairs:{[rid]:L}}).then(render);
+  });
+  el.querySelectorAll('input[data-idx]').forEach(inp=>inp.onchange=()=>{
+    const v=inp.value.trim(), ok=v===''||S.parseIdx(v)!=null;
+    if(!ok){ inp.classList.add('bad'); return; }
+    writeMeta({indexes:{[inp.dataset.idx]: v===''?'':String(S.parseIdx(v))}}).then(render);
   });
   el.querySelectorAll('input[data-tname]').forEach(inp=>inp.onchange=()=>{ writeMeta({teamNames:{[inp.dataset.tname]:inp.value.trim()}}).then(render); });
   el.querySelectorAll('button[data-pairreset]').forEach(b=>b.onclick=()=>{ writeMeta({pairs:{[b.dataset.pairreset]:null}}).then(render); });

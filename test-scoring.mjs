@@ -1,9 +1,9 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201d';
+import { seedCard } from './seed.js?v=20261201e';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -199,6 +199,25 @@ section('Seed data realism');
   eq(Math.max(ml.worst,jw.worst,cw.worst)<=3, true, 'nothing worse than a triple bogey');
   eq(jw.net>1 && jw.net<4.5 && ml.net>1 && ml.net<4.5, true, `average net is about +2 to +4 for every handicap (got ${ml.net.toFixed(1)} / ${jw.net.toFixed(1)})`);
   eq(Object.keys(seedCard(idx('jw'), R('r2'), {})).length, 13, 'Mountain Top seed has 13 holes');
+}
+
+// ---- editable handicap index (Setup) ----
+{
+  const R=id=>ROUNDS.find(r=>r.id===id);
+  eq(parseIdx('12.4'), 12.4, 'index: plain number');
+  eq(parseIdx('+0.8'), -0.8, 'index: GHIN plus');
+  eq(parseIdx('-0.8'), -0.8, 'index: minus read as plus');
+  eq(parseIdx(''), null, 'index: blank = no override');
+  eq(parseIdx('abc'), null, 'index: garbage rejected');
+  eq(parseIdx('60'), null, 'index: over 54 rejected');
+  const before=chFor(idx('jw'), R('r1'), {});
+  applyIndexes({indexes:{jw:'20'}});
+  eq(idx('jw').index, 20, 'override applied to player');
+  eq(chFor(idx('jw'), R('r1'), {}) > before, true, 'higher index → more strokes');
+  applyIndexes({indexes:{jw:''}});
+  eq(idx('jw').index, 17, 'clearing override restores GHIN default');
+  eq(chFor(idx('jw'), R('r1'), {}), before, 'CH back to default');
+  applyIndexes({});
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

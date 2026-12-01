@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201d';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201d';
+import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201e';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201e';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -29,6 +29,21 @@ export const CLINCH = 7.5, TOTAL_PTS = 14;
 
 export const idx = id => PLAYERS.find(p=>p.id===id);
 export const fmtIdx = v => v<0 ? '+'+Math.abs(v).toFixed(1) : v.toFixed(1);
+
+// Handicap index as written on GHIN: "+0.8" is a plus (better than scratch) = -0.8 here.
+// "-0.8" is read the same way. Returns null for blank/garbage.
+export function parseIdx(v){
+  if(v==null) return null; const t=String(v).trim().replace(/^−/,'-'); if(t==='') return null;
+  const plus=/^[+-]/.test(t), n=parseFloat(t.replace(/^[+-]/,''));
+  if(!isFinite(n) || n<0 || n>54) return null;
+  return Math.round((plus?-n:n)*10)/10;
+}
+// Apply the Setup overrides (meta.indexes = {pid: "12.4"}) onto PLAYERS so every CH/stroke calc follows.
+// The built-in GHIN numbers are kept as p.base so clearing an override restores them.
+export function applyIndexes(meta){
+  PLAYERS.forEach(p=>{ if(p.base==null) p.base=p.index;
+    const v=parseIdx(meta&&meta.indexes&&meta.indexes[p.id]); p.index = v!=null ? v : p.base; });
+}
 export const fmtPar = n => n===0 ? 'E' : (n>0?'+'+n:''+n);
 export const round1 = n => Math.round(n*2)/2;
 

@@ -225,7 +225,7 @@ test('player picks his own tee on the Enter screen; CH and stroke badges follow'
 test('team names are near the top of Setup and change the team badges', async ({page})=>{
   await login(page,'ml')   /* admin */;
   await tab(page,'setup');
-  await expect(page.locator('#pane-setup .setc').first()).toContainText('Teams');
+  await expect(page.locator('#pane-setup .setc').nth(1)).toContainText('Teams')      // right after Handicap index;
   await page.locator('input[data-tname="A"]').fill('Hillbillies');
   await page.locator('input[data-tname="A"]').press('Tab');
   await expect(page.locator('#me .tc')).toHaveText('H');
@@ -339,4 +339,29 @@ test('brochure ?guest&mode=test keeps both on the live links and lands as guest'
   await page.goto('/live.html?e2e=1&guest');            // same param path on the live page (mock backend)
   await expect(page.locator('#overlay .overlay')).toHaveCount(0);
   await expect(page.locator('#homelink')).toHaveAttribute('href', /guest/);
+});
+
+test('admin edits a handicap index in Setup; CH follows everywhere', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'strokes');
+  const before = await page.locator('#pane-strokes tr[data-sp="jw"] .chp').textContent();
+  await tab(page,'setup');
+  const inp = page.locator('input[data-idx="jw"]');
+  await expect(inp).toHaveAttribute('placeholder','17.0');
+  await inp.fill('22'); await inp.press('Tab');
+  await expect(page.locator('input[data-idx="jw"]')).toHaveValue('22.0');
+  await tab(page,'strokes');
+  await expect(page.locator('#pane-strokes tr[data-sp="jw"] .chp')).not.toHaveText(before);
+  await tab(page,'setup');
+  await page.locator('input[data-idx="ml"]').fill('+1.5'); await page.locator('input[data-idx="ml"]').press('Tab');
+  await expect(page.locator('input[data-idx="ml"]')).toHaveValue('+1.5');
+  await page.locator('input[data-idx="jw"]').fill(''); await page.locator('input[data-idx="jw"]').press('Tab');
+  await tab(page,'strokes');
+  await expect(page.locator('#pane-strokes tr[data-sp="jw"] .chp')).toHaveText(before);   // back to GHIN default
+});
+
+test('non-admin sees handicaps but cannot edit them', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'setup');
+  await expect(page.locator('input[data-idx="jw"]')).toBeDisabled();
 });
