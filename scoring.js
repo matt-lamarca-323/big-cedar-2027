@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201e';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201e';
+import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201f';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201f';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -288,7 +288,7 @@ export function popsFor(p, r, meta){
 // Team pool: the winning Ryder Cup side splits a share (shown while leading).
 export const PAYOUTS = {
   overall: {1:450, 2:150},   // $600 overall pool
-  round:   {1:112.5, 2:37.5}, // per paying round, 4 x $150 = $600
+  round:   {1:100, 2:50},     // per paying round, 4 x $150 = $600
   ryderSideTotal: 1200,       // split among the winning side
 };
 // Rounds that pay an individual low-net prize: the 18-hole rounds (Mountain Top's 13-hole par 3s don't).

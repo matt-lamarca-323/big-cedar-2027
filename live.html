@@ -471,8 +471,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201e';
-import { seedCard } from './seed.js?v=20261201e';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201f';
+import { seedCard } from './seed.js?v=20261201f';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -736,7 +736,7 @@ function roundBoardHtml(r, allRows){
   const sess=S.sessionOf(r,META);
   let html=`<div class="lbhead"><h2 class="ph" style="margin:0">R${ri+1} · ${esc(r.name)}</h2>
     <span class="segtog"><button data-m="net" aria-pressed="${metric==='net'}">Net</button><button data-m="gross" aria-pressed="${metric==='gross'}">Gross</button></span></div>
-    <p class="hint" style="margin:2px 0 8px">${esc(r.day)} · ${SESSION_LABEL[sess]} · ${paid?'pays $112.50 / $37.50 low net':'no individual prize'}</p>`;
+    <p class="hint" style="margin:2px 0 8px">${esc(r.day)} · ${SESSION_LABEL[sess]} · ${paid?'pays $100 / $50 low net':'no individual prize'}</p>`;
   if(!rows.length) return html+`<div class="empty">No scores in this round yet.</div>`;
   html+=rows.map((x,i)=>{
     const pos = (i>0 && rows[i-1].rd.val===x.rd.val) || (i<rows.length-1 && rows[i+1].rd.val===x.rd.val)
@@ -908,7 +908,7 @@ function renderMoney(el){
     .sort((a,b)=> (b.m.total+(b.m.teamShare||0)) - (a.m.total+(a.m.teamShare||0)) || a.p.name.localeCompare(b.p.name));
   const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare);
   let html=`<h2 class="ph">Money</h2>
-    <p class="hint">Updates as rounds finish. <b>Overall net</b> $450 / $150 · <b>round prizes</b> $112.50 / $37.50 low net on Payne’s, Ozarks, Cliffhangers, Buffalo (Mountain Top doesn’t pay). <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
+    <p class="hint">Updates as rounds finish. <b>Overall net</b> $450 / $150 · <b>round prizes</b> $100 / $50 low net on Payne’s, Ozarks, Cliffhangers, Buffalo (Mountain Top doesn’t pay). <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
   if(!anyMoney){
     html+=`<div class="empty">No money on the board yet — it fills in as rounds finish and the cup swings.</div>`;
   } else {
@@ -931,7 +931,7 @@ function renderMoney(el){
   const ryder = mb.leader ? `${esc(tn(mb.leader))} leading — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man)` : 'Ryder Cup tied — no side share yet';
   html+=`<div class="poolsum"><div class="k">The pools</div>
     <div class="pl"><span>Overall net · 1st / 2nd</span><b>$450 / $150</b></div>
-    <div class="pl"><span>Round prize · 1st / 2nd (×4)</span><b>$112.50 / $37.50</b></div>
+    <div class="pl"><span>Round prize · 1st / 2nd (×4)</span><b>$100 / $50</b></div>
     <div class="pl"><span>Ryder Cup · winning side splits</span><b>$1,200</b></div>
     <div class="pl ital"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;

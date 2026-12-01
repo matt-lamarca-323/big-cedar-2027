@@ -3,7 +3,7 @@ import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
   holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201e';
+import { seedCard } from './seed.js?v=20261201f';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -170,18 +170,18 @@ eq([pc.rounds[0].cells[0].gross, pc.rounds[0].cells[0].par], [4,4], 'card expose
 section('Money tracker');
 let msc={}; fill(msc,'r1','cw',4); fill(msc,'r1','ms',4); // cw net 68, ms net 74
 const mb = moneyBoard(msc, {}, {});
-eq([mb.per['cw'].round, mb.per['ms'].round], [112.5,37.5], 'round prize: low net cw $112.50, 2nd ms $37.50');
+eq([mb.per['cw'].round, mb.per['ms'].round], [100,50], 'round prize: low net cw $100, 2nd ms $50');
 eq([mb.per['cw'].overall, mb.per['ms'].overall], [450,150], 'overall projected: cw $450, ms $150');
-eq(mb.per['cw'].total, 562.5, 'total = round + overall');
+eq(mb.per['cw'].total, 550, 'total = round + overall');
 const mbt = moneyBoard(msc, {ch:{r1:{ms:'4'}}}, {}); // ms forced ch4 → net 68, ties cw
-eq(mbt.per['ms'].round, 75, 'tie for the round splits (112.50+37.50)/2 = $75');
+eq(mbt.per['ms'].round, 75, 'tie for the round splits (100+50)/2 = $75');
 const mbr = moneyBoard(msc, {}, {r1:{aPts:2,bPts:0}}); // cup leader = team A
 eq([mbr.leader, mbr.per['ml'].teamShare, mbr.per['ms'].teamShare], ['A',300,null],
    'leading side shows $300/man share in the tracker; trailing side shows none');
 const mtr = moneyBoard(fill({},'r2','cw',3), {}, {});
 eq(mtr.per['cw'].round, 0, 'Mountain Top (13-hole par 3) pays no round prize');
 const cliff = moneyBoard(fill({},'r5','cw',3), {}, {});
-eq(cliff.per['cw'].round, 112.5, 'Cliffhangers (18-hole par 3) does pay a round prize');
+eq(cliff.per['cw'].round, 100, 'Cliffhangers (18-hole par 3) does pay a round prize');
 
 // ---- sandbox seed realism ----
 section('Seed data realism');
