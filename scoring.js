@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE } from './courses.js';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js';
+import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201c';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201c';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -44,11 +44,10 @@ export function teamOf(pid, meta){
 // USGA course handicap: round( index*slope/113 + (rating - par) ).
 // Manual per-player override wins; else compute from rating/slope; else a
 // rough default scaled by holes played (admin sets real ratings in Setup).
-// The tee a player plays in a round: per-round override > trip-wide choice > White.
+// The tee a player plays in a given round (set per round in Setup); default White.
 export function teeFor(pid, rid, meta){
   const rt = meta && meta.roundTee && meta.roundTee[rid] && meta.roundTee[rid][pid];
-  if(rt) return rt;
-  return (meta && meta.playerTee && meta.playerTee[pid]) || 'White';
+  return rt || 'White';
 }
 // Rating/slope for a tee level on a round (Setup edits in meta.teeData win). null on par-3 (even).
 export function teeInfo(pid, r, meta){

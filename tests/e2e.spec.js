@@ -128,12 +128,14 @@ test('strokes grid shows every player and follows a tee change', async ({page})=
   await expect(page.locator('#pane-strokes tr[data-sp]')).toHaveCount(8);
   await expect(jw.locator('.sk')).toHaveCount(15);                // one dot-cell per stroke hole
   await tab(page,'setup');
-  await page.locator('select[data-tee="jw"]').selectOption('Back'); // Gold 73.2/125
+  await page.locator('select[data-rt="r1:jw"]').selectOption('Back'); // Gold 73.2/125, this round only
   await tab(page,'strokes');
   await expect(jw.locator('td.tot')).toHaveText('20');
   await tab(page,'setup');
-  await page.locator('select[data-rt="r1:jw"]').selectOption('Forward'); // per-round override
+  await page.locator('button[data-setr="r3"]').click();
+  await expect(page.locator('select[data-rt="r3:jw"]')).toHaveValue('White');   // other rounds untouched
   await tab(page,'strokes');
+  await page.locator('#pane-strokes button[data-sr="r3"]').click();
   await expect(jw.locator('td.tot')).not.toHaveText('20');
   await page.locator('#pane-strokes button[data-sr="r2"]').click();
   await expect(page.locator('#pane-strokes')).toContainText('plays even');
@@ -142,6 +144,7 @@ test('strokes grid shows every player and follows a tee change', async ({page})=
 test('Ryder Cup pairings can be changed per round and reset', async ({page})=>{
   await login(page,'ms');
   await tab(page,'setup');
+  await page.locator('button[data-setr="r6"]').click();
   const s0 = page.locator('select[data-pair="r6:0"]'), s6 = page.locator('select[data-pair="r6:6"]');
   await expect(s0).toHaveValue('ml');
   await s0.selectOption('jv');                                     // Joel into singles match 1
@@ -150,6 +153,7 @@ test('Ryder Cup pairings can be changed per round and reset', async ({page})=>{
   await tab(page,'cup');
   await expect(page.locator('#pane-cup')).toContainText('Joel');
   await tab(page,'setup');
+  await page.locator('button[data-setr="r6"]').click();
   await page.locator('button[data-pairreset="r6"]').click();
   await expect(page.locator('select[data-pair="r6:0"]')).toHaveValue('ml');
 });
@@ -187,4 +191,26 @@ test('team names set in Setup show in match status as "Name N UP"', async ({page
   expect(stats.some(t=>/(Hillbillies|Team B) \d+ (UP|&)|Halved/.test(t) || /(Hillbillies|Team B) \d+&\d+/.test(t))).toBe(true);
   expect(stats.some(t=>/&0/.test(t))).toBe(false);                 // never "4&0"
   expect(stats.some(t=>/^[AB] \d/.test(t))).toBe(false);           // no bare "A 4"
+});
+
+test('player picks his own tee on the Enter screen; CH and stroke badges follow', async ({page})=>{
+  await login(page,'jw');
+  await tab(page,'enter');
+  await expect(page.locator('.mytee button[data-mytee="White"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.mytee .lb b')).toContainText('CH 15');
+  await expect(page.locator('#pane-enter .popb')).toHaveCount(15);
+  await page.locator('.mytee button[data-mytee="Back"]').click();
+  await expect(page.locator('.mytee .lb b')).toContainText('CH 20');
+  await expect(page.locator('#pane-enter .popb small', {hasText:'2 strokes'})).toHaveCount(2);  // SI 1 & 2 get two
+  await tab(page,'setup');
+  await expect(page.locator('select[data-rt="r1:jw"]')).toHaveValue('Back');               // same setting in Setup
+});
+
+test('team names are near the top of Setup and change the team badges', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'setup');
+  await expect(page.locator('#pane-setup .setc').first()).toContainText('Teams');
+  await page.locator('input[data-tname="B"]').fill('Moonshiners');
+  await page.locator('input[data-tname="B"]').press('Tab');
+  await expect(page.locator('#me .tc')).toHaveText('M');
 });

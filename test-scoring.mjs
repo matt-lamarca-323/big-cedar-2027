@@ -34,13 +34,13 @@ eq(chFor(idx('ml'), R('r1'), {}), -3, 'Payne White: ml +0.8 → -3');
 eq(chFor(idx('jw'), R('r2'), {}), 0, 'Mountain Top is a par-3 course → plays even (0)');
 eq(chFor(idx('jw'), R('r5'), {}), 0, 'Cliffhangers par-3 → even (0)');
 eq(chFor(idx('nm'), R('r1'), {teeData:{r1:{White:{rating:73,slope:140}}}}), 14, 'edited White rating/slope: round(10.2*140/113 + 73-72)=14');
-eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'White'}, roundTee:{r1:{ms:'Back'}}}), 1, 'per-round tee override beats trip-wide tee');
-eq(chFor(idx('ms'), R('r3'), {playerTee:{ms:'White'}, roundTee:{r1:{ms:'Back'}}}), chFor(idx('ms'), R('r3'), {}), 'round override only affects that round');
+eq(chFor(idx('ms'), R('r1'), {roundTee:{r1:{ms:'Back'}}}), 1, 'tee is chosen per round');
+eq(chFor(idx('ms'), R('r3'), {roundTee:{r1:{ms:'Back'}}}), chFor(idx('ms'), R('r3'), {}), 'a tee set for one round does not touch another round');
 eq([teeFor('ms','r1',{}), teeInfo('ms',R('r1'),{}).name, teeInfo('ms',R('r2'),{})], ['White','White',null], 'tee defaults White; par-3 has no tee info');
-eq(sum(popsFor(idx('nm'), R('r1'), {playerTee:{nm:'Back'}})), chFor(idx('nm'), R('r1'), {playerTee:{nm:'Back'}}), 'strokes follow the tee change');
+eq(sum(popsFor(idx('nm'), R('r1'), {roundTee:{r1:{nm:'Back'}}})), chFor(idx('nm'), R('r1'), {roundTee:{r1:{nm:'Back'}}}), 'strokes follow the tee change');
 eq(chFor(idx('nm'), R('r1'), {ch:{r1:{nm:'8'}}}), 8, 'manual per-player override wins');
-eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'Back'}}), 1, 'per-player tee: ms on Back (Gold 73.2/125) → ch 1');
-eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'Forward'}}), -8, 'per-player tee: ms on Forward (Red 64.0/102) → ch -8');
+eq(chFor(idx('ms'), R('r1'), {roundTee:{r1:{ms:'Back'}}}), 1, 'per-player tee: ms on Back (Gold 73.2/125) → ch 1');
+eq(chFor(idx('ms'), R('r1'), {roundTee:{r1:{ms:'Forward'}}}), -8, 'per-player tee: ms on Forward (Red 64.0/102) → ch -8');
 
 // ---- round stats ----
 section('Round stats');

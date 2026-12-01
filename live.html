@@ -141,8 +141,19 @@
   .srow.done .sh{color:var(--ink)}
   .srow .sinfo{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);min-width:0}
   .srow .sinfo .par{color:var(--ink);font-weight:600}
-  .srow .pop{color:var(--brass);font-weight:700;letter-spacing:1px}
-  .srow .pop.give{color:var(--good)}
+  .srow .popb{display:inline-flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--pine) 12%,var(--card));border:1.5px solid var(--pine);border-radius:7px;padding:1px 7px 1px 5px}
+  .srow .popb .pop{color:var(--ink);font-size:26px;line-height:18px;font-weight:900;letter-spacing:1px;font-family:var(--sans,system-ui)}
+  .srow .popb small{font-size:10.5px;font-weight:700;color:var(--pine);text-transform:uppercase;letter-spacing:.03em}
+  .srow .popb.give{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--card))}
+  .srow .popb.give small{color:var(--brass)}
+  .mytee{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:0 0 10px}
+  .mytee .lb{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--brass);margin-bottom:6px;display:flex;justify-content:space-between}
+  .mytee .lb b{color:var(--ink);font-size:12px}
+  .mytee .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .mytee button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 4px;cursor:pointer;font-weight:700;font-size:13px;line-height:1.2}
+  .mytee button small{display:block;font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--muted)}
+  .mytee button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#F2EFE2}
+  .mytee button[aria-pressed="true"] small{color:#d9d4c0}
   .srow .sval{display:flex;align-items:baseline;gap:5px;justify-content:flex-end;font-family:var(--mono);font-size:19px;font-weight:600}
   .srow .sval .dot{color:var(--muted)}
   .srow .hnet{font-size:11px;font-weight:600;color:var(--muted)}
@@ -208,8 +219,8 @@
   .scx.mh td{min-width:25px;height:24px;white-space:nowrap}
   .scx .count{background:color-mix(in srgb,var(--pine) 20%,var(--card));font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pine)}
   .scx td{position:relative}
-  .scx .pop{position:absolute;top:0;left:0;right:0;text-align:center;color:var(--ink);font-size:15px;line-height:12px;letter-spacing:1px;font-weight:900}
-  .scx tr.g td{padding-top:11px;height:36px}
+  .scx .pop{position:absolute;top:1px;left:0;right:0;text-align:center;color:var(--ink);font-size:20px;line-height:13px;letter-spacing:0;font-weight:900}
+  .scx tr.g td{padding-top:13px;height:38px}
   .mlegend{font-size:11px;color:var(--muted);margin:2px 0 4px;line-height:1.45}
   .mlegend .pop{color:var(--ink);font-weight:900}
   .scx .pop.give{font-size:13px}
@@ -217,7 +228,7 @@
   .scx.sg td.pl{position:sticky;left:0;background:var(--card);text-align:left;padding:0 6px;font-size:11.5px;white-space:nowrap;z-index:1}
   .scx.sg td.pl small{color:var(--muted);font-size:9.5px;margin-left:4px}
   .scx.sg tr.me td{background:color-mix(in srgb,var(--pine) 9%,var(--card))}
-  .scx.sg .sk{font-size:15px;font-weight:900;letter-spacing:1px;color:var(--ink);line-height:1}
+  .scx.sg .sk{font-size:20px;font-weight:900;letter-spacing:1px;color:var(--ink);line-height:1}
   .scx.sg .sk.give{font-size:13px}
   .scx.sg .tc{display:inline-grid;width:16px;height:16px;font-size:9px;vertical-align:middle}
   .scx.sg tr.si td{color:var(--muted);font-size:9px;height:16px}
@@ -239,7 +250,11 @@
   .ptab .hh{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;color:var(--muted)}
   .setc .ptab select{width:auto;font-size:12.5px;padding:5px 6px}
   .setc .ptab input{width:56px}
-  .ttab{display:grid;grid-template-columns:auto auto 1fr 1fr;gap:6px 10px;align-items:center;margin-top:10px}
+  .ttab{display:grid;grid-template-columns:1fr 74px 64px 48px;gap:6px 10px;align-items:center;margin-top:4px}
+  .ttab .tname small{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-transform:uppercase;margin-left:3px}
+  .ttab .who{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
+  .subh{font-family:var(--serif);font-size:13.5px;font-weight:700;margin:12px 0 4px}
+  .subh .sf{font-family:var(--mono);font-size:9.5px;font-weight:400;color:var(--brass);text-transform:uppercase}
   .ttab .hh{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;color:var(--muted)}
   .setc .ttab input{width:64px}
   .scx .wa{background:color-mix(in srgb,var(--good) 24%,var(--card));font-weight:700}
@@ -345,7 +360,7 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js';
+import * as S from './scoring.js?v=20261201c';   // bump ?v= on each deploy so phones never mix old/new files
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -357,7 +372,8 @@ let active='lb';
 let enterRound = ROUNDS[0].id, selHole=1;
 let lbRound='all';         // leaderboard view: 'all' or a round id
 let lbFrom=null;           // 'money' when jumped here from the Money tab
-let strokesRid='r1';       // Strokes tab round
+let strokesRid='r1';
+let setupRid='r1';       // Strokes tab round
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
@@ -373,7 +389,11 @@ const needsSetup = !cfg || !cfg.apiKey || /PASTE/.test(JSON.stringify(cfg));
 
 const teamOf = pid => S.teamOf(pid, META);
 const chFor = (p,r) => S.chFor(p, r, META);
-const tn = t => S.teamName(t, META);                                   // "Team A" or the Setup name
+const tn = t => S.teamName(t, META);
+const tchip = t => `<span class="tc ${t}" title="${esc(tn(t))}">${esc(tinit(t))}</span>`;
+const tinit = t => { const a=tn('A').trim()[0].toUpperCase(), b=tn('B').trim()[0].toUpperCase();
+  const named=META.teamNames&&META.teamNames[t]&&META.teamNames[t].trim();
+  return named && a!==b ? (t==='A'?a:b) : t; };                                   // "Team A" or the Setup name
 const tshort = t => { const n=META.teamNames&&META.teamNames[t]; return n&&n.trim()? n.trim().slice(0,3).toUpperCase()+' ' : t; };
 const holesOf = (rid,pid) => S.holesOf(SCORES, rid, pid);
 const roundStats = (p,r) => S.roundStats(p, r, SCORES, META);
@@ -482,7 +502,7 @@ function showLogin(){
   ov.innerHTML=`<div class="overlay"><div class="lbox">
     <h1>Who’s <em>playing?</em></h1>
     <p>Tap your name, then set (or enter) your 4-digit PIN. This phone will remember you.</p>
-    <div class="namegrid" id="ng">${PLAYERS.map(p=>`<button data-p="${p.id}"><span class="tc ${teamOf(p.id)}">${teamOf(p.id)}</span>${esc(p.name)}</button>`).join('')}</div>
+    <div class="namegrid" id="ng">${PLAYERS.map(p=>`<button data-p="${p.id}">${tchip(teamOf(p.id))}${esc(p.name)}</button>`).join('')}</div>
     <div id="pinstage" hidden>
       <div class="pinrow" id="pindots">${[0,1,2,3].map(()=>'<span class="pindot"></span>').join('')}</div>
       <div class="numpad" id="np">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}
@@ -527,7 +547,7 @@ function currentRound(){ for(const r of ROUNDS){ let any=false; for(const p of P
 // ---------- render ----------
 function render(){
   const me=document.getElementById('me');
-  if(ME){ me.hidden=false; me.innerHTML=`<span class="tc ${teamOf(ME)}">${teamOf(ME)}</span> <b>${esc(idx(ME).name)}</b> <button id="lo">switch</button>`;
+  if(ME){ me.hidden=false; me.innerHTML=`${tchip(teamOf(ME))} <b>${esc(idx(ME).name)}</b> <button id="lo">switch</button>`;
     me.querySelector('#lo').onclick=logout; }
   else me.hidden=true;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===active?'true':'false'));
@@ -591,7 +611,7 @@ function roundBoardHtml(r, allRows){
     const amt=prize[x.p.id];
     return `<div class="lbrow clk ${i===0?'lead':''} ${expanded===x.p.id?'focus':''}" data-exp="${x.p.id}" id="lbr-${x.p.id}">
       <div class="lbtop"><div class="pos">${pos}</div>
-        <span class="tc ${teamOf(x.p.id)}">${teamOf(x.p.id)}</span>
+        ${tchip(teamOf(x.p.id))}
         <div class="nm">${esc(x.p.name)}${amt?` <span class="prz">${usd(amt)}</span>`:''}<small>${sub}</small></div>
         <div class="sc ${x.rd.val<0?'u':''}">${fmtPar(x.rd.val)}</div></div></div>`
       + (expanded===x.p.id ? cardHtml(x.p.id, r.id) : '');
@@ -631,7 +651,7 @@ function renderLB(el){
       const row=`<div class="lbrow clk ${i===0?'lead':''} ${expanded===r.p.id&&lbFrom?'focus':''}" data-exp="${r.p.id}" id="lbr-${r.p.id}">
         <div class="lbtop">
           <div class="pos">${pos}</div>
-          <span class="tc ${teamOf(r.p.id)}">${teamOf(r.p.id)}</span>
+          ${tchip(teamOf(r.p.id))}
           <div class="nm">${esc(r.p.name)}<small>${sub}</small></div>
           <div class="sc ${r.tot<0?'u':''}">${fmtPar(r.tot)}</div>
         </div>
@@ -761,7 +781,7 @@ function renderMoney(el){
   } else {
     html+=rows.map(({p,m})=>{
       const row=`<div class="moneyrow clk" data-money="${p.id}">
-        <span class="tc ${teamOf(p.id)}">${teamOf(p.id)}</span>
+        ${tchip(teamOf(p.id))}
         <div class="mn"><b>${esc(p.name)}</b><small>round ${usd(m.round)} · overall ${usd(m.overall)}${m.teamLeading?' · +cup (leading)':''}</small></div>
         <div class="mamt">${usd(m.total)}${m.teamShare?` <i class="tsh">+${usd(m.teamShare)}</i>`:''}</div></div>`;
       if(expandedMoney!==p.id) return row;
@@ -789,6 +809,14 @@ function renderMoney(el){
     if(row) row.scrollIntoView({block:'center'}); else window.scrollTo(0,0); });
 }
 
+// Enter tab: the player picks his own tee for this round (sets his CH + strokes).
+function myTeeHtml(r){
+  if(S.COURSE_DATA[r.id].even) return `<div class="mytee"><div class="lb"><span>Tees</span><b>Par-3 · plays even, no strokes</b></div></div>`;
+  const cur=S.teeFor(ME,r.id,META), ch=chFor(idx(ME),r);
+  return `<div class="mytee"><div class="lb"><span>Your tee today</span><b>CH ${ch} · ${ch>=0?ch+' stroke'+(ch===1?'':'s'):(-ch)+' given back'}</b></div>
+    <div class="opts">${S.TEE_LEVELS.map(l=>{const t=S.teeInfo(ME,r,{...META,roundTee:{[r.id]:{[ME]:l}}});
+      return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(t.name)}<small>${t.rating} / ${t.slope}</small></button>`;}).join('')}</div></div>`;
+}
 function renderEnter(el){
   if(!ME){ el.innerHTML=`<div class="ro">You’re watching live.<br><br><button class="chip" id="loginbtn">Log in to enter your scores</button></div>`;
     el.querySelector('#loginbtn').onclick=showLogin; return; }
@@ -800,11 +828,12 @@ function renderEnter(el){
   const popTxt = ch>=0 ? `${ch} pops` : `${-ch} given back`;
   let html=`<div class="pickrow">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
     <div class="rtot"><b>${esc(r.name)}</b> · ${SESSION_LABEL[r.session]} · thru ${n}/${r.holes} · gross <b>${gross||'–'}</b> ${n?`(${fmtPar(toPar)})`:''} · ${popTxt}</div>
+    ${myTeeHtml(r)}
     <div class="scard" id="scard">`;
   hd.forEach(hh=>{
     const i=hh.hole, v=h[i], hasv=(v!=null&&v!==''), pop=pops[i]||0;
-    const popBadge = pop>0 ? `<span class="pop">${pop>2?('•'+pop):'•'.repeat(pop)}</span>`
-                   : pop<0 ? `<span class="pop give">−</span>` : '';
+    const popBadge = pop>0 ? `<span class="popb"><span class="pop">${pop>2?('•'+pop):'•'.repeat(pop)}</span><small>${pop} stroke${pop>1?'s':''}</small></span>`
+                   : pop<0 ? `<span class="popb give"><span class="pop">–</span><small>give 1</small></span>` : '';
     let net=''; if(hasv){ const nt=(+v)-hh.par-pop; net=`<span class="hnet ${nt<0?'u':nt>0?'o':''}">${fmtPar(nt)}</span>`; }
     html+=`<div class="srow ${i===selHole?'sel':''} ${hasv?'done':''}" data-h="${i}">
       <div class="sh">${i}</div>
@@ -817,6 +846,7 @@ function renderEnter(el){
       <button data-k="back" class="sm">⌫</button><button data-k="10">10</button><button data-k="next" class="sm">skip ▸</button></div>`;
   el.innerHTML=html;
   el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; render();};
+  el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ writeMeta({roundTee:{[r.id]:{[ME]:b.dataset.mytee}}}).then(render); });
   el.querySelector('#scard').onclick=e=>{const c=e.target.closest('.srow'); if(!c)return; selHole=+c.dataset.h; render();};
   el.querySelector('#pad').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const k=b.dataset.k;
     const key=r.id+'__'+ME; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
@@ -832,19 +862,23 @@ const TEE_LBL = lv => lv==='Back'?'Back':lv==='Forward'?'Fwd':'White';
 function teeTableHtml(r){
   const cd=S.COURSE_DATA[r.id]; if(cd&&cd.even) return `<p class="hint" style="margin:8px 0 0">Par-3 course — everyone plays even (no strokes).</p>`;
   const td=(META.teeData&&META.teeData[r.id])||{};
-  return `<div class="ttab"><span class="hh">Level</span><span class="hh">Tee</span><span class="hh">Rating</span><span class="hh">Slope</span>
-    ${S.TEE_LEVELS.map(l=>{const b=S.LEVEL_TEE[r.id][l], o=td[l]||{};
-      return `<span class="hh">${l}</span><span>${esc(b.name)}</span>
-      <input data-td="${r.id}:${l}:rating" inputmode="decimal" value="${o.rating!=null&&o.rating!==''?esc(o.rating):''}" placeholder="${b.rating}">
-      <input data-td="${r.id}:${l}:slope" inputmode="numeric" value="${o.slope!=null&&o.slope!==''?esc(o.slope):''}" placeholder="${b.slope}">`;}).join('')}</div>`;
+  const val=(o,f,b)=>o[f]!=null&&o[f]!==''?o[f]:b[f];
+  return `<div class="subh">Tees · rating / slope <span class="sf">(par ${r.par} · edit if the card differs)</span></div>
+    <div class="ttab"><span class="hh">Tee</span><span class="hh">Rating</span><span class="hh">Slope</span><span class="hh">Players</span>
+    ${S.TEE_LEVELS.map(l=>{const b=S.LEVEL_TEE[r.id][l], o=td[l]||{}, who=PLAYERS.filter(p=>S.teeFor(p.id,r.id,META)===l).length;
+      return `<span class="tname"><b>${esc(b.name)}</b> <small>${l}</small></span>
+      <input data-td="${r.id}:${l}:rating" inputmode="decimal" value="${esc(val(o,'rating',b))}">
+      <input data-td="${r.id}:${l}:slope" inputmode="numeric" value="${esc(val(o,'slope',b))}">
+      <span class="who">${who||'–'}</span>`;}).join('')}</div>`;
 }
 function playerTableHtml(r){
   const even=S.COURSE_DATA[r.id].even;
   return `<div class="ptab"><span class="hh">Player · index</span><span class="hh">${even?'':'Tee'}</span><span class="hh">CH</span>
     ${PLAYERS.map(p=>{const ov=META.ch&&META.ch[r.id]&&META.ch[r.id][p.id], rt=META.roundTee&&META.roundTee[r.id]&&META.roundTee[r.id][p.id],
-      trip=(META.playerTee&&META.playerTee[p.id])||'White', t=S.teeInfo(p.id,r,META);
-      const sel=even?'<span></span>':`<select data-rt="${r.id}:${p.id}"><option value="" ${rt?'':'selected'}>${TEE_LBL(trip)} (trip)</option>${S.TEE_LEVELS.map(l=>`<option value="${l}" ${rt===l?'selected':''}>${l}</option>`).join('')}</select>`;
-      return `<span class="n">${esc(p.name)} <span class="mono" style="color:var(--muted);font-size:11px">${fmtIdx(p.index)}</span>${t?`<small class="mono" style="display:block;color:var(--muted);font-size:10px">${esc(t.name)} ${t.rating}/${t.slope}</small>`:''}</span>${sel}
+      cur=S.teeFor(p.id,r.id,META), t=S.teeInfo(p.id,r,META);
+      const opt=l=>{const ti=S.teeInfo(p.id,r,{...META,roundTee:{[r.id]:{[p.id]:l}}}); return `<option value="${l}" ${cur===l?'selected':''}>${esc(ti.name)} ${ti.rating}/${ti.slope}</option>`;};
+      const sel=even?'<span></span>':`<select data-rt="${r.id}:${p.id}">${S.TEE_LEVELS.map(opt).join('')}</select>`;
+      return `<span class="n">${esc(p.name)} <span class="mono" style="color:var(--muted);font-size:11px">${fmtIdx(p.index)}</span></span>${sel}
       <input data-ch="${r.id}:${p.id}" inputmode="numeric" value="${ov!=null&&ov!==''?esc(ov):''}" placeholder="${S.chFor(p,r,{...META,ch:{}})}">`;}).join('')}</div>
     <p class="hint" style="margin:6px 0 0">CH comes from the tee. Type a number only to force a different one; clear it to go back.</p>`;
 }
@@ -880,7 +914,7 @@ function renderStrokes(el){
     <tr class="hd"><td class="pl">Par</td>${par(front)}<td class="sub">${front.reduce((x,h)=>x+h.par,0)}</td>${sub(par,back.reduce((x,h)=>x+h.par,0))}<td class="tot">${r.par}</td></tr>
     <tr class="si"><td class="pl">SI</td>${si(front)}<td class="sub"></td>${sub(si,'')}<td class="tot"></td></tr>
     ${ordered.map(p=>{const pops=S.popsFor(p,r,META), t=S.teeInfo(p.id,r,META), ch=chFor(p,r);
-      return `<tr class="${p.id===ME?'me':''}" data-sp="${p.id}"><td class="pl"><span class="tc ${teamOf(p.id)}">${teamOf(p.id)}</span> ${esc(p.name)}<small>${t?TEE_LBL(t.level):''}</small></td>
+      return `<tr class="${p.id===ME?'me':''}" data-sp="${p.id}"><td class="pl">${tchip(teamOf(p.id))} ${esc(p.name)}<small>${t?esc(t.name):''}</small></td>
       ${front.map(h=>cell(pops[h.hole])).join('')}<td class="sub">${cnt(pops,front)}</td>
       ${back.length?back.map(h=>cell(pops[h.hole])).join('')+`<td class="sub">${cnt(pops,back)}</td>`:''}
       <td class="tot">${ch}</td></tr>`;}).join('')}
@@ -892,8 +926,11 @@ function bindSR(el){ el.querySelectorAll('button[data-sr]').forEach(b=>b.onclick
 
 function renderSetup(el){
   if(!ME){ el.innerHTML=`<div class="ro">Log in (Enter tab) to adjust setup.</div>`; return; }
-  let html=`<p class="hint">Everything here is live for everyone. Set each man’s <b>tee</b> (trip-wide at the bottom, or per round), and course handicaps, strokes, matches and money all recompute from that tee’s rating &amp; slope. Ryder Cup <b>pairings</b> are set per round.</p>`;
-  ROUNDS.forEach(r=>{
+  let html=`<p class="hint">Everything here is live for everyone${SANDBOX?' (sandbox — separate from the real trip)':''}. Pick a round to set each man’s <b>tee</b> (rating/slope → course handicap → strokes) and the Ryder Cup <b>pairings</b>.</p>`;
+  html+=teamsCardHtml();
+  const sr=ROUNDS.find(x=>x.id===setupRid)||ROUNDS[0];
+  html+=`<div class="pickrow" style="margin-top:4px">${ROUNDS.map((x,i)=>`<button class="chip" data-setr="${x.id}" aria-pressed="${x.id===sr.id}">R${i+1} ${esc(x.name.split(' ')[0])}</button>`).join('')}</div>`;
+  [sr].forEach(r=>{
     const c=(META.courses&&META.courses[r.id])||{}, dt=S.COURSE_DATA[r.id].defTee;
     html+=`<div class="setc"><div class="sh"><b>${esc(r.name)}</b> <span class="sf">${r.day} · ${SESSION_LABEL[(META.sessions&&META.sessions[r.id])||r.session]}${dt?'':' · plays even'}</span></div>
       <div class="ins">
@@ -913,8 +950,12 @@ function renderSetup(el){
         </div></details>
     </div>`;
   });
+  el.innerHTML=html;
+  bindSetup(el);
+}
+function teamsCardHtml(){
   const tnv=t=>(META.teamNames&&META.teamNames[t])||'';
-  html+=`<div class="setc"><div class="sh"><b>Teams</b> <span class="sf">names + who's on which side</span></div>
+  return `<div class="setc"><div class="sh"><b>Teams</b> <span class="sf">names + who's on which side</span></div>
     <div class="ins" style="margin-bottom:10px">
       <label>Side A name<input data-tname="A" maxlength="22" style="width:140px" value="${esc(tnv('A'))}" placeholder="Team A"></label>
       <label>Side B name<input data-tname="B" maxlength="22" style="width:140px" value="${esc(tnv('B'))}" placeholder="Team B"></label>
@@ -922,12 +963,9 @@ function renderSetup(el){
     ${PLAYERS.map(p=>{const t=teamOf(p.id);return `<div class="teamtog"><span class="nm">${esc(p.name)}</span>
       <button class="A" data-team="${p.id}:A" aria-pressed="${t==='A'}">${esc(tn('A'))}</button>
       <button class="B" data-team="${p.id}:B" aria-pressed="${t==='B'}">${esc(tn('B'))}</button></div>`;}).join('')}</div>`;
-  html+=`<div class="setc"><div class="sh"><b>Tees</b> <span class="sf">trip-wide default · override per round above</span></div>
-    ${PLAYERS.map(p=>{const lvl=(META.playerTee&&META.playerTee[p.id])||'White';
-      return `<div class="teamtog"><span class="nm">${esc(p.name)} <span class="mono" style="color:var(--muted);font-size:11px">${fmtIdx(p.index)}</span></span>
-      <select data-tee="${p.id}">${S.TEE_LEVELS.map(l=>`<option value="${l}" ${l===lvl?'selected':''}>${l}</option>`).join('')}</select></div>`;}).join('')}
-    <p class="hint" style="margin:8px 0 0">Par-3 courses play even for everyone. Back / White / Forward each map to that course's real tee rating &amp; slope, so every man's handicap comes from the tee he plays.</p></div>`;
-  el.innerHTML=html;
+}
+function bindSetup(el){
+  el.querySelectorAll('button[data-setr]').forEach(b=>b.onclick=()=>{ setupRid=b.dataset.setr; render(); });
   el.querySelectorAll('select[data-f]').forEach(inp=>inp.onchange=()=>{
     writeMeta({sessions:{[inp.dataset.r]:inp.value}}).then(render);
   });
@@ -954,7 +992,6 @@ function renderSetup(el){
   el.querySelectorAll('button[data-team]').forEach(btn=>btn.onclick=()=>{
     const [pid,t]=btn.dataset.team.split(':'); writeMeta({teams:{[pid]:t}}); render();
   });
-  el.querySelectorAll('select[data-tee]').forEach(sel=>sel.onchange=()=>{ writeMeta({playerTee:{[sel.dataset.tee]:sel.value}}).then(render); });
 }
 
 // ---------- setup-needed ----------
