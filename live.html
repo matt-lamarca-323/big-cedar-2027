@@ -831,31 +831,39 @@ function countingSet(ids, r, count){
   });
   return out;
 }
+// Match scorecards use the same layout as the Board cards: front 9 · Out · back · In · Tot.
+const splitNine = hs => [hs.slice(0,Math.min(9,hs.length)), hs.slice(9)];
 function playerHoleRow(pid, r, label, cnt){
   const h=holesOf(r.id,pid), pops=S.popsFor(idx(pid),r,META), hd=S.holeData(r,META);
-  const cells=hd.map(hh=>{ const g=h[hh.hole]; if(g==null||g==='') return '<td>·</td>';
+  const cell=hh=>{ const g=h[hh.hole]; if(g==null||g==='') return '<td>·</td>';
     const pop=pops[hh.hole]||0;
     const d = pop>0 ? `<span class="pop">${'•'.repeat(Math.min(pop,2))}</span>`
             : pop<0 ? `<span class="pop give">–</span>` : '';
     const counts = cnt && cnt[hh.hole] && cnt[hh.hole].has(pid);
-    return `<td class="${counts?'count':''}${pop?' hp':''}">${d}${markHtml(+g,hh.par)}</td>`; }).join('');
-  return `<tr class="g"><td class="lbl">${label}<span class="lch">CH ${chOf(pid,r).ch}</span></td>${cells}</tr>`;
+    return `<td class="${counts?'count':''}${pop?' hp':''}">${d}${markHtml(+g,hh.par)}</td>`; };
+  const sum=a=>{ let t=0,n=0; a.forEach(hh=>{const g=h[hh.hole]; if(g!=null&&g!==''){t+=+g;n++;}}); return n?t:''; };
+  const [f,bk]=splitNine(hd), tot=sum(hd);
+  return `<tr class="g"><td class="lbl">${label}<span class="lch">CH ${chOf(pid,r).ch}</span></td>${f.map(cell).join('')}<td class="sub">${sum(f)}</td>${bk.length?bk.map(cell).join('')+`<td class="sub">${sum(bk)}</td>`:''}<td class="tot">${tot}</td></tr>`;
 }
 function matchHolesHtml(m, r){
   const hs=S.matchHoles(m.a, m.b, r, SCORES, META, m.count);
   const short=id=>esc(idx(id).name.split(' ')[0]);
   const cntA=countingSet(m.a,r,m.count), cntB=countingSet(m.b,r,m.count);
-  const st=h=>(h.a==null||h.b==null)?'':(h.up===0?'AS':(h.up>0?esc(tshort('A'))+h.up:esc(tshort('B'))+(-h.up)));
-  const statusCells=hs.map(h=>`<td class="${h.w==='a'?'wa':h.w==='b'?'wb':''}">${st(h)}</td>`).join('');
-  const nc=hs.length+1, kept=m.count>1?`lowest ${m.count} count`:'low ball counts';
+  const st=h=>(!h||h.a==null||h.b==null)?'':(h.up===0?'AS':(h.up>0?esc(tshort('A'))+h.up:esc(tshort('B'))+(-h.up)));
+  const stc=h=>`<td class="${h.w==='a'?'wa':h.w==='b'?'wb':''}">${st(h)}</td>`;
+  const [f,bk]=splitNine(hs), two=bk.length>0;
+  const lastPlayed=a=>{ for(let i=a.length-1;i>=0;i--) if(a[i].a!=null&&a[i].b!=null) return a[i]; return null; };
+  const parSum=a=>a.reduce((x,h)=>x+h.par,0);
+  const row=(fn,outv,inv,totv)=>`${f.map(fn).join('')}<td class="sub">${outv}</td>${two?bk.map(fn).join('')+`<td class="sub">${inv}</td>`:''}<td class="tot">${totv}</td>`;
+  const nc=hs.length+(two?3:2)+1, kept=m.count>1?`lowest ${m.count} count`:'low ball counts';
   return `<div class="mlegend"><span class="pop">•</span> / <span class="pop">••</span> = 1 or 2 strokes (above the score) &nbsp; <span class="pop">–</span> = gives one back &nbsp; shaded = ball that counts (${kept}) &nbsp; ○ birdie &nbsp; □ bogey</div><div class="mdetail scwrap"><table class="scx mh">
-    <tr class="hd"><td class="lbl">Hole</td>${hs.map(h=>`<td>${h.hole}</td>`).join('')}</tr>
-    <tr><td class="lbl">Par</td>${hs.map(h=>`<td>${h.par}</td>`).join('')}</tr>
+    <tr class="hd"><td class="lbl">Hole</td>${row(h=>`<td>${h.hole}</td>`,'Out','In','Tot')}</tr>
+    <tr><td class="lbl">Par</td>${row(h=>`<td>${h.par}</td>`,parSum(f),parSum(bk),parSum(hs))}</tr>
     <tr class="sidelbl"><td colspan="${nc}">${esc(tn('A'))} · gross</td></tr>
     ${m.a.map(id=>playerHoleRow(id,r,short(id),cntA)).join('')}
     <tr class="sidelbl"><td colspan="${nc}">${esc(tn('B'))}</td></tr>
     ${m.b.map(id=>playerHoleRow(id,r,short(id),cntB)).join('')}
-    <tr class="nt"><td class="lbl">Match</td>${statusCells}</tr>
+    <tr class="nt"><td class="lbl">Match</td>${row(stc,st(lastPlayed(f)),'',st(lastPlayed(hs)))}</tr>
   </table></div>`;
 }
 function renderCup(el){
