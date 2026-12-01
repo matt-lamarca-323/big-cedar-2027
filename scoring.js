@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201i';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201i';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201j';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201j';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -237,6 +237,26 @@ export function matchHoles(aIds, bIds, r, scores, meta, count=1){
     out.push({hole:h.hole, par:h.par, a, b, w, up}); });
   return out;
 }
+
+// Ryder Cup record per player across every finished match: wins / losses / halves and the
+// points he helped win (match weight: four-ball & aggregate 1, best-2-of-4 2, singles 1).
+// Unfinished matches with holes played are listed as `live`. Auto results only (a manual
+// round override in the Cup tab changes team points, not individual records).
+export function playerRecords(rounds, scores, meta){
+  const rec={}; PLAYERS.forEach(p=>rec[p.id]={w:0,l:0,h:0,pts:0,n:0,live:[],log:[]});
+  rounds.forEach(r=>roundMatches(r,scores,meta).forEach(m=>{
+    if(!m.played) return;
+    const side=(ids,sign)=>ids.forEach(id=>{ const R=rec[id]; if(!R) return; const u=m.up*sign;
+      if(!m.final){ R.live.push({rid:r.id, up:u, played:m.played}); return; }
+      R.n++; const res=u>0?'W':u<0?'L':'H';
+      if(res==='W'){ R.w++; R.pts+=m.w; } else if(res==='L') R.l++; else { R.h++; R.pts+=m.w/2; }
+      R.log.push({rid:r.id, res, type:m.type, w:m.w}); });
+    side(m.a,1); side(m.b,-1);
+  }));
+  Object.values(rec).forEach(R=>R.pts=round1(R.pts));
+  return rec;
+}
+export const fmtRec = R => `${R.w}-${R.l}-${R.h}`;
 
 // Cup standings: points auto-derived from each round's matches (match win ×
 // its weight once final), or the manual cup doc when set (override).

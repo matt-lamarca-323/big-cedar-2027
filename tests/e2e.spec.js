@@ -433,3 +433,16 @@ test('high handicap from the back: 2 stroke dots show (and fit) in the hole squa
     expect(pop.y).toBeGreaterThanOrEqual(Math.max(hn.y+hn.height, par.y+par.height) - 1);   // dots sit below the badge + par, never on them
   }
 });
+
+test('Cup shows match records (W-L-H, points) and Money links to them', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'cup');
+  await expect(page.locator('.recs .recrow')).toHaveCount(8);
+  const recs = await page.locator('.recs .recrow .rw').allTextContents();
+  for(const r of recs){ const [w,l,h]=r.split('-').map(Number); expect(w+l+h).toBe(6); }  // 6 finished matches each
+  await tab(page,'money');
+  await page.locator('.moneyrow').first().click();
+  await page.locator('.mbl[data-gocup]').click();
+  await expect(page.locator('#tabs button[data-tab="cup"]')).toHaveAttribute('aria-selected','true');
+});

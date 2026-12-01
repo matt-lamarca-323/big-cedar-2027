@@ -1,9 +1,9 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201i';
+import { seedCard } from './seed.js?v=20261201j';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -254,6 +254,22 @@ section('Seed data realism');
   eq(teeFor('ms','r1',m('r1','Nonsense')), 'White', 'unknown tee falls back to White');
   eq(chFor(idx('jw'),R('r3'),m('r3','White')), Math.round(17*120/113+(68.5-71)), 'Ozarks White uses 68.5/120 (theGrint)');
   eq(chFor(idx('jw'),R('r1'),{roundTee:{r1:{jw:'Blue/White'}}, teeData:{r1:{'Blue/White':{slope:'130'}}}}), Math.round(17*130/113+(71.3-72)), 'Setup slope edit keyed by tee name');
+}
+
+// ---- Ryder Cup player records ----
+{
+  const R=id=>ROUNDS.find(r=>r.id===id);
+  let sc={}; for(const p of PLAYERS) fill(sc,'r6',p.id, p.team==='A'?4:5);   // singles: A side all 4s, B all 5s
+  const rec=playerRecords(ROUNDS, sc, {});
+  eq(fmtRec(rec.ml), '1-0-0', 'singles win → 1-0-0');
+  eq(fmtRec(rec.ms), '0-1-0', 'singles loss → 0-1-0');
+  eq(rec.ml.pts, 1, 'singles win = 1 point');
+  let sc2={}; for(const p of PLAYERS) fill(sc2,'r2',p.id,3);                  // Mountain Top best-2-of-4, everyone par
+  const r2=playerRecords(ROUNDS, sc2, {});
+  eq([fmtRec(r2.jv), r2.jv.pts], ['0-0-1', 1], 'best-2 halve: 0-0-1, half of 2 pts');
+  let sc3={}; sc3['r1__ml']={holes:{1:3}}; sc3['r1__ms']={holes:{1:4}};
+  const r3=playerRecords(ROUNDS, sc3, {});
+  eq([r3.ml.n, r3.ml.live.length], [0, 1], 'unfinished match is live, not counted');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

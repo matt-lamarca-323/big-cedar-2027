@@ -318,6 +318,21 @@
   .slegend{font-size:10.5px;color:var(--muted);text-align:center;margin-top:3px}
   .slegend .sp{text-decoration:none;font-family:var(--mono);font-weight:800;font-size:9px;color:var(--card);background:var(--parc);border-radius:3px;padding:1px 3px}
   .slegend .sdot{color:var(--stroke);font-size:15px;line-height:0;vertical-align:-2px}
+  .recs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 12px}
+  .recs summary{cursor:pointer;font-family:var(--serif);font-weight:600;font-size:15px}
+  .recs summary .sf{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:400;text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
+  .rech,.recrow{display:grid;grid-template-columns:18px minmax(0,1fr) repeat(6,20px) 40px 30px;gap:3px;align-items:center}
+  .rech{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;margin:8px 0 2px;text-align:center}
+  .rech span:nth-child(2){text-align:left}
+  .recrow{border-top:1px solid var(--line);min-height:30px;font-size:13px}
+  .recrow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rr{font-family:var(--mono);font-size:10.5px;font-weight:700;text-align:center;border-radius:4px;line-height:17px}
+  .rr.W{background:var(--pinet);color:var(--card)} .rr.L{color:var(--muted);border:1px solid var(--line)} .rr.H{color:var(--ink);border:1px dashed var(--muted)}
+  .rr.live{color:var(--stroke);font-size:9.5px} .rr.na{color:var(--line)}
+  .recrow .rw{font-family:var(--mono);font-weight:700;text-align:center}
+  .recrow .rp{font-family:var(--mono);font-weight:700;text-align:right;color:var(--brass)}
+  .recnote{font-size:10.5px;color:var(--muted);margin-top:6px}
+  .recnote .rr{display:inline-block;padding:0 3px}
   .lbt{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .lbh,.lbrow.lbl1{display:grid;grid-template-columns:22px 18px minmax(0,1fr) repeat(6,29px) 36px;gap:3px;align-items:center;padding:0 8px}
   .lbh{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-transform:uppercase;height:24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--line) 25%,var(--card))}
@@ -476,8 +491,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201i';
-import { seedCard } from './seed.js?v=20261201i';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201j';
+import { seedCard } from './seed.js?v=20261201j';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -500,6 +515,7 @@ let setupRid='r1';
 let teeOpen=null;          // Enter tab tee chooser: null = auto (open until first score)       // Strokes tab round
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
+let recOpen=true;          // Cup → match records card expanded
 let cupEdit=null;         // admin: round id whose ± override stepper is open
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
 let expandedMoney=null;    // pid whose money breakdown is open
@@ -867,12 +883,28 @@ function matchHolesHtml(m, r){
     <tr class="nt"><td class="lbl">Match</td>${row(stc,st(lastPlayed(f)),'',st(lastPlayed(hs)))}</tr>
   </table></div>`;
 }
+// Ryder Cup records: one row per player — result in each round, W-L-H, points won.
+function recordsHtml(){
+  const R=S.playerRecords(ROUNDS,SCORES,META);
+  if(!PLAYERS.some(p=>R[p.id].n||R[p.id].live.length)) return '';
+  const cell=(pid,rid)=>{ const x=R[pid], f=x.log.find(l=>l.rid===rid), lv=x.live.find(l=>l.rid===rid);
+    if(f) return `<span class="rr ${f.res}">${f.res}</span>`;
+    if(lv) return `<span class="rr live" title="in progress">${lv.up>0?'+'+lv.up:lv.up<0?lv.up:'AS'}</span>`;
+    return '<span class="rr na">·</span>'; };
+  const rows=PLAYERS.slice().sort((a,b)=>R[b.id].pts-R[a.id].pts || R[b.id].w-R[a.id].w || R[a.id].l-R[b.id].l || a.name.localeCompare(b.name))
+    .map(p=>`<div class="recrow">${tchip(teamOf(p.id))}<span class="nm">${esc(p.name)}</span>${ROUNDS.map(r=>cell(p.id,r.id)).join('')}
+      <span class="rw">${S.fmtRec(R[p.id])}</span><span class="rp">${R[p.id].pts}</span></div>`).join('');
+  return `<details class="recs" ${recOpen?'open':''}><summary>Match records <span class="sf">W-L-H · points won</span></summary>
+    <div class="rech"><span></span><span>Player</span>${ROUNDS.map((r,i)=>`<span>R${i+1}</span>`).join('')}<span>W-L-H</span><span>Pts</span></div>${rows}
+    <div class="recnote">Finished matches only · <span class="rr live">+2</span> = live, up/down in a match still going</div></details>`;
+}
 function renderCup(el){
   const st=cupStand(); const a=st.a, b=st.b, canEdit=isAdmin();
   let html=`<div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
     <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
     <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
     <div class="cap">${esc(tn('A'))} vs ${esc(tn('B'))} · ${a+b} of ${TOTAL_PTS} points</div></div>`;
+  html+=recordsHtml();
   html+=`<p class="hint">Auto-scored net from live cards · <b>tap a match</b> for hole-by-hole.</p>`;
   ROUNDS.forEach(r=>{
     const per=st.per[r.id], pts=SESSION_PTS[per.sess];
@@ -910,13 +942,14 @@ function renderCup(el){
   el.querySelectorAll('button[data-reset]').forEach(btn=>btn.onclick=(e)=>{ e.stopPropagation();
     const rid=btn.dataset.reset; delete CUP[rid]; if(F&&F.deleteDoc) F.deleteDoc(F.doc(db,col('cup'),rid)); render();
   });
+  const rd=el.querySelector('details.recs'); if(rd) rd.ontoggle=()=>{ recOpen=rd.open; };
   el.querySelectorAll('button[data-edit]').forEach(b=>b.onclick=()=>{ cupEdit=cupEdit===b.dataset.edit?null:b.dataset.edit; render(); });
   el.querySelectorAll('.matchrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.match; expandedMatch=expandedMatch===k?null:k; render(); });
 }
 
 const usd = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 function renderMoney(el){
-  const mb=S.moneyBoard(SCORES,META,CUP);
+  const mb=S.moneyBoard(SCORES,META,CUP), REC=S.playerRecords(ROUNDS,SCORES,META);
   const rows=PLAYERS.map(p=>({p, m:mb.per[p.id]}))
     .sort((a,b)=> (b.m.total+(b.m.teamShare||0)) - (a.m.total+(a.m.teamShare||0)) || a.p.name.localeCompare(b.p.name));
   const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare);
@@ -935,6 +968,7 @@ function renderMoney(el){
         return `<div class="mbl go" data-go="${rid}:${p.id}"><span>${esc(rnd.name)} · net <em>leaderboard ›</em></span><b>${amt?usd(amt):'—'}</b></div>`; }).join('');
       const brk=`<div class="mbreak">${lines}
         <div class="mbl go" data-go="all:${p.id}"><span>Overall net (projected) <em>leaderboard ›</em></span><b>${m.overall?usd(m.overall):'—'}</b></div>
+        ${REC[p.id].n?`<div class="mbl go" data-gocup="1"><span>Ryder Cup record <b>${S.fmtRec(REC[p.id])}</b> · ${REC[p.id].pts} pt${REC[p.id].pts===1?'':'s'} won <em>cup ›</em></span><b></b></div>`:''}
         ${m.teamShare?`<div class="mbl ital"><span>Ryder Cup share (team leading)</span><b>+${usd(m.teamShare)}</b></div>`:''}
         <div class="mbl tot"><span>Total</span><b>${usd(m.total)}${m.teamShare?` <span class="tsh">+${usd(m.teamShare)}</span>`:''}</b></div></div>`;
       return row+brk;
@@ -949,7 +983,8 @@ function renderMoney(el){
     <div class="pl ital"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;
   el.querySelectorAll('.moneyrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.money; expandedMoney=expandedMoney===k?null:k; render(); });
-  el.querySelectorAll('.mbl.go').forEach(ln=>ln.onclick=()=>{ const [rid,pid]=ln.dataset.go.split(':');
+  el.querySelectorAll('.mbl[data-gocup]').forEach(ln=>ln.onclick=()=>{ active='cup'; recOpen=true; render(); window.scrollTo(0,0); });
+  el.querySelectorAll('.mbl.go[data-go]').forEach(ln=>ln.onclick=()=>{ const [rid,pid]=ln.dataset.go.split(':');
     active='lb'; lbRound=rid; lbFrom='money'; metric='net'; expanded=pid; render();
     const row=document.getElementById('lbr-'+pid);
     if(row) row.scrollIntoView({block:'center'}); else window.scrollTo(0,0); });
