@@ -214,3 +214,18 @@ test('team names are near the top of Setup and change the team badges', async ({
   await page.locator('input[data-tname="B"]').press('Tab');
   await expect(page.locator('#me .tc')).toHaveText('M');
 });
+
+test('course handicap shows next to each player in round views', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await expect(page.locator('#pane-lb .lbrow').first()).toBeVisible();
+  await page.locator('button[data-lbr="r1"]').click();
+  await expect(page.locator('#lbr-jw .chp')).toContainText('15');           // Johnny W, White at Payne's
+  await expect(page.locator('#lbr-jw .chp')).toContainText('White');
+  await tab(page,'cup');
+  await expect(page.locator('#pane-cup .matchrow').first().locator('.chp')).toHaveCount(4);
+  await page.locator('#pane-cup .matchrow').first().click();
+  await expect(page.locator('#pane-cup .mdetail .lch').first()).toContainText('CH');
+  await tab(page,'strokes');
+  await expect(page.locator('#pane-strokes tr[data-sp="jw"] .chp')).toContainText('15');
+});

@@ -245,6 +245,10 @@
   .backlink{margin:0 0 10px;font-size:12px;padding:6px 12px}
   .lbrow.focus{box-shadow:inset 0 0 0 2px var(--pine)}
   .prz{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--good);border:1px solid currentColor;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:2px}
+  .chp{display:inline-flex;align-items:baseline;gap:3px;font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--pine);border:1px solid color-mix(in srgb,var(--pine) 45%,transparent);border-radius:5px;padding:0 4px;vertical-align:1px;white-space:nowrap}
+  .chp i{font-style:normal;font-weight:400;font-size:9px;color:var(--muted)}
+  .chp.big{font-size:11.5px;padding:1px 6px}
+  .scx .lbl .lch{display:block;font-size:8.5px;color:var(--pine);font-weight:700;line-height:1;margin-top:1px}
   .warn{font-size:11.5px;color:#b3261e;margin:4px 0}
   .ptab{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;margin-top:10px}
   .ptab .hh{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;color:var(--muted)}
@@ -390,6 +394,11 @@ const needsSetup = !cfg || !cfg.apiKey || /PASTE/.test(JSON.stringify(cfg));
 const teamOf = pid => S.teamOf(pid, META);
 const chFor = (p,r) => S.chFor(p, r, META);
 const tn = t => S.teamName(t, META);
+// Course handicap for a player in a round, with the tee it came from (so strokes can be checked).
+const chOf = (pid, r) => { const t=S.teeInfo(pid,r,META), ch=chFor(idx(pid),r);
+  const forced = META.ch&&META.ch[r.id]&&META.ch[r.id][pid]!=null&&META.ch[r.id][pid]!=='';
+  return {ch, tee: S.COURSE_DATA[r.id].even ? 'even' : (forced ? 'set' : (t?t.name:'')) }; };
+const chPill = (pid, r) => { const c=chOf(pid,r); return `<span class="chp" title="${esc(c.tee)}">${c.ch}<i>${esc(c.tee)}</i></span>`; };
 const tchip = t => `<span class="tc ${t}" title="${esc(tn(t))}">${esc(tinit(t))}</span>`;
 const tinit = t => { const a=tn('A').trim()[0].toUpperCase(), b=tn('B').trim()[0].toUpperCase();
   const named=META.teamNames&&META.teamNames[t]&&META.teamNames[t].trim();
@@ -586,6 +595,7 @@ function cardHtml(pid, onlyRid){
     const sess=(META.sessions&&META.sessions[rr.round.id])||rr.round.session;
     h+=`<div class="rr"><div class="rrh"><b>${esc(rr.round.name)}</b>
       <span class="mstat">${SESSION_LABEL[sess]}</span>
+      <span class="chp big">CH ${chOf(pid,rr.round).ch}<i>${esc(chOf(pid,rr.round).tee)}</i></span>
       <span class="rt">thru ${rr.n}/${rr.round.holes}</span></div>${scTable(rr)}</div>`;
   });
   return h+`</div>`;
@@ -607,12 +617,12 @@ function roundBoardHtml(r, allRows){
     const pos = (i>0 && rows[i-1].rd.val===x.rd.val) || (i<rows.length-1 && rows[i+1].rd.val===x.rd.val)
       ? 'T'+(rows.findIndex(y=>y.rd.val===x.rd.val)+1) : String(i+1);
     const st=S.roundStats(x.p,r,SCORES,META);
-    const sub=`${x.rd.complete?'F':'thru '+x.rd.n} · ${st.gross} gross${S.COURSE_DATA[r.id].even?'':' · CH '+st.ch}`;
+    const sub=`${x.rd.complete?'F':'thru '+x.rd.n} · ${st.gross} gross`;
     const amt=prize[x.p.id];
     return `<div class="lbrow clk ${i===0?'lead':''} ${expanded===x.p.id?'focus':''}" data-exp="${x.p.id}" id="lbr-${x.p.id}">
       <div class="lbtop"><div class="pos">${pos}</div>
         ${tchip(teamOf(x.p.id))}
-        <div class="nm">${esc(x.p.name)}${amt?` <span class="prz">${usd(amt)}</span>`:''}<small>${sub}</small></div>
+        <div class="nm">${esc(x.p.name)} ${chPill(x.p.id,r)}${amt?` <span class="prz">${usd(amt)}</span>`:''}<small>${sub}</small></div>
         <div class="sc ${x.rd.val<0?'u':''}">${fmtPar(x.rd.val)}</div></div></div>`
       + (expanded===x.p.id ? cardHtml(x.p.id, r.id) : '');
   }).join('');
@@ -703,7 +713,7 @@ function playerHoleRow(pid, r, label, cnt){
             : pop<0 ? `<span class="pop give">–</span>` : '';
     const counts = cnt && cnt[hh.hole] && cnt[hh.hole].has(pid);
     return `<td class="${counts?'count':''}${pop?' hp':''}">${d}${markHtml(+g,hh.par)}</td>`; }).join('');
-  return `<tr class="g"><td class="lbl">${label}</td>${cells}</tr>`;
+  return `<tr class="g"><td class="lbl">${label}<span class="lch">CH ${chOf(pid,r).ch}</span></td>${cells}</tr>`;
 }
 function matchHolesHtml(m, r){
   const hs=S.matchHoles(m.a, m.b, r, SCORES, META, m.count);
@@ -735,8 +745,9 @@ function renderCup(el){
       <span class="sf">${SESSION_LABEL[per.sess]}</span><span class="day">${r.day} · ${pts} pt${pts>1?'s':''}</span></div>`;
     per.matches.forEach((m,mi)=>{
       const key=r.id+':'+mi;
-      const aN=m.type==='best2'?esc(tn('A')):m.a.map(id=>esc(idx(id).name)).join(' + ');
-      const bN=m.type==='best2'?esc(tn('B')):m.b.map(id=>esc(idx(id).name)).join(' + ');
+      const nmCh=id=>`${esc(idx(id).name)} ${chPill(id,r)}`;
+      const aN=m.type==='best2'?esc(tn('A')):m.a.map(nmCh).join(' + ');
+      const bN=m.type==='best2'?esc(tn('B')):m.b.map(nmCh).join(' + ');
       const cls = m.up>0?'a':(m.up<0?'b':'');
       html+=`<div class="matchrow clk" data-match="${key}"><div class="ma"><span class="nm2">${aN}</span></div>
         <span class="mstat ${cls}">${esc(m.status)} ▾</span>
@@ -914,7 +925,7 @@ function renderStrokes(el){
     <tr class="hd"><td class="pl">Par</td>${par(front)}<td class="sub">${front.reduce((x,h)=>x+h.par,0)}</td>${sub(par,back.reduce((x,h)=>x+h.par,0))}<td class="tot">${r.par}</td></tr>
     <tr class="si"><td class="pl">SI</td>${si(front)}<td class="sub"></td>${sub(si,'')}<td class="tot"></td></tr>
     ${ordered.map(p=>{const pops=S.popsFor(p,r,META), t=S.teeInfo(p.id,r,META), ch=chFor(p,r);
-      return `<tr class="${p.id===ME?'me':''}" data-sp="${p.id}"><td class="pl">${tchip(teamOf(p.id))} ${esc(p.name)}<small>${t?esc(t.name):''}</small></td>
+      return `<tr class="${p.id===ME?'me':''}" data-sp="${p.id}"><td class="pl">${tchip(teamOf(p.id))} ${esc(p.name)} ${chPill(p.id,r)}</td>
       ${front.map(h=>cell(pops[h.hole])).join('')}<td class="sub">${cnt(pops,front)}</td>
       ${back.length?back.map(h=>cell(pops[h.hole])).join('')+`<td class="sub">${cnt(pops,back)}</td>`:''}
       <td class="tot">${ch}</td></tr>`;}).join('')}
