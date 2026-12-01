@@ -473,7 +473,11 @@ test('Money: settle-up shows who pays whom once all rounds are final', async ({p
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await tab(page,'money');
   await expect(page.locator('.settle.final')).toBeVisible();
-  await expect(page.locator('.settle.final .sh')).toContainText('all 6 rounds final');
+  await expect(page.locator('.settle.final summary')).toContainText('final · ');
+  await expect(page.locator('.settle .pay .tc').first()).toBeVisible();                 // team badge on each name
+  await page.locator('.settle.final summary').click();                                    // collapses
+  await expect(page.locator('.settle .pay').first()).toBeHidden();
+  await page.locator('.settle.final summary').click();
   const n = await page.locator('.settle .pay').count();
   expect(n).toBeGreaterThan(0); expect(n).toBeLessThanOrEqual(7);
   await expect(page.locator('.settle .pay').first()).toContainText('pays');

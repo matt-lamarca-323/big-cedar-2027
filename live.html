@@ -326,7 +326,9 @@
   .settle .sh{cursor:default;margin-bottom:6px}
   .settle summary span,.settle .sh span{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:400;text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
   .settle .pay{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr) 78px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-  .settle .pay .who{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .settle .pay .who{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+  .settle .nets>span{display:inline-flex;align-items:center;gap:4px}
+  .settle .tc{flex:none}
   .settle .pay .arr{font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--muted)}
   .settle .pay b{font-family:var(--mono);font-size:16px;color:var(--brass);text-align:right}
   .settle .nets{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:11px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
@@ -533,6 +535,7 @@ let teeOpen=null;          // Enter tab tee chooser: null = auto (open until fir
 let metric='net';          // leaderboard/scorecard view: 'net' | 'gross'
 let expanded=null;         // pid whose scorecard is expanded on the leaderboard
 let lbFilter='all';        // Board: all rounds / no par 3s / par 3s only
+let settleOpen=true;       // Money → final settle-up card expanded
 let recOpen=true;          // Cup → match records card expanded
 let cupEdit=null;         // admin: round id whose ± override stepper is open
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
@@ -972,15 +975,15 @@ function renderCup(el){
 const usd = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 // Settle up: who pays whom once every round is in (preview while the trip is still going).
 function settleHtml(mb){
-  const st=S.settleUp(mb), fin=mb.overallFinal, nm=id=>esc(idx(id).name);
-  const pays = st.pays.length ? st.pays.map(x=>`<div class="pay"><span class="who">${nm(x.from)}</span><span class="arr">pays</span><span class="who">${nm(x.to)}</span><b>${usd(x.amt)}</b></div>`).join('')
+  const st=S.settleUp(mb), fin=mb.overallFinal, nm=id=>esc(idx(id).name), bn=id=>`${tchip(teamOf(id))}${nm(id)}`;
+  const pays = st.pays.length ? st.pays.map(x=>`<div class="pay"><span class="who">${bn(x.from)}</span><span class="arr">pays</span><span class="who">${bn(x.to)}</span><b>${usd(x.amt)}</b></div>`).join('')
     : `<div class="hint">Nobody owes anybody — everyone broke even.</div>`;
-  const nets = st.rows.slice().sort((a,b)=>b.net-a.net).map(r=>`<span class="${r.net>0?'up':r.net<0?'dn':''}">${nm(r.pid)} ${r.net>0?'+':r.net<0?'−':''}${usd(Math.abs(r.net))}</span>`).join('');
+  const nets = st.rows.slice().sort((a,b)=>b.net-a.net).map(r=>`<span class="${r.net>0?'up':r.net<0?'dn':''}">${bn(r.pid)} ${r.net>0?'+':r.net<0?'−':''}${usd(Math.abs(r.net))}</span>`).join('');
   const body = `${pays}
     <div class="nets">${nets}</div>
     <div class="snote">Each man’s winnings minus his $${S.PAYOUTS.buyIn} buy-in, squared in the fewest payments${st.cupTied?' · Cup tied 7–7, so the $1,200 goes back $150 a man':''}. If someone already collected the $${st.pot.toLocaleString()} pot, he just pays each man his winnings instead.</div>`;
   return fin
-    ? `<div class="settle final"><div class="sh">✅ Settle up <span>all ${ROUNDS.length} rounds final</span></div>${body}</div>`
+    ? `<details class="settle final" ${settleOpen?'open':''}><summary>✅ Settle up <span>final · ${st.pays.length} payment${st.pays.length===1?'':'s'}</span></summary>${body}</details>`
     : `<details class="settle"><summary>Settle up <span>preview — if the trip ended right now</span></summary>${body}</details>`;
 }
 function renderMoney(el){
@@ -1020,6 +1023,7 @@ function renderMoney(el){
     <div class="pl ital"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;
   el.querySelectorAll('.moneyrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.money; expandedMoney=expandedMoney===k?null:k; render(); });
+  const sd=el.querySelector('details.settle.final'); if(sd) sd.ontoggle=()=>{ settleOpen=sd.open; };
   el.querySelectorAll('.mbl[data-gocup]').forEach(ln=>ln.onclick=()=>{ active='cup'; recOpen=true; render(); window.scrollTo(0,0); });
   el.querySelectorAll('.mbl.go[data-go]').forEach(ln=>ln.onclick=()=>{ const [rid,pid]=ln.dataset.go.split(':');
     active='lb'; lbRound=rid; lbFrom='money'; metric='net'; expanded=pid; render();
