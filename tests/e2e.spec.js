@@ -119,3 +119,72 @@ test('Ryder Cup points increment half a point per tap, per side', async ({page})
   await sess1.locator('.step button[data-s="b"][data-d="-1"]').click();
   await expect(bBig).toHaveText('0');
 });
+
+test('strokes grid shows every player and follows a tee change', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'strokes');
+  const jw = page.locator('#pane-strokes tr[data-sp="jw"]');
+  await expect(jw.locator('td.tot')).toHaveText('15');            // White tee on Payne's
+  await expect(page.locator('#pane-strokes tr[data-sp]')).toHaveCount(8);
+  await expect(jw.locator('.sk')).toHaveCount(15);                // one dot-cell per stroke hole
+  await tab(page,'setup');
+  await page.locator('select[data-tee="jw"]').selectOption('Back'); // Gold 73.2/125
+  await tab(page,'strokes');
+  await expect(jw.locator('td.tot')).toHaveText('20');
+  await tab(page,'setup');
+  await page.locator('select[data-rt="r1:jw"]').selectOption('Forward'); // per-round override
+  await tab(page,'strokes');
+  await expect(jw.locator('td.tot')).not.toHaveText('20');
+  await page.locator('#pane-strokes button[data-sr="r2"]').click();
+  await expect(page.locator('#pane-strokes')).toContainText('plays even');
+});
+
+test('Ryder Cup pairings can be changed per round and reset', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'setup');
+  const s0 = page.locator('select[data-pair="r6:0"]'), s6 = page.locator('select[data-pair="r6:6"]');
+  await expect(s0).toHaveValue('ml');
+  await s0.selectOption('jv');                                     // Joel into singles match 1
+  await expect(page.locator('select[data-pair="r6:0"]')).toHaveValue('jv');
+  await expect(page.locator('select[data-pair="r6:6"]')).toHaveValue('ml');   // swapped, no duplicates
+  await tab(page,'cup');
+  await expect(page.locator('#pane-cup')).toContainText('Joel');
+  await tab(page,'setup');
+  await page.locator('button[data-pairreset="r6"]').click();
+  await expect(page.locator('select[data-pair="r6:0"]')).toHaveValue('ml');
+});
+
+test('money → player → round jumps to that round leaderboard and back', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await expect(page.locator('#pane-lb .lbrow').first()).toBeVisible();
+  await tab(page,'money');
+  const first = page.locator('#pane-money .moneyrow').first();
+  const pid = await first.getAttribute('data-money');
+  await first.click();
+  await page.locator(`#pane-money .mbl.go[data-go="r1:${pid}"]`).click();
+  await expect(page.locator('#tabs button[data-tab="lb"]')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#pane-lb button[data-lbr="r1"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#pane-lb h2').first()).toContainText("R1");
+  await expect(page.locator(`#lbr-${pid}.focus`)).toBeVisible();
+  await expect(page.locator('#pane-lb .cardx .rrh')).toHaveCount(1);       // only that round's card
+  await expect(page.locator('#pane-lb .lbrow')).toHaveCount(8);
+  await page.locator('#backmoney').click();
+  await expect(page.locator('#tabs button[data-tab="money"]')).toHaveAttribute('aria-selected','true');
+});
+
+test('team names set in Setup show in match status as "Name N UP"', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'setup');
+  await page.locator('input[data-tname="A"]').fill('Hillbillies');
+  await page.locator('input[data-tname="A"]').press('Tab');
+  await tab(page,'lb');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await expect(page.locator('#pane-lb .lbrow').first()).toBeVisible();
+  await tab(page,'cup');
+  await expect(page.locator('#pane-cup .cupbar .cap')).toContainText('Hillbillies vs Team B');
+  const stats = await page.locator('#pane-cup .mstat').allTextContents();
+  expect(stats.some(t=>/(Hillbillies|Team B) \d+ (UP|&)|Halved/.test(t) || /(Hillbillies|Team B) \d+&\d+/.test(t))).toBe(true);
+  expect(stats.some(t=>/&0/.test(t))).toBe(false);                 // never "4&0"
+  expect(stats.some(t=>/^[AB] \d/.test(t))).toBe(false);           // no bare "A 4"
+});

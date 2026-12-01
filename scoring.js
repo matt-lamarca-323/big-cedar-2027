@@ -26,16 +26,17 @@ export const ROUNDS = [
 export const SESSION_LABEL = {fourball:'Four-ball',aggregate:'2-man Aggregate',best2:'Best 2 of 4',singles:'Singles'};
 export const SESSION_PTS = {fourball:2,aggregate:2,best2:2,singles:4};
 export const CLINCH = 7.5, TOTAL_PTS = 14;
-export const PAIRS = {
-  team:[['ml','tr'],['jg','jv'],['ms','cw'],['nm','jw']],
-  singles:[['ml','ms'],['tr','cw'],['jg','nm'],['jv','jw']],
-};
 
 export const idx = id => PLAYERS.find(p=>p.id===id);
 export const fmtIdx = v => v<0 ? '+'+Math.abs(v).toFixed(1) : v.toFixed(1);
 export const fmtPar = n => n===0 ? 'E' : (n>0?'+'+n:''+n);
 export const round1 = n => Math.round(n*2)/2;
 
+// Display name for a side ('A'/'B'): Setup → Teams name, else "Team A".
+export function teamName(t, meta){
+  const n = meta && meta.teamNames && meta.teamNames[t];
+  return (n && String(n).trim()) || ('Team '+t);
+}
 export function teamOf(pid, meta){
   return (meta && meta.teams && meta.teams[pid]) || idx(pid).team;
 }
@@ -43,17 +44,33 @@ export function teamOf(pid, meta){
 // USGA course handicap: round( index*slope/113 + (rating - par) ).
 // Manual per-player override wins; else compute from rating/slope; else a
 // rough default scaled by holes played (admin sets real ratings in Setup).
+// The tee a player plays in a round: per-round override > trip-wide choice > White.
+export function teeFor(pid, rid, meta){
+  const rt = meta && meta.roundTee && meta.roundTee[rid] && meta.roundTee[rid][pid];
+  if(rt) return rt;
+  return (meta && meta.playerTee && meta.playerTee[pid]) || 'White';
+}
+// Rating/slope for a tee level on a round (Setup edits in meta.teeData win). null on par-3 (even).
+export function teeInfo(pid, r, meta){
+  const cd = COURSE_DATA[r.id];
+  if(cd && cd.even) return null;
+  const level = teeFor(pid, r.id, meta);
+  const base = (LEVEL_TEE[r.id] && LEVEL_TEE[r.id][level]) || (cd && cd.defTee) || null;
+  if(!base) return null;
+  const ov = (meta && meta.teeData && meta.teeData[r.id] && meta.teeData[r.id][level]) || {};
+  const num = (v,d) => (v!=null && v!=='' && !isNaN(+v)) ? +v : d;
+  return {level, name: ov.name || base.name, rating: num(ov.rating, base.rating), slope: num(ov.slope, base.slope)};
+}
+
+// USGA course handicap: round( index*slope/113 + (rating - par) ), from the tee
+// the player is on that round. Manual per-player override wins; par-3s play even.
 export function chFor(p, r, meta){
   const ov = meta && meta.ch && meta.ch[r.id] && meta.ch[r.id][p.id];
   if(ov!=null && ov!=='' && !isNaN(+ov)) return Math.round(+ov);
   const cd = COURSE_DATA[r.id];
   if(cd && cd.even) return 0;                               // par-3 courses play even
-  const c = meta && meta.courses && meta.courses[r.id];     // admin course-wide override
-  if(c && c.slope && c.rating!=null && c.rating!=='') return Math.round(p.index*(+c.slope)/113 + (+c.rating - r.par));
-  const lvl = (meta && meta.playerTee && meta.playerTee[p.id]) || 'White';  // this player's tee
-  const lt = LEVEL_TEE[r.id] && LEVEL_TEE[r.id][lvl];
-  if(lt) return Math.round(p.index*lt.slope/113 + (lt.rating - r.par));
-  if(cd && cd.defTee) return Math.round(p.index*cd.defTee.slope/113 + (cd.defTee.rating - r.par));
+  const t = teeInfo(p.id, r, meta);
+  if(t) return Math.round(p.index*t.slope/113 + (t.rating - r.par));
   return Math.round(p.index * r.holes/18);
 }
 
@@ -131,7 +148,7 @@ export function netHoles(p, r, scores, meta){
   holeData(r,meta).forEach(h=>{ const g=holes[h.hole]; if(g!=null&&g!=='') net[h.hole]=(+g)-(pops[h.hole]||0); });
   return net;
 }
-const teamIds = (meta,t) => PLAYERS.filter(p=>teamOf(p.id,meta)===t).map(p=>p.id);
+export const teamIds = (meta,t) => PLAYERS.filter(p=>teamOf(p.id,meta)===t).map(p=>p.id);
 // Sum of the `count` lowest nets on a side for one hole; null if too few in yet.
 const sideValue = (nets,h,count) => { const v=nets.map(nm=>nm[h]).filter(x=>x!=null).sort((a,b)=>a-b);
   if(v.length<count) return null; let s=0; for(let i=0;i<count;i++) s+=v[i]; return s; };
@@ -145,22 +162,52 @@ export function matchResult(aIds, bIds, r, scores, meta, count=1){
   for(let h=1;h<=r.holes;h++){ const a=sideValue(aN,h,count), b=sideValue(bN,h,count); if(a==null||b==null) continue; played++; if(a<b) up++; else if(b<a) up--; }
   const remaining=r.holes-played, decided=Math.abs(up)>remaining, final=(played===r.holes||decided);
   let status;
+  const lead = teamName(up>0?'A':'B', meta), n=Math.abs(up);
   if(played===0) status='—';
-  else if(decided) status=`${up>0?'A':'B'} ${Math.abs(up)}&${remaining}`;
-  else if(up===0) status = played===r.holes ? 'Halved' : `AS · thru ${played}`;
-  else status = `${up>0?'A':'B'} ${Math.abs(up)} up${final?'':` · thru ${played}`}`;
+  else if(played===r.holes) status = up===0 ? 'Halved' : `${lead} ${n} UP`;          // went the distance
+  else if(decided) status=`${lead} ${n}&${remaining}`;                               // closed out early
+  else if(up===0) status=`All square · thru ${played}`;
+  else status = `${lead} ${n} UP · thru ${played}`;
   return {up, played, remaining, final, status, aPts: up>0?1:(up<0?0:0.5), bPts: up<0?1:(up>0?0:0.5)};
+}
+
+// ---- Ryder Cup pairings ----
+// meta.pairs[rid] is a flat list of 8 player ids in slot order:
+//   team formats: [A1a,A1b, B1a,B1b, A2a,A2b, B2a,B2b]   (2 matches)
+//   singles:      [A1,B1, A2,B2, A3,B3, A4,B4]            (4 matches)
+// Default (and fallback if a saved list no longer fits the teams): each team
+// sorted by index; team formats pair 1-2 and 3-4, singles go 1v1, 2v2, ...
+export const sessionOf = (r, meta) => (meta && meta.sessions && meta.sessions[r.id]) || r.session;
+const byIndex = ids => ids.slice().sort((a,b)=>idx(a).index-idx(b).index);
+export function defaultPairs(sess, meta){
+  const A=byIndex(teamIds(meta,'A')), B=byIndex(teamIds(meta,'B'));
+  if(sess==='singles') return [0,1,2,3].flatMap(i=>[A[i],B[i]]);
+  return [A[0],A[1],B[0],B[1],A[2],A[3],B[2],B[3]];
+}
+export function pairsValid(sess, list, meta){
+  if(!Array.isArray(list) || list.length!==8 || new Set(list).size!==8) return false;
+  return list.every((id,i)=>{ if(!idx(id)) return false;
+    const want = sess==='singles' ? (i%2===0?'A':'B') : (i%4<2?'A':'B');
+    return teamOf(id,meta)===want; });
+}
+// Effective pairing list for a round + whether it is the saved one (custom) or default.
+export function pairsFor(r, meta){
+  const sess=sessionOf(r,meta), saved=meta && meta.pairs && meta.pairs[r.id];
+  if(saved && pairsValid(sess, saved, meta)) return {list:saved.slice(), custom:true, sess};
+  return {list:defaultPairs(sess,meta), custom:false, invalid:!!saved, sess};
 }
 
 // Matches for a round from its format + pairings. `w` = points per match win.
 export function roundMatches(r, scores, meta){
-  const sess=(meta.sessions&&meta.sessions[r.id])||r.session;
-  if(sess==='singles') return PAIRS.singles.map(m=>({type:'singles',a:[m[0]],b:[m[1]],w:1,count:1,...matchResult([m[0]],[m[1]],r,scores,meta,1)}));
+  const sess=sessionOf(r,meta);
   if(sess==='best2'){ const A=teamIds(meta,'A'), B=teamIds(meta,'B');
     return [{type:'best2',a:A,b:B,w:SESSION_PTS.best2,count:2,...matchResult(A,B,r,scores,meta,2)}]; }
+  const L=pairsFor(r,meta).list;
+  if(sess==='singles') return [0,1,2,3].map(i=>{ const a=[L[2*i]], b=[L[2*i+1]];
+    return {type:'singles',a,b,w:1,count:1,...matchResult(a,b,r,scores,meta,1)}; });
   const count = sess==='aggregate' ? 2 : 1; // four-ball = best ball, aggregate = both balls summed
-  const pairs=[[PAIRS.team[0],PAIRS.team[2]],[PAIRS.team[1],PAIRS.team[3]]];
-  return pairs.map(([ap,bp])=>({type:sess,a:ap,b:bp,w:1,count,...matchResult(ap,bp,r,scores,meta,count)}));
+  return [0,1].map(i=>{ const a=L.slice(4*i,4*i+2), b=L.slice(4*i+2,4*i+4);
+    return {type:sess,a,b,w:1,count,...matchResult(a,b,r,scores,meta,count)}; });
 }
 
 // Per-hole detail for one match (for the expandable match view). Each hole:

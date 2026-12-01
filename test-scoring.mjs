@@ -1,7 +1,7 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles,
 } from './scoring.js';
 
 let pass=0, fail=0;
@@ -33,7 +33,11 @@ eq(chFor(idx('jw'), R('r1'), {}), 15, 'Payne White: jw 17 → 15');
 eq(chFor(idx('ml'), R('r1'), {}), -3, 'Payne White: ml +0.8 → -3');
 eq(chFor(idx('jw'), R('r2'), {}), 0, 'Mountain Top is a par-3 course → plays even (0)');
 eq(chFor(idx('jw'), R('r5'), {}), 0, 'Cliffhangers par-3 → even (0)');
-eq(chFor(idx('nm'), R('r1'), {courses:{r1:{rating:73,slope:140}}}), 14, 'config rating/slope: round(10.2*140/113 + 73-72)=14');
+eq(chFor(idx('nm'), R('r1'), {teeData:{r1:{White:{rating:73,slope:140}}}}), 14, 'edited White rating/slope: round(10.2*140/113 + 73-72)=14');
+eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'White'}, roundTee:{r1:{ms:'Back'}}}), 1, 'per-round tee override beats trip-wide tee');
+eq(chFor(idx('ms'), R('r3'), {playerTee:{ms:'White'}, roundTee:{r1:{ms:'Back'}}}), chFor(idx('ms'), R('r3'), {}), 'round override only affects that round');
+eq([teeFor('ms','r1',{}), teeInfo('ms',R('r1'),{}).name, teeInfo('ms',R('r2'),{})], ['White','White',null], 'tee defaults White; par-3 has no tee info');
+eq(sum(popsFor(idx('nm'), R('r1'), {playerTee:{nm:'Back'}})), chFor(idx('nm'), R('r1'), {playerTee:{nm:'Back'}}), 'strokes follow the tee change');
 eq(chFor(idx('nm'), R('r1'), {ch:{r1:{nm:'8'}}}), 8, 'manual per-player override wins');
 eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'Back'}}), 1, 'per-player tee: ms on Back (Gold 73.2/125) → ch 1');
 eq(chFor(idx('ms'), R('r1'), {playerTee:{ms:'Forward'}}), -8, 'per-player tee: ms on Forward (Red 64.0/102) → ch -8');
@@ -121,8 +125,39 @@ eq([cs.a, cs.b], [1,0], 'a finished singles match auto-awards its point');
 const cs2 = cupStandings(ROUNDS, si, {}, {r6:{aPts:2,bPts:2}});
 eq([cs2.a, cs2.b], [2,2], 'manual cup entry overrides the derived points');
 eq(cupStandings(ROUNDS, {}, {}, {}).a, 0, 'no scores → nothing auto-created yet');
+// match status wording
+const sA = matchResult(['ms'],['jw'], R('r1'), fill(fill({},'r1','ms',3),'r1','jw',5), {}, 1);
+eq(sA.status.endsWith('UP') || sA.status.includes('&'), true, 'status uses UP / closeout wording');
+let ev={}; fill(ev,'r2','ml',[2,3,3,3,3,3,3,3,3,3,3,3,3]); fill(ev,'r2','ms',[3,3,3,3,3,3,3,3,3,3,3,3,2]);
+eq(matchResult(['ml'],['ms'], R('r2'), ev, {}, 1).status, 'Halved', 'level after all holes → Halved');
+let w4={}; fill(w4,'r2','ml',[3,3,3,3,3,3,3,3,3,2,2,2,2]); fill(w4,'r2','ms',3);
+eq(matchResult(['ml'],['ms'], R('r2'), w4, {}, 1).status, 'Team A 4 UP', 'won on the last holes → "Team A 4 UP" (never 4&0)');
+eq(matchResult(['ml'],['ms'], R('r2'), w4, {teamNames:{A:'Hillbillies'}}, 1).status, 'Hillbillies 4 UP', 'custom team name in status');
+let early={r2__ml:{holes:{}}, r2__ms:{holes:{}}}; for(let i=1;i<=7;i++){ early.r2__ml.holes[i]=2; early.r2__ms.holes[i]=3; } // 7 up thru 7, 6 left
+eq(matchResult(['ml'],['ms'], R('r2'), early, {}, 1).status, 'Team A 7&6', 'closed out early → 7&6');
+let mid={}; mid['r2__ml']={holes:{1:2,2:3}}; mid['r2__ms']={holes:{1:3,2:3}};
+eq(matchResult(['ml'],['ms'], R('r2'), mid, {}, 1).status, 'Team A 1 UP · thru 2', 'in progress');
+eq([teamName('B',{}), teamName('B',{teamNames:{B:'  '}})], ['Team B','Team B'], 'blank name falls back');
 const mh = matchHoles(['ms'],['jw'], R('r1'), fill(fill({},'r1','ms',4),'r1','jw',7), {}, 1);
 eq([mh[0].a, mh[0].b, mh[0].w, mh[0].up], [4,6,'a',1], 'match hole 1: ms net 4 beats jw net 6 → A, 1 up');
+
+// ---- pairings ----
+section('Ryder Cup pairings');
+eq(defaultPairs('fourball',{}), ['ml','tr','ms','cw','jg','jv','nm','jw'], 'default team pairs by index');
+eq(defaultPairs('singles',{}), ['ml','ms','tr','cw','jg','nm','jv','jw'], 'default singles 1v1, 2v2...');
+const cp=['ml','jv','ms','jw','tr','jg','cw','nm'];
+let pf=pairsFor(R('r1'),{pairs:{r1:cp}});
+eq([pf.custom, pf.list], [true, cp], 'saved pairing is used');
+const rm=roundMatches(R('r1'), {}, {pairs:{r1:cp}});
+eq([rm[0].a, rm[0].b, rm[1].a, rm[1].b], [['ml','jv'],['ms','jw'],['tr','jg'],['cw','nm']], 'matches built from saved pairing');
+pf=pairsFor(R('r1'),{pairs:{r1:['ml','ml','ms','jw','tr','jg','cw','nm']}});
+eq([pf.custom, pf.invalid], [false, true], 'duplicate player → falls back to default');
+pf=pairsFor(R('r1'),{pairs:{r1:cp}, teams:{ml:'B',ms:'A'}});
+eq(pf.custom, false, 'team change that breaks a pairing → falls back to default');
+const sp=['jv','ms','ml','jw','tr','nm','jg','cw'];
+const rs=roundMatches(R('r6'), {}, {pairs:{r6:sp}});
+eq(rs.map(m=>m.a[0]+'-'+m.b[0]), ['jv-ms','ml-jw','tr-nm','jg-cw'], 'custom singles matchups');
+eq(roundMatches(R('r1'), {}, {pairs:{r6:sp}})[0].a, ['ml','tr'], 'pairs are per round');
 
 // ---- player card ----
 section('Player card');
