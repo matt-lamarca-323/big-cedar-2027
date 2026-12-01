@@ -299,3 +299,29 @@ test('admin can enter scores for another player', async ({page})=>{
   await expect(page.locator('#lbr-jw')).toContainText('thru 2');
   await expect(page.locator('#lbr-ml')).toHaveCount(0);                // admin's own card untouched
 });
+
+test('guest can view everything read-only without a PIN', async ({page})=>{
+  await page.goto('/live.html?e2e=1');
+  await page.locator('#guestbtn').click();
+  await expect(page.locator('.overlay')).toHaveCount(0);
+  await expect(page.locator('#me')).toContainText('Guest');
+  await expect(page.locator('#pane-lb .seedpanel')).toHaveCount(0);
+  await tab(page,'enter');
+  await expect(page.locator('#pane-enter')).toContainText('guest');
+  await expect(page.locator('#pad')).toHaveCount(0);
+  await tab(page,'setup');
+  await expect(page.locator('input[data-tname="A"]')).toBeDisabled();
+  await tab(page,'cup');
+  await expect(page.locator('#pane-cup .step button[data-d="1"]').first()).toBeDisabled();
+  await page.reload();                                                   // remembered on this phone
+  await expect(page.locator('#me')).toContainText('Guest');
+  await expect(page.locator('.overlay')).toHaveCount(0);
+  await page.locator('#me #lo').click();                                 // can still log in later
+  await expect(page.locator('#guestbtn')).toBeVisible();
+});
+
+test('?guest link opens straight to the board, no login prompt', async ({page})=>{
+  await page.goto('/live.html?e2e=1&guest');
+  await expect(page.locator('.overlay')).toHaveCount(0);
+  await expect(page.locator('#me')).toContainText('Guest');
+});

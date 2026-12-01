@@ -399,6 +399,10 @@
   .namegrid button{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:600;font-size:13.5px;
     padding:11px 8px;border-radius:9px;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center}
   .namegrid button[aria-pressed="true"]{background:var(--pine);color:#F2EFE2;border-color:var(--pine)}
+  .guestbtn{display:block;width:100%;margin:0 0 14px;border:1px dashed var(--line);background:none;color:var(--muted);
+    font-weight:600;font-size:13px;padding:10px;border-radius:9px;cursor:pointer}
+  .guestbtn b{color:var(--ink)}
+  .top .me .gst{border:1px solid rgba(242,239,226,.3);border-radius:10px;padding:1px 7px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
   .pinrow{display:flex;gap:10px;justify-content:center;margin:6px 0 16px}
   .pindot{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}
   .pindot.on{background:var(--pine);border-color:var(--pine)}
@@ -461,6 +465,7 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let db=null, F=null;
 let SCORES={}, PLAYERDOCS={}, META={}, CUP={};
 let ME=null; // pid
+let GUEST=false;                  // read-only viewer: no name, no PIN, can't write anything
 const ADMIN='ml';                 // Matty L runs the board: seeding, Setup, Cup overrides, entering for others
 const isAdmin=()=>ME===ADMIN;
 let enterFor=null;                // admin only: whose card the Enter tab is editing
@@ -549,7 +554,7 @@ async function init(){
   const guard=setTimeout(()=>{const b=document.getElementById('boot'); if(b&&!b.hidden) b.textContent='Still connecting… the database may not be reachable yet.';},10000);
   const onFirst=()=>{clearTimeout(guard); const b=document.getElementById('boot'); if(b) b.hidden=true;
     document.getElementById('tabs').hidden=false; document.getElementById('main').hidden=false;
-    if(!ME) showLogin(); render();};
+    if(!ME && !GUEST) showLogin(); render();};
   let first=false;
   const kick=()=>{ if(!first){first=true; onFirst(); } else render(); };
 
@@ -559,7 +564,8 @@ async function init(){
   onSnapshot(collection(db,col('cup')),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; kick();}, err=>fail(err));
 
-  try{ ME=localStorage.getItem('bc-me')||null; }catch(e){}
+  try{ ME=localStorage.getItem('bc-me')||null; GUEST=!ME && localStorage.getItem('bc-guest')==='1'; }catch(e){}
+  if(!ME && params.has('guest')) GUEST=true;   // shareable view-only link: live.html?guest
 }
 function fail(err){ const b=document.getElementById('boot'); if(b){b.hidden=false; b.textContent='Live board error: '+(err.code||err.message||err);} }
 
@@ -605,6 +611,7 @@ function showLogin(){
     <h1>Who’s <em>playing?</em></h1>
     <p>Tap your name, then set (or enter) your 4-digit PIN. This phone will remember you.</p>
     <div class="namegrid" id="ng">${PLAYERS.map(p=>`<button data-p="${p.id}">${tchip(teamOf(p.id))}${esc(p.name)}</button>`).join('')}</div>
+    <button class="guestbtn" id="guestbtn">Not playing? <b>View as guest</b> — read-only, no PIN</button>
     <div id="pinstage" hidden>
       <div class="pinrow" id="pindots">${[0,1,2,3].map(()=>'<span class="pindot"></span>').join('')}</div>
       <div class="numpad" id="np">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}
@@ -618,6 +625,7 @@ function showLogin(){
     const has=PLAYERDOCS[loginSel]&&PLAYERDOCS[loginSel].pin;
     ov.querySelector('#lmsg').className='lmsg'; ov.querySelector('#lmsg').textContent= has?'Enter your PIN':'New here — pick a 4-digit PIN';
   });
+  ov.querySelector('#guestbtn').onclick=enterGuest;
   ov.querySelector('#np').addEventListener('click',async e=>{const b=e.target.closest('button'); if(!b)return;
     const n=b.dataset.n;
     if(n==='back') loginPin=loginPin.slice(0,-1);
@@ -640,8 +648,9 @@ async function tryPin(){
     }catch(e){ msg.className='lmsg err'; msg.textContent='Could not save PIN: '+(e.code||e.message); }
   }
 }
-function finishLogin(){ ME=loginSel; try{localStorage.setItem('bc-me',ME);}catch(e){} document.getElementById('overlay').innerHTML=''; enterRound=currentRound(); render(); }
-function logout(){ ME=null; try{localStorage.removeItem('bc-me');}catch(e){} showLogin(); render(); }
+function enterGuest(){ GUEST=true; try{localStorage.setItem('bc-guest','1');}catch(e){} document.getElementById('overlay').innerHTML=''; render(); }
+function finishLogin(){ ME=loginSel; GUEST=false; try{localStorage.setItem('bc-me',ME); localStorage.removeItem('bc-guest');}catch(e){} document.getElementById('overlay').innerHTML=''; enterRound=currentRound(); render(); }
+function logout(){ ME=null; GUEST=false; try{localStorage.removeItem('bc-me'); localStorage.removeItem('bc-guest');}catch(e){} showLogin(); render(); }
 function currentRound(){ for(const r of ROUNDS){ let any=false; for(const p of PLAYERS){const s=roundStats(p,r); if(s.complete){any=false;} } }
   // pick first round that isn't fully complete for everyone, else last
   for(const r of ROUNDS){ const done=PLAYERS.every(p=>roundStats(p,r).complete && roundStats(p,r).n>0); if(!done) return r.id; } return ROUNDS[ROUNDS.length-1].id; }
@@ -650,6 +659,8 @@ function currentRound(){ for(const r of ROUNDS){ let any=false; for(const p of P
 function render(){
   const me=document.getElementById('me');
   if(ME){ me.hidden=false; me.innerHTML=`${tchip(teamOf(ME))} <b>${esc(idx(ME).name)}</b> <button id="lo">switch</button>`;
+    me.querySelector('#lo').onclick=logout; }
+  else if(GUEST){ me.hidden=false; me.innerHTML=`<span class="gst">Guest · view only</span> <button id="lo">log in</button>`;
     me.querySelector('#lo').onclick=logout; }
   else me.hidden=true;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===active?'true':'false'));
@@ -931,7 +942,7 @@ function myTeeHtml(r, n, P){
 }
 const MARK_WORD={eagle:'eagle',birdie:'birdie',bogey:'bogey',dbl:'double+','':'par'};
 function renderEnter(el){
-  if(!ME){ el.innerHTML=`<div class="ro">You’re watching live.<br><br><button class="chip" id="loginbtn">Log in to enter your scores</button></div>`;
+  if(!ME){ el.innerHTML=`<div class="ro">${GUEST?'You’re viewing as a <b>guest</b> — read-only.':'You’re watching live.'}<br><br><button class="chip" id="loginbtn">Playing? Log in to enter your scores</button></div>`;
     el.querySelector('#loginbtn').onclick=showLogin; return; }
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
   const P=(isAdmin()&&enterFor)||ME;
