@@ -510,6 +510,6 @@ test('Cup: each round header shows its points; finished matches show who banked 
   await tab(page,'cup');
   await expect(page.locator('.sess').first().locator('.rsb.done')).toBeVisible();
   const mp = await page.locator('.mpts').allTextContents();
-  expect(mp.length).toBe(10);                                                     // 2+1+2+1+1+... matches across 6 rounds
+  expect(mp.length).toBe(11);                                                     // 2+1+2+1+1+4 matches across 6 rounds
   for(const t of mp) expect(t).toMatch(/^\+\d .+|each$/);
 });
