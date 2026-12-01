@@ -489,3 +489,14 @@ test('match rows show each player’s Cup record under the name', async ({page})
   await tab(page,'cup');
   await expect(page.locator('.matchrow .mrec').first()).toHaveText(/^\d+-\d+-\d+$/);
 });
+
+test('Cup result locks in: won share counts in totals once a side clinches', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'money');
+  await expect(page.locator('.poolsum .pl.won')).toContainText('won the Cup');
+  await expect(page.locator('.moneyrow .tsh')).toHaveCount(0);                 // no more italic "projected" shares
+  const amts = await page.locator('.moneyrow .mamt').allTextContents();
+  const sum = amts.reduce((a,t)=>a+parseFloat(t.replace(/[^0-9.]/g,'')),0);
+  expect(Math.round(sum)).toBe(2400);                                          // every dollar of the pot is accounted for
+});

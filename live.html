@@ -320,6 +320,7 @@
   .slegend{font-size:10.5px;color:var(--muted);text-align:center;margin-top:3px}
   .slegend .sp{text-decoration:none;font-family:var(--mono);font-weight:800;font-size:9px;color:var(--card);background:var(--parc);border-radius:3px;padding:1px 3px}
   .slegend .sdot{color:var(--stroke);font-size:15px;line-height:0;vertical-align:-2px}
+  .poolsum .pl.won{font-weight:700;color:var(--ink)}
   .settle{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}
   .settle.final{border:2px solid var(--brass);margin-top:0}
   .settle summary,.settle .sh{cursor:pointer;font-family:var(--serif);font-weight:600;font-size:16px}
@@ -510,8 +511,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201l';
-import { seedCard } from './seed.js?v=20261201l';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201m';
+import { seedCard } from './seed.js?v=20261201m';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -841,7 +842,7 @@ function renderLB(el){
   const {a,b}=cupStand();
   html+=`<h2 class="ph" style="margin-top:22px">Ryder Cup</h2>
     <div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
-      <span class="mid">${a>CLINCH?esc(tn('A'))+' wins':b>CLINCH?esc(tn('B'))+' wins':'to '+CLINCH}</span>
+      <span class="mid">${a>=CLINCH?'🏆 '+esc(tn('A'))+' wins':b>=CLINCH?'🏆 '+esc(tn('B'))+' wins':(a+b>=TOTAL_PTS?'Tied 7–7':'to '+CLINCH)}</span>
       <span class="B"><span class="big">${b}</span></span></div>
       <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
       <div class="cap">${esc(tn('A'))} vs ${esc(tn('B'))} · ${a+b} of ${TOTAL_PTS} points</div></div>`;
@@ -926,7 +927,7 @@ function renderCup(el){
   const REC=S.playerRecords(ROUNDS,SCORES,META);
   const st=cupStand(); const a=st.a, b=st.b, canEdit=isAdmin();
   let html=`<div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
-    <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
+    <span class="mid">${a>=CLINCH?'🏆 '+esc(tn('A'))+' wins the Cup':b>=CLINCH?'🏆 '+esc(tn('B'))+' wins the Cup':(a+b>=TOTAL_PTS?'Tied 7–7':'First to '+CLINCH)}</span><span class="B"><span class="big">${b}</span></span></div>
     <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
     <div class="cap">${esc(tn('A'))} vs ${esc(tn('B'))} · ${a+b} of ${TOTAL_PTS} points</div></div>`;
   html+=recordsHtml();
@@ -989,10 +990,11 @@ function settleHtml(mb){
 function renderMoney(el){
   const mb=S.moneyBoard(SCORES,META,CUP), REC=S.playerRecords(ROUNDS,SCORES,META);
   const rows=PLAYERS.map(p=>({p, m:mb.per[p.id]}))
-    .sort((a,b)=> (b.m.total+(b.m.teamShare||0)) - (a.m.total+(a.m.teamShare||0)) || a.p.name.localeCompare(b.p.name));
-  const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare);
+    .sort((a,b)=> (b.m.grand+(b.m.teamWon?0:(b.m.teamShare||0))) - (a.m.grand+(a.m.teamWon?0:(a.m.teamShare||0))) || a.p.name.localeCompare(b.p.name));
+  const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare||r.m.cupRefund);
+  const cupWord = mb.cupFinal ? (mb.leader ? `${esc(tn(mb.leader))} won the Cup` : 'Cup tied 7–7') : '';
   let html=`<h2 class="ph">Money</h2>
-    <p class="hint">Updates as rounds finish. <b>Overall net</b> $450 / $150 · <b>round prizes</b> $100 / $50 low net on Payne’s, Ozarks, Cliffhangers, Buffalo (Mountain Top doesn’t pay). <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
+    <p class="hint">Updates as rounds finish. <b>Overall net</b> $450 / $150 · <b>round prizes</b> $100 / $50 low net on Payne’s, Ozarks, Cliffhangers, Buffalo (Mountain Top doesn’t pay). ${mb.cupFinal?`<b>Ryder Cup final</b> — ${cupWord}; the share is in each total.`:`<i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads — it locks in once a side reaches ${CLINCH}.`}</p>`;
   if(mb.overallFinal) html+=settleHtml(mb);          // trip's over: who pays whom goes first
   if(!anyMoney){
     html+=`<div class="empty">No money on the board yet — it fills in as rounds finish and the cup swings.</div>`;
@@ -1000,27 +1002,31 @@ function renderMoney(el){
     html+=rows.map(({p,m})=>{
       const row=`<div class="moneyrow clk" data-money="${p.id}">
         ${tchip(teamOf(p.id))}
-        <div class="mn"><b>${esc(p.name)}</b><small>round ${usd(m.round)} · overall ${usd(m.overall)}${m.teamLeading?' · +cup (leading)':''}</small></div>
-        <div class="mamt">${usd(m.total)}${m.teamShare?` <i class="tsh">+${usd(m.teamShare)}</i>`:''}</div></div>`;
+        <div class="mn"><b>${esc(p.name)}</b><small>round ${usd(m.round)} · overall ${usd(m.overall)}${m.teamWon?` · cup ${usd(m.teamShare)} 🏆`:m.cupRefund?` · cup ${usd(m.cupRefund)} back`:m.teamLeading?' · +cup (leading)':''}</small></div>
+        <div class="mamt">${usd(m.grand)}${m.teamShare&&!m.teamWon?` <i class="tsh">+${usd(m.teamShare)}</i>`:''}</div></div>`;
       if(expandedMoney!==p.id) return row;
       const lines=S.PAID_ROUNDS.map(rid=>{ const rnd=ROUNDS.find(x=>x.id===rid), amt=m.byRound[rid]||0;
         return `<div class="mbl go" data-go="${rid}:${p.id}"><span>${esc(rnd.name)} · net <em>leaderboard ›</em></span><b>${amt?usd(amt):'—'}</b></div>`; }).join('');
       const brk=`<div class="mbreak">${lines}
-        <div class="mbl go" data-go="all:${p.id}"><span>Overall net (projected) <em>leaderboard ›</em></span><b>${m.overall?usd(m.overall):'—'}</b></div>
+        <div class="mbl go" data-go="all:${p.id}"><span>Overall net${mb.overallFinal?'':' (projected)'} <em>leaderboard ›</em></span><b>${m.overall?usd(m.overall):'—'}</b></div>
         ${REC[p.id].n?`<div class="mbl go" data-gocup="1"><span>Ryder Cup record <b>${S.fmtRec(REC[p.id])}</b> · ${REC[p.id].pts} pt${REC[p.id].pts===1?'':'s'} won <em>cup ›</em></span><b></b></div>`:''}
-        ${m.teamShare?`<div class="mbl ital"><span>Ryder Cup share (team leading)</span><b>+${usd(m.teamShare)}</b></div>`:''}
-        <div class="mbl tot"><span>Total</span><b>${usd(m.total)}${m.teamShare?` <span class="tsh">+${usd(m.teamShare)}</span>`:''}</b></div></div>`;
+        ${m.teamWon?`<div class="mbl"><span>Ryder Cup share — <b>won</b> 🏆</span><b>${usd(m.teamShare)}</b></div>`
+          : m.cupRefund?`<div class="mbl"><span>Ryder Cup tied — share back</span><b>${usd(m.cupRefund)}</b></div>`
+          : m.teamShare?`<div class="mbl ital"><span>Ryder Cup share (team leading — not final)</span><b>+${usd(m.teamShare)}</b></div>`:''}
+        <div class="mbl tot"><span>Total</span><b>${usd(m.grand)}${m.teamShare&&!m.teamWon?` <span class="tsh">+${usd(m.teamShare)}</span>`:''}</b></div></div>`;
       return row+brk;
     }).join('');
   }
   const teamN = mb.leader ? (PLAYERS.filter(p=>teamOf(p.id,META)===mb.leader).length||4) : 4;
-  const ryder = mb.leader ? `${esc(tn(mb.leader))} leading — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man)` : 'Ryder Cup tied — no side share yet';
+  const ryder = mb.cupFinal
+    ? (mb.leader ? `🏆 ${esc(tn(mb.leader))} won the Cup ${Math.max(mb.cup.a,mb.cup.b)}–${Math.min(mb.cup.a,mb.cup.b)} — $${S.PAYOUTS.ryderSideTotal/teamN}/man, final` : `Cup tied 7–7 — $${S.PAYOUTS.ryderSideTotal/PLAYERS.length} back to every man`)
+    : mb.leader ? `${esc(tn(mb.leader))} leading ${Math.max(mb.cup.a,mb.cup.b)}–${Math.min(mb.cup.a,mb.cup.b)} — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man) once they reach ${CLINCH}` : 'Ryder Cup level — no side share yet';
   html+=(mb.overallFinal || !anyMoney) ? '' : settleHtml(mb);   // preview while the trip is under way
   html+=`<div class="poolsum"><div class="k">The pools</div>
     <div class="pl"><span>Overall net · 1st / 2nd</span><b>$450 / $150</b></div>
     <div class="pl"><span>Round prize · 1st / 2nd (×4)</span><b>$100 / $50</b></div>
     <div class="pl"><span>Ryder Cup · winning side splits</span><b>$1,200</b></div>
-    <div class="pl ital"><span>${ryder}</span></div></div>`;
+    <div class="pl ${mb.cupFinal?"won":"ital"}"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;
   el.querySelectorAll('.moneyrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.money; expandedMoney=expandedMoney===k?null:k; render(); });
   const sd=el.querySelector('details.settle.final'); if(sd) sd.ontoggle=()=>{ settleOpen=sd.open; };

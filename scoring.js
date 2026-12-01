@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201l';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201l';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201m';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201m';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -263,6 +263,8 @@ export function playerRecords(rounds, scores, meta){
 }
 export const fmtRec = R => `${R.w}-${R.l}-${R.h}`;
 
+export const cupDecided = cs => cs.a>=CLINCH || cs.b>=CLINCH || round1(cs.a+cs.b)>=TOTAL_PTS;
+
 // Cup standings: points auto-derived from each round's matches (match win ×
 // its weight once final), or the manual cup doc when set (override).
 export function cupStandings(rounds, scores, meta, cup){
@@ -372,14 +374,20 @@ export function moneyBoard(scores, meta, cup){
   }
   const cs=cupStandings(ROUNDS,scores,meta,cup);
   const leader = cs.a>cs.b?'A':(cs.b>cs.a?'B':null);
+  // The Cup is final once a side clinches (7.5 of 14 — the other side can't catch up) or all
+  // 14 points are decided. Then the share is WON (counts in totals); before that it's projected.
+  const cupFinal = cupDecided(cs);
   if(leader){
     const team=PLAYERS.filter(p=>teamOf(p.id,meta)===leader);
     const share=PAYOUTS.ryderSideTotal/team.length;
-    team.forEach(p=>{ per[p.id].teamShare=share; per[p.id].teamLeading=true; });
+    team.forEach(p=>{ per[p.id].teamShare=share; per[p.id].teamLeading=true; per[p.id].teamWon=cupFinal; });
+  } else if(cupFinal){                                       // 7–7: everyone gets $150 back
+    PLAYERS.forEach(p=>{ per[p.id].cupRefund=PAYOUTS.ryderSideTotal/PLAYERS.length; });
   }
-  PLAYERS.forEach(p=>{ per[p.id].total=per[p.id].round+per[p.id].overall; });
+  PLAYERS.forEach(p=>{ const m=per[p.id]; m.total=m.round+m.overall;
+    m.grand = m.total + (m.teamWon ? m.teamShare : 0) + (m.cupRefund||0); });
   const overallFinal = ROUNDS.every(r=>PLAYERS.every(p=>roundStats(p,r,scores,meta).complete));
-  return {per, cup:cs, leader, rounds, overallFinal};
+  return {per, cup:cs, leader, rounds, overallFinal, cupFinal, cupTied: cupFinal && !leader};
 }
 
 // Settle up: each man's winnings minus his $300 buy-in, then the fewest payments that

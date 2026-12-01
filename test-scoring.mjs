@@ -1,9 +1,9 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp, cupDecided,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201l';
+import { seedCard } from './seed.js?v=20261201m';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -296,6 +296,19 @@ section('Seed data realism');
   eq(st.rows.reduce((a,r)=>a+r.net,0), 0, 'nets sum to zero');
   const tied=settleUp({...mb, leader:null, per:Object.fromEntries(PLAYERS.map(p=>[p.id,{...mb.per[p.id], teamShare:null}]))});
   eq(tied.paidOut, 2400, 'tied Cup still pays out the full pot ($150 back each)');
+}
+
+// ---- Cup finalizes when clinched / all points in ----
+{
+  eq([cupDecided({a:7.5,b:2}), cupDecided({a:7,b:6.5}), cupDecided({a:7,b:7}), cupDecided({a:3,b:7.5})], [true,false,true,true], 'Cup final at 7.5 or 14 points decided');
+  let sc={}; for(const r of ROUNDS) for(const p of PLAYERS) fill(sc,r.id,p.id, p.team==='A'?(r.par/r.holes>3.3?4:3):(r.par/r.holes>3.3?5:4));
+  const mb=moneyBoard(sc,{},{});
+  eq([mb.cupFinal, mb.leader, mb.per.ml.teamWon], [true,'A',true], 'A sweeps: Cup final, share won');
+  eq(mb.per.ml.grand, mb.per.ml.total + 300, 'won share counts in the grand total');
+  eq(PLAYERS.reduce((a,p)=>a+mb.per[p.id].grand,0), 2400, 'grand totals add to the $2,400 pot');
+  let sc2={}; fill(sc2,'r1','ml',3); fill(sc2,'r1','tr',3); fill(sc2,'r1','ms',5); fill(sc2,'r1','cw',5);   // A up 1 match, nothing else
+  const mb2=moneyBoard(sc2,{},{});
+  eq([mb2.cupFinal, !!mb2.per.ml.teamWon, mb2.per.ml.teamShare], [false,false,300], 'leading but not clinched: projected, not won');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

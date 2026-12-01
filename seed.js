@@ -5,7 +5,7 @@
 // averages), tilted by the hole: harder stroke-index holes and par 3s play tougher, par 5s
 // give up more birdies. A per-round "form" factor makes good and bad days. Rounds better
 // than 5 under net are re-drawn, and nothing is worse than a triple.
-import { chFor, holeData, COURSE_DATA } from './scoring.js?v=20261201l';
+import { chFor, holeData, COURSE_DATA } from './scoring.js?v=20261201m';
 
 // per-18-hole counts by course handicap: [birdie+, par, bogey, double, triple]
 const TABLE = [
