@@ -464,3 +464,24 @@ test('Board filter: all rounds / no par 3s / par 3s only', async ({page})=>{
   await page.locator('button[data-lbf="all"]').click();
   expect(val(await tot('jw'))).toBe(all);
 });
+
+test('Money: settle-up shows who pays whom once all rounds are final', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'money');
+  await expect(page.locator('details.settle')).toHaveCount(0);                 // nothing played yet → no money, no preview needed
+  await tab(page,'lb');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'money');
+  await expect(page.locator('.settle.final')).toBeVisible();
+  await expect(page.locator('.settle.final .sh')).toContainText('all 6 rounds final');
+  const n = await page.locator('.settle .pay').count();
+  expect(n).toBeGreaterThan(0); expect(n).toBeLessThanOrEqual(7);
+  await expect(page.locator('.settle .pay').first()).toContainText('pays');
+});
+
+test('match rows show each player’s Cup record under the name', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'cup');
+  await expect(page.locator('.matchrow .mrec').first()).toHaveText(/^\d+-\d+-\d+$/);
+});

@@ -115,7 +115,9 @@
   .ptsl .dash{color:var(--line)}
   .ptsl .pm{margin-left:auto;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.05em}
   .ptsl .pe{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
-  .matchrow .pn{white-space:nowrap}
+  .matchrow .pn{display:inline-block;white-space:nowrap;vertical-align:top;margin:1px 0}
+  .matchrow .pn .nw{white-space:nowrap}
+  .matchrow .mrec{display:block;font-family:var(--mono);font-size:9px;font-weight:500;color:var(--muted);line-height:1.1;margin-top:-1px;letter-spacing:.02em}
   .step .sd{text-align:center}
   .step .sd .t{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .step .ctl{display:flex;align-items:center;gap:8px;justify-content:center}
@@ -318,6 +320,18 @@
   .slegend{font-size:10.5px;color:var(--muted);text-align:center;margin-top:3px}
   .slegend .sp{text-decoration:none;font-family:var(--mono);font-weight:800;font-size:9px;color:var(--card);background:var(--parc);border-radius:3px;padding:1px 3px}
   .slegend .sdot{color:var(--stroke);font-size:15px;line-height:0;vertical-align:-2px}
+  .settle{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .settle.final{border:2px solid var(--brass);margin-top:0}
+  .settle summary,.settle .sh{cursor:pointer;font-family:var(--serif);font-weight:600;font-size:16px}
+  .settle .sh{cursor:default;margin-bottom:6px}
+  .settle summary span,.settle .sh span{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:400;text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
+  .settle .pay{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr) 78px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .settle .pay .who{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .settle .pay .arr{font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--muted)}
+  .settle .pay b{font-family:var(--mono);font-size:16px;color:var(--brass);text-align:right}
+  .settle .nets{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:11px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .settle .nets .up{color:var(--pinet);font-weight:700} .settle .nets .dn{color:var(--muted)}
+  .settle .snote{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.45}
   .recs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 12px}
   .recs summary{cursor:pointer;font-family:var(--serif);font-weight:600;font-size:15px}
   .recs summary .sf{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:400;text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
@@ -494,8 +508,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201k';
-import { seedCard } from './seed.js?v=20261201k';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201l';
+import { seedCard } from './seed.js?v=20261201l';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -906,6 +920,7 @@ function recordsHtml(){
     <div class="recnote">Finished matches only · <span class="rr live">+2</span> = live, up/down in a match still going</div></details>`;
 }
 function renderCup(el){
+  const REC=S.playerRecords(ROUNDS,SCORES,META);
   const st=cupStand(); const a=st.a, b=st.b, canEdit=isAdmin();
   let html=`<div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
     <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
@@ -919,7 +934,7 @@ function renderCup(el){
       <span class="sf">${SESSION_LABEL[per.sess]}</span><span class="day">${r.day} · ${pts} pt${pts>1?'s':''}</span></div>`;
     per.matches.forEach((m,mi)=>{
       const key=r.id+':'+mi;
-      const nmCh=id=>`<span class="pn">${esc(idx(id).name)} ${chPill(id,r,true)}</span>`;
+      const nmCh=id=>`<span class="pn"><span class="nw">${esc(idx(id).name)} ${chPill(id,r,true)}</span>${REC[id].n?`<small class="mrec" title="Ryder Cup record W-L-H">${S.fmtRec(REC[id])}</small>`:''}</span>`;
       const aN=m.type==='best2'?esc(tn('A')):m.a.map(nmCh).join(' + ');
       const bN=m.type==='best2'?esc(tn('B')):m.b.map(nmCh).join(' + ');
       const cls = m.up>0?'a':(m.up<0?'b':'');
@@ -955,6 +970,19 @@ function renderCup(el){
 }
 
 const usd = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+// Settle up: who pays whom once every round is in (preview while the trip is still going).
+function settleHtml(mb){
+  const st=S.settleUp(mb), fin=mb.overallFinal, nm=id=>esc(idx(id).name);
+  const pays = st.pays.length ? st.pays.map(x=>`<div class="pay"><span class="who">${nm(x.from)}</span><span class="arr">pays</span><span class="who">${nm(x.to)}</span><b>${usd(x.amt)}</b></div>`).join('')
+    : `<div class="hint">Nobody owes anybody — everyone broke even.</div>`;
+  const nets = st.rows.slice().sort((a,b)=>b.net-a.net).map(r=>`<span class="${r.net>0?'up':r.net<0?'dn':''}">${nm(r.pid)} ${r.net>0?'+':r.net<0?'−':''}${usd(Math.abs(r.net))}</span>`).join('');
+  const body = `${pays}
+    <div class="nets">${nets}</div>
+    <div class="snote">Each man’s winnings minus his $${S.PAYOUTS.buyIn} buy-in, squared in the fewest payments${st.cupTied?' · Cup tied 7–7, so the $1,200 goes back $150 a man':''}. If someone already collected the $${st.pot.toLocaleString()} pot, he just pays each man his winnings instead.</div>`;
+  return fin
+    ? `<div class="settle final"><div class="sh">✅ Settle up <span>all ${ROUNDS.length} rounds final</span></div>${body}</div>`
+    : `<details class="settle"><summary>Settle up <span>preview — if the trip ended right now</span></summary>${body}</details>`;
+}
 function renderMoney(el){
   const mb=S.moneyBoard(SCORES,META,CUP), REC=S.playerRecords(ROUNDS,SCORES,META);
   const rows=PLAYERS.map(p=>({p, m:mb.per[p.id]}))
@@ -962,6 +990,7 @@ function renderMoney(el){
   const anyMoney=rows.some(r=>r.m.total>0||r.m.teamShare);
   let html=`<h2 class="ph">Money</h2>
     <p class="hint">Updates as rounds finish. <b>Overall net</b> $450 / $150 · <b>round prizes</b> $100 / $50 low net on Payne’s, Ozarks, Cliffhangers, Buffalo (Mountain Top doesn’t pay). <i>Italic</i> = projected <b>Ryder Cup</b> share while your side leads.</p>`;
+  if(mb.overallFinal) html+=settleHtml(mb);          // trip's over: who pays whom goes first
   if(!anyMoney){
     html+=`<div class="empty">No money on the board yet — it fills in as rounds finish and the cup swings.</div>`;
   } else {
@@ -983,6 +1012,7 @@ function renderMoney(el){
   }
   const teamN = mb.leader ? (PLAYERS.filter(p=>teamOf(p.id,META)===mb.leader).length||4) : 4;
   const ryder = mb.leader ? `${esc(tn(mb.leader))} leading — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man)` : 'Ryder Cup tied — no side share yet';
+  html+=(mb.overallFinal || !anyMoney) ? '' : settleHtml(mb);   // preview while the trip is under way
   html+=`<div class="poolsum"><div class="k">The pools</div>
     <div class="pl"><span>Overall net · 1st / 2nd</span><b>$450 / $150</b></div>
     <div class="pl"><span>Round prize · 1st / 2nd (×4)</span><b>$100 / $50</b></div>

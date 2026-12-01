@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201k';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201k';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201l';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201l';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -330,6 +330,7 @@ export const PAYOUTS = {
   overall: {1:450, 2:150},   // $600 overall pool
   round:   {1:100, 2:50},     // per paying round, 4 x $150 = $600
   ryderSideTotal: 1200,       // split among the winning side
+  buyIn: 300,
 };
 // Rounds that pay an individual low-net prize: the 18-hole rounds (Mountain Top's 13-hole par 3s don't).
 export const PAID_ROUNDS = ['r1','r3','r5','r6'];   // Payne's, Ozarks, Cliffhangers, Buffalo
@@ -379,4 +380,25 @@ export function moneyBoard(scores, meta, cup){
   PLAYERS.forEach(p=>{ per[p.id].total=per[p.id].round+per[p.id].overall; });
   const overallFinal = ROUNDS.every(r=>PLAYERS.every(p=>roundStats(p,r,scores,meta).complete));
   return {per, cup:cs, leader, rounds, overallFinal};
+}
+
+// Settle up: each man's winnings minus his $300 buy-in, then the fewest payments that
+// square everyone (largest debtor pays largest winner first). Assumes nobody collected the
+// pot up front. A tied Cup (7–7) hands the $1,200 back evenly ($150 each).
+export function settleUp(mb){
+  const cupTied = !mb.leader;
+  const rows = PLAYERS.map(p=>{ const m=mb.per[p.id];
+    const won = m.round + m.overall + (m.teamShare||0) + (cupTied ? PAYOUTS.ryderSideTotal/PLAYERS.length : 0);
+    return {pid:p.id, won, net: Math.round((won-PAYOUTS.buyIn)*100)/100}; });
+  const cred = rows.filter(r=>r.net>0.004).map(r=>({...r, left:r.net})).sort((a,b)=>b.left-a.left);
+  const debt = rows.filter(r=>r.net<-0.004).map(r=>({...r, left:-r.net})).sort((a,b)=>b.left-a.left);
+  const pays=[]; let i=0, j=0;
+  while(i<debt.length && j<cred.length){
+    const amt=Math.round(Math.min(debt[i].left, cred[j].left)*100)/100;
+    if(amt>0.004) pays.push({from:debt[i].pid, to:cred[j].pid, amt});
+    debt[i].left=Math.round((debt[i].left-amt)*100)/100; cred[j].left=Math.round((cred[j].left-amt)*100)/100;
+    if(debt[i].left<=0.004) i++; if(cred[j].left<=0.004) j++;
+  }
+  const paidOut = rows.reduce((a,r)=>a+r.won,0);
+  return {rows, pays, cupTied, paidOut: Math.round(paidOut*100)/100, pot: PAYOUTS.buyIn*PLAYERS.length};
 }

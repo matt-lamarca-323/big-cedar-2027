@@ -1,9 +1,9 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201k';
+import { seedCard } from './seed.js?v=20261201l';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -282,6 +282,20 @@ section('Seed data realism');
   const p3=computeLeaderboard(sc,{},'gross','p3').scored.find(r=>r.p.id==='ml').tot;
   eq([all,ch,p3], [18,18,0], 'filter totals only the chosen rounds');
   eq(computeLeaderboard({['r1__ms']:{holes:{1:4}}},{},'net','p3').scored.length, 0, 'player with only Payne’s scores is off the par-3 board');
+}
+
+// ---- Settle up ----
+{
+  let sc={}; for(const r of ROUNDS) for(const p of PLAYERS) fill(sc,r.id,p.id, p.team==='A'?(r.par/r.holes>3.3?4:3):(r.par/r.holes>3.3?5:4));
+  const mb=moneyBoard(sc,{},{}); const st=settleUp(mb);
+  eq(st.paidOut, 2400, 'complete trip pays out the whole $2,400 pot');
+  const bal={}; PLAYERS.forEach(p=>bal[p.id]=st.rows.find(r=>r.pid===p.id).net);
+  st.pays.forEach(x=>{ bal[x.from]+=x.amt; bal[x.to]-=x.amt; });
+  eq(Object.values(bal).every(v=>Math.abs(v)<0.01), true, 'payments square everyone to $0');
+  eq(st.pays.length <= PLAYERS.length-1, true, 'at most 7 payments');
+  eq(st.rows.reduce((a,r)=>a+r.net,0), 0, 'nets sum to zero');
+  const tied=settleUp({...mb, leader:null, per:Object.fromEntries(PLAYERS.map(p=>[p.id,{...mb.per[p.id], teamShare:null}]))});
+  eq(tied.paidOut, 2400, 'tied Cup still pays out the full pot ($150 back each)');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);
