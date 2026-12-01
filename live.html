@@ -115,7 +115,7 @@
   .ptsl .dash{color:var(--line)}
   .ptsl .pm{margin-left:auto;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.05em}
   .ptsl .pe{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
-  .matchrow .pn{display:inline-block;white-space:nowrap;vertical-align:top;margin:1px 0}
+  .matchrow .pn{display:inline-block;white-space:nowrap;vertical-align:top;margin:3px 0}
   .matchrow .pn .nw{white-space:nowrap}
   .matchrow .mrec{display:block;font-family:var(--mono);font-size:9px;font-weight:500;color:var(--muted);line-height:1.1;margin-top:-1px;letter-spacing:.02em}
   .step .sd{text-align:center}
@@ -335,16 +335,16 @@
   .recs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 12px}
   .recs summary{cursor:pointer;font-family:var(--serif);font-weight:600;font-size:15px}
   .recs summary .sf{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:400;text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
-  .rech,.recrow{display:grid;grid-template-columns:18px minmax(0,1fr) repeat(6,20px) 40px 30px;gap:3px;align-items:center}
+  .rech,.recrow{display:grid;grid-template-columns:18px minmax(0,1fr) repeat(6,17px) 46px;column-gap:5px;align-items:center}
   .rech{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;margin:8px 0 2px;text-align:center}
-  .rech span:nth-child(2){text-align:left}
-  .recrow{border-top:1px solid var(--line);min-height:30px;font-size:13px}
+  .rech span:last-child{text-align:right}
+  .recrow{border-top:1px solid var(--line);min-height:38px;font-size:13px}
   .recrow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rr{font-family:var(--mono);font-size:10.5px;font-weight:700;text-align:center;border-radius:4px;line-height:17px}
-  .rr.W{background:var(--pinet);color:var(--card)} .rr.L{color:var(--muted);border:1px solid var(--line)} .rr.H{color:var(--ink);border:1px dashed var(--muted)}
-  .rr.live{color:var(--stroke);font-size:9.5px} .rr.na{color:var(--line)}
-  .recrow .rw{font-family:var(--mono);font-weight:700;text-align:center}
-  .recrow .rp{font-family:var(--mono);font-weight:700;text-align:right;color:var(--brass)}
+  .rr{font-family:var(--mono);font-size:9.5px;font-weight:700;text-align:center;border-radius:4px;line-height:16px;height:17px;box-sizing:border-box}
+  .rr.W{background:var(--pinet);color:var(--card)} .rr.L{color:var(--muted);border:1px solid var(--line);line-height:15px} .rr.H{color:var(--ink);border:1px dashed var(--muted);line-height:15px}
+  .rr.live{color:var(--stroke);font-size:9px} .rr.na{color:var(--line)}
+  .recrow .rp{font-family:var(--mono);font-weight:700;font-size:15px;text-align:right;color:var(--brass);line-height:1.1}
+  .recrow .rp small{display:block;font-size:9.5px;font-weight:500;color:var(--muted);letter-spacing:.02em}
   .recnote{font-size:10.5px;color:var(--muted);margin-top:6px}
   .recnote .rr{display:inline-block;padding:0 3px}
   .segtog.lbfilt{margin:-4px 0 10px;display:flex;width:100%}
@@ -914,9 +914,9 @@ function recordsHtml(){
     return '<span class="rr na">·</span>'; };
   const rows=PLAYERS.slice().sort((a,b)=>R[b.id].pts-R[a.id].pts || R[b.id].w-R[a.id].w || R[a.id].l-R[b.id].l || a.name.localeCompare(b.name))
     .map(p=>`<div class="recrow">${tchip(teamOf(p.id))}<span class="nm">${esc(p.name)}</span>${ROUNDS.map(r=>cell(p.id,r.id)).join('')}
-      <span class="rw">${S.fmtRec(R[p.id])}</span><span class="rp">${R[p.id].pts}</span></div>`).join('');
-  return `<details class="recs" ${recOpen?'open':''}><summary>Match records <span class="sf">W-L-H · points won</span></summary>
-    <div class="rech"><span></span><span>Player</span>${ROUNDS.map((r,i)=>`<span>R${i+1}</span>`).join('')}<span>W-L-H</span><span>Pts</span></div>${rows}
+      <span class="rp">${R[p.id].pts}<small>${S.fmtRec(R[p.id])}</small></span></div>`).join('');
+  return `<details class="recs" ${recOpen?'open':''}><summary>Match records <span class="sf">points · W-L-H</span></summary>
+    <div class="rech"><span></span><span></span>${ROUNDS.map((r,i)=>`<span>R${i+1}</span>`).join('')}<span>Pts</span></div>${rows}
     <div class="recnote">Finished matches only · <span class="rr live">+2</span> = live, up/down in a match still going</div></details>`;
 }
 function renderCup(el){

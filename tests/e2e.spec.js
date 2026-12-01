@@ -439,7 +439,7 @@ test('Cup shows match records (W-L-H, points) and Money links to them', async ({
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await tab(page,'cup');
   await expect(page.locator('.recs .recrow')).toHaveCount(8);
-  const recs = await page.locator('.recs .recrow .rw').allTextContents();
+  const recs = await page.locator('.recs .recrow .rp small').allTextContents();
   for(const r of recs){ const [w,l,h]=r.split('-').map(Number); expect(w+l+h).toBe(6); }  // 6 finished matches each
   await tab(page,'money');
   await page.locator('.moneyrow').first().click();
