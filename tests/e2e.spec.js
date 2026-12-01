@@ -83,7 +83,7 @@ test('cup auto-scores a seeded trip (no manual entry needed)', async ({page})=>{
   await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await page.locator('#tabs button[data-tab="cup"]').click();
-  await expect(page.locator('#pane-cup .vs').filter({hasText:'auto'}).first()).toBeVisible();
+  await expect(page.locator('#pane-cup .ptsl .pm').filter({hasText:'auto'}).first()).toBeVisible();
   await expect(page.locator('#pane-cup .cupbar .cap')).toContainText('14 of 14'); // all points scored
 });
 
@@ -111,6 +111,8 @@ test('Ryder Cup points increment half a point per tap, per side', async ({page})
   const bBig = page.locator('#pane-cup .cupbar .nums .B .big').first();
   await expect(aBig).toHaveText('0');
   const sess1 = page.locator('#pane-cup .sess').first();
+  await expect(sess1.locator('.step')).toHaveCount(0);                // stepper hidden until "± edit"
+  await sess1.locator('button[data-edit]').click();
   await sess1.locator('.step button[data-s="a"][data-d="1"]').click();
   await expect(aBig).toHaveText('0.5');
   await sess1.locator('.step button[data-s="a"][data-d="1"]').click();
@@ -282,7 +284,8 @@ test('admin-only: non-admin cannot seed, edit Setup, or override the Cup', async
   await page.locator('button[data-setr="r6"]').click();               // can still browse rounds
   await expect(page.locator('select[data-pair="r6:0"]')).toBeDisabled();
   await tab(page,'cup');
-  await expect(page.locator('#pane-cup .step button[data-d="1"]').first()).toBeDisabled();
+  await expect(page.locator('#pane-cup button[data-edit]')).toHaveCount(0);   // no override controls
+  await expect(page.locator('#pane-cup .step')).toHaveCount(0);
   await tab(page,'enter');
   await expect(page.locator('.forpick')).toHaveCount(0);              // only enters his own card
   await expect(page.locator('.mytee button[data-mytee="Back"]')).toBeEnabled();  // but picks his own tee
@@ -306,18 +309,21 @@ test('guest can view everything read-only without a PIN', async ({page})=>{
   await expect(page.locator('.overlay')).toHaveCount(0);
   await expect(page.locator('#me')).toContainText('Guest');
   await expect(page.locator('#pane-lb .seedpanel')).toHaveCount(0);
-  await tab(page,'enter');
-  await expect(page.locator('#pane-enter')).toContainText('guest');
-  await expect(page.locator('#pad')).toHaveCount(0);
-  await tab(page,'setup');
-  await expect(page.locator('input[data-tname="A"]')).toBeDisabled();
+  await expect(page.locator('#tabs button[data-tab="enter"]')).toBeHidden();   // guests just watch
+  await expect(page.locator('#tabs button[data-tab="setup"]')).toBeHidden();
+  for(const t of ['lb','cup','money','strokes']) await expect(page.locator(`#tabs button[data-tab="${t}"]`)).toBeVisible();
   await tab(page,'cup');
-  await expect(page.locator('#pane-cup .step button[data-d="1"]').first()).toBeDisabled();
+  await expect(page.locator('#pane-cup button[data-edit]')).toHaveCount(0);   // no override controls
+  await expect(page.locator('#pane-cup .step')).toHaveCount(0);
   await page.reload();                                                   // remembered on this phone
   await expect(page.locator('#me')).toContainText('Guest');
   await expect(page.locator('.overlay')).toHaveCount(0);
   await page.locator('#me #lo').click();                                 // can still log in later
   await expect(page.locator('#guestbtn')).toBeVisible();
+  await page.locator('#ng button[data-p="cw"]').click();
+  for(const n of ['1','2','3','4']) await page.locator(`#np button[data-n="${n}"]`).click();
+  await expect(page.locator('#tabs button[data-tab="enter"]')).toBeVisible();  // tabs come back once logged in
+  await expect(page.locator('#tabs button[data-tab="setup"]')).toBeVisible();
 });
 
 test('?guest link opens straight to the board, no login prompt', async ({page})=>{
