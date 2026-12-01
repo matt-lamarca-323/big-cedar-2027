@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201c';
-export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201c';
+import { COURSE_DATA, LEVEL_TEE } from './courses.js?v=20261201d';
+export { COURSE_DATA, TEES, LEVEL_TEE, TEE_LEVELS } from './courses.js?v=20261201d';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},

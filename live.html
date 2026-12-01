@@ -283,7 +283,7 @@
   #pane-enter .pad button{height:52px;font-size:22px}
   #pane-enter .pad button.par{border-color:var(--pine);border-width:2px}
   #pane-enter .pad button.sm{font-size:13px}
-  .strip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}
+  .strip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:8px}
   .srw{display:grid;grid-template-columns:repeat(9,1fr) 34px;gap:3px;margin-bottom:3px}
   .hcell{position:relative;border:1px solid var(--line);background:var(--paper);border-radius:6px;height:46px;padding:0;cursor:pointer;font-family:var(--mono);color:var(--ink)}
   .hcell i{position:absolute;left:3px;bottom:1px;font-style:normal;font-size:8.5px;color:var(--muted)}
@@ -316,6 +316,25 @@
   .lbrow.lbl1 .sc{font-family:var(--mono);font-size:15px;font-weight:800;text-align:right}
   .lbrow.lbl1 .sc.u{color:var(--good)}
   .lbt .cardx{margin:0;border-radius:0;border-left:0;border-right:0;border-top:0}
+  .forpick{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:color-mix(in srgb,var(--brass) 10%,var(--card));border:1px dashed var(--brass);border-radius:10px;padding:7px 8px;margin-bottom:8px}
+  .forpick .lbl{font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--brass);margin-right:2px}
+  .forpick button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer}
+  .forpick button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1a1206}
+  .forwarn{font-size:12px;color:var(--brass);margin:-3px 0 8px;font-weight:600}
+  .adminnote{background:color-mix(in srgb,var(--brass) 12%,var(--card));border:1px solid var(--brass);border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:10px}
+  .setc input:disabled,.setc select:disabled,.setc button:disabled{opacity:.75;cursor:not-allowed}
+  .esec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 9px;margin-bottom:10px}
+  .esec.score{border-color:var(--brass);box-shadow:0 0 0 1px color-mix(in srgb,var(--brass) 35%,transparent)}
+  .esh{display:flex;align-items:center;gap:7px;font-family:var(--serif);font-size:14px;font-weight:700;margin:0 2px 7px}
+  .esh .no{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pine);color:#F2EFE2;font-family:var(--mono);font-size:11px}
+  .esec.score .esh .no{background:var(--brass);color:#1a1206}
+  .esh small{margin-left:auto;font-family:var(--mono);font-size:10.5px;font-weight:400;color:var(--muted)}
+  .esec .teebar,.esec .mytee,.esec .strip,.esec .hcard{margin-bottom:0;border-color:var(--line)}
+  .esec .mytee{margin-top:6px;border:0;padding:0;background:none}
+  .esec .strip{border:0;padding:0;background:none}
+  .esec .hcard{border:0;background:none}
+  .esec #pad{margin:4px 0 0}
+  .esec .teebar.even{border:0;padding:2px 4px;background:none}
   .warn{font-size:11.5px;color:#b3261e;margin:4px 0}
   .ptab{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;margin-top:10px}
   .ptab .hh{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;color:var(--muted)}
@@ -431,7 +450,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201c';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261201d';
+import { seedCard } from './seed.js?v=20261201d';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -441,6 +461,9 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let db=null, F=null;
 let SCORES={}, PLAYERDOCS={}, META={}, CUP={};
 let ME=null; // pid
+const ADMIN='ml';                 // Matty L runs the board: seeding, Setup, Cup overrides, entering for others
+const isAdmin=()=>ME===ADMIN;
+let enterFor=null;                // admin only: whose card the Enter tab is editing
 let active='lb';
 let enterRound = ROUNDS[0].id, selHole=1;
 let lbRound='all';         // leaderboard view: 'all' or a round id
@@ -542,10 +565,10 @@ function fail(err){ const b=document.getElementById('boot'); if(b){b.hidden=fals
 
 // ---------- writes ----------
 const timers={};
-function saveHoles(rid){
-  const key=rid+'__'+ME; clearTimeout(timers[key]);
+function saveHoles(rid, pid=ME){
+  const key=rid+'__'+pid; clearTimeout(timers[key]);
   timers[key]=setTimeout(async()=>{
-    try{ await F.setDoc(F.doc(db,col('scores'),key), {round:rid,player:ME,holes:(SCORES[key]&&SCORES[key].holes)||{},by:ME,at:Date.now()}); }
+    try{ await F.setDoc(F.doc(db,col('scores'),key), {round:rid,player:pid,holes:(SCORES[key]&&SCORES[key].holes)||{},by:ME,at:Date.now()}); }
     catch(e){ console.warn('save failed',e); }
   },450);
 }
@@ -557,31 +580,9 @@ async function writeCup(rid,obj){
 }
 // ---- scenario seeding (test/e2e modes only) ----
 const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-// Realistic test scores: each man shoots around his handicap (+2 on average, ±3),
-// bogeys land on the harder holes, low handicaps make the odd birdie, nobody makes
-// worse than a triple, and no round is better than 5 under net.
-const gauss=()=>{ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
-function seedCard(p, r){
-  const hd=S.holeData(r,META), even=S.COURSE_DATA[r.id].even;
-  const hc = even ? Math.max(0, p.index*r.holes/18*0.55) : chFor(p,r);   // par-3s: short-course scoring
-  const strokesHc = even ? 0 : hc;
-  let over = Math.round(hc + (even?1:2) + gauss()*(even?2:3));
-  over = Math.max(over, strokesHc-5);                                     // net never better than -5
-  const sc = {}; hd.forEach(h=>sc[h.hole]=h.par);
-  const birdieP = Math.max(0.01, 0.13 - Math.max(0,p.index)*0.008);        // scratch ~13%/hole, 15-cap ~1%
-  let birdies=0; hd.forEach(h=>{ if(Math.random()<birdieP){ sc[h.hole]--; birdies++; } });
-  over += birdies;                                                        // birdies are paid back with bogeys
-  const w = hd.map(h=>({hole:h.hole, par:h.par, wt:1+(r.holes+1-h.si)/r.holes}));  // harder holes take more
-  for(let k=0;k<over;k++){
-    const pool=w.filter(x=>sc[x.hole]<x.par+3); if(!pool.length) break;
-    let t=Math.random()*pool.reduce((s,x)=>s+x.wt/(1+Math.max(0,sc[x.hole]-x.par)),0);
-    for(const x of pool){ t-=x.wt/(1+Math.max(0,sc[x.hole]-x.par)); if(t<=0){ sc[x.hole]++; break; } }
-  }
-  return sc;
-}
 async function seedRound(rid){
   const r=ROUNDS.find(x=>x.id===rid);
-  for(const p of PLAYERS){ const holes=seedCard(p,r);
+  for(const p of PLAYERS){ const holes=seedCard(p,r,META);
     await F.setDoc(F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes,by:p.id,at:Date.now()}); }
 }
 async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id); } // every round auto-scores now
@@ -730,7 +731,7 @@ function bindLB(el){
 
 function renderLB(el){
   const {scored,none}=S.computeLeaderboard(SCORES,META,metric);
-  let html = SANDBOX ? `<div class="seedpanel"><b>Scenarios</b>
+  let html = SANDBOX && isAdmin() ? `<div class="seedpanel"><b>Scenarios</b>
       <button data-seed="r1">Seed R1</button>
       <button data-seed="trip">Seed full trip</button>
       <button data-seed="clear">Clear test data</button></div>` : '';
@@ -769,7 +770,7 @@ function renderLB(el){
       <div class="cap">${esc(tn('A'))} vs ${esc(tn('B'))} · ${a+b} of ${TOTAL_PTS} points</div></div>`;
   el.innerHTML=html;
   bindLB(el);
-  if(SANDBOX) el.querySelectorAll('.seedpanel button').forEach(btn=>btn.onclick=async()=>{
+  if(SANDBOX && isAdmin()) el.querySelectorAll('.seedpanel button').forEach(btn=>btn.onclick=async()=>{
     el.querySelectorAll('.seedpanel button').forEach(x=>x.disabled=true);
     try{ const s=btn.dataset.seed; if(s==='clear') await clearTest(); else if(s==='trip') await seedTrip(); else await seedRound(s); }
     catch(e){ console.warn('seed failed',e); }
@@ -822,12 +823,12 @@ function matchHolesHtml(m, r){
   </table></div>`;
 }
 function renderCup(el){
-  const st=cupStand(); const a=st.a, b=st.b, canEdit=!!ME;
+  const st=cupStand(); const a=st.a, b=st.b, canEdit=isAdmin();
   let html=`<div class="cupbar"><div class="nums"><span class="A"><span class="big">${a}</span></span>
     <span class="mid">First to ${CLINCH}</span><span class="B"><span class="big">${b}</span></span></div>
     <div class="track"><i style="width:${Math.min(100,(a/TOTAL_PTS)*100)}%"></i><span class="cl"></span></div>
     <div class="cap">${esc(tn('A'))} vs ${esc(tn('B'))} · ${a+b} of ${TOTAL_PTS} points</div></div>`;
-  html+=`<p class="hint">Every round <b>auto-scores</b> (net) from the live hole scores. <b>Tap any match</b> to open it hole-by-hole. Tap ± to override a round${canEdit?'':' — log in to edit'}.</p>`;
+  html+=`<p class="hint">Every round <b>auto-scores</b> (net) from the live hole scores. <b>Tap any match</b> to open it hole-by-hole. ${canEdit?'Tap ± to override a round.':'Overrides are admin-only (Matty L).'}</p>`;
   ROUNDS.forEach(r=>{
     const per=st.per[r.id], pts=SESSION_PTS[per.sess];
     html+=`<div class="sess"><div class="h"><span class="st">${esc(r.name)}</span>
@@ -853,7 +854,7 @@ function renderCup(el){
           <button data-r="${r.id}" data-s="b" data-d="-1" ${canEdit?'':'disabled'}>–</button>
           <span class="v">${per.rb}</span>
           <button data-r="${r.id}" data-s="b" data-d="1" ${canEdit?'':'disabled'}>+</button></div></div>
-      </div>${per.manual?`<div class="derived"><button class="chip" data-reset="${r.id}" ${canEdit?'':'disabled'} style="font-size:11px;padding:4px 10px">↺ back to auto</button></div>`:`<div class="derived">auto-scored — tap ± to override</div>`}</div>`;
+      </div>${per.manual?`<div class="derived"><button class="chip" data-reset="${r.id}" ${canEdit?'':'disabled'} style="font-size:11px;padding:4px 10px">↺ back to auto</button></div>`:`<div class="derived">auto-scored${canEdit?' — tap ± to override':''}</div>`}</div>`;
   });
   el.innerHTML=html;
   el.querySelectorAll('.step button').forEach(btn=>btn.onclick=()=>{
@@ -911,15 +912,21 @@ function renderMoney(el){
 
 // Enter tab: the player picks his own tee for this round (sets his CH + strokes).
 // Open by default until he has a score in the round; afterwards a one-line bar he can tap.
-function myTeeHtml(r, n){
+// Admin only: pick whose card to enter (e.g. a dead phone). Everyone else always enters their own.
+function forPickerHtml(P){
+  if(!isAdmin()) return '';
+  return `<div class="forpick"><span class="lbl">Entering for</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}</div>`
+    + (P!==ME?`<div class="forwarn">Admin: you’re editing <b>${esc(idx(P).name)}</b>’s card.</div>`:'');
+}
+function myTeeHtml(r, n, P){
   if(S.COURSE_DATA[r.id].even) return `<div class="teebar even">Tees: <b>par-3 course · everyone plays even</b> — no tee choice, no strokes</div>`;
-  const cur=S.teeFor(ME,r.id,META), t=S.teeInfo(ME,r,META), ch=chFor(idx(ME),r);
+  const cur=S.teeFor(P,r.id,META), t=S.teeInfo(P,r,META), ch=chFor(idx(P),r);
   const open = teeOpen!=null ? teeOpen : n===0;
   const bar=`<button class="teebar" id="teetog" aria-expanded="${open}">Tee <b>${esc(t.name)}</b> ${t.rating}/${t.slope}
     <span class="tch">CH ${ch}</span><span class="car">${open?'▴':'change ▾'}</span></button>`;
   if(!open) return bar;
-  return bar+`<div class="mytee"><div class="opts">${S.TEE_LEVELS.map(l=>{const ti=S.teeInfo(ME,r,{...META,roundTee:{[r.id]:{[ME]:l}}});
-      const c=S.chFor(idx(ME),r,{...META,roundTee:{[r.id]:{[ME]:l}}});
+  return bar+`<div class="mytee"><div class="opts">${S.TEE_LEVELS.map(l=>{const ti=S.teeInfo(P,r,{...META,roundTee:{[r.id]:{[P]:l}}});
+      const c=S.chFor(idx(P),r,{...META,roundTee:{[r.id]:{[P]:l}}});
       return `<button data-mytee="${l}" aria-pressed="${cur===l}">${esc(ti.name)}<small>${ti.rating} / ${ti.slope}</small><small class="c">CH ${c}</small></button>`;}).join('')}</div></div>`;
 }
 const MARK_WORD={eagle:'eagle',birdie:'birdie',bogey:'bogey',dbl:'double+','':'par'};
@@ -927,8 +934,9 @@ function renderEnter(el){
   if(!ME){ el.innerHTML=`<div class="ro">You’re watching live.<br><br><button class="chip" id="loginbtn">Log in to enter your scores</button></div>`;
     el.querySelector('#loginbtn').onclick=showLogin; return; }
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
-  const h=holesOf(r.id,ME);
-  const hd=S.holeData(r,META), pops=S.popsFor(idx(ME),r,META);
+  const P=(isAdmin()&&enterFor)||ME;
+  const h=holesOf(r.id,P);
+  const hd=S.holeData(r,META), pops=S.popsFor(idx(P),r,META);
   if(selHole>r.holes) selHole=1;
   let gross=0,n=0,parThru=0,popThru=0;
   hd.forEach(hh=>{const v=h[hh.hole]; if(v!=null&&v!==''){gross+=+v;n++;parThru+=hh.par;popThru+=(pops[hh.hole]||0);}});
@@ -948,7 +956,15 @@ function renderEnter(el){
   const front=hd.slice(0,Math.min(9,r.holes)), back=hd.slice(9);
   let html=`<div class="pickrow scrollx">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
     <div class="rtot"><b>${esc(r.name)}</b> · thru ${n}/${r.holes} · gross ${gross||'–'} · <span class="${netToPar<0?'u':''}">net ${n?fmtPar(netToPar):'–'}</span></div>
-    ${myTeeHtml(r,n)}
+    ${forPickerHtml(P)}
+    <section class="esec"><div class="esh"><span class="no">1</span>${P===ME?'Your tee':esc(idx(P).name.split(' ')[0])+'’s tee'}</div>${myTeeHtml(r,n,P)}</section>
+    <section class="esec"><div class="esh"><span class="no">2</span>Pick a hole<small>thru ${n} of ${r.holes}</small></div>
+    <div class="strip">
+      <div class="srw">${front.map(cellOf).join('')}<span class="stot">${sumG(front)||''}<i>out</i></span></div>
+      ${back.length?`<div class="srw">${back.map(cellOf).join('')}${back.length<9?'<span></span>'.repeat(9-back.length):''}<span class="stot">${sumG(back)||''}<i>in</i></span></div>`:''}
+      <div class="slegend">tap a hole to jump to it · • = your stroke</div>
+    </div></section>
+    <section class="esec score"><div class="esh"><span class="no">3</span>Enter score<small>hole ${selHole} · par ${hh.par}</small></div>
     <div class="hcard" id="hcard">
       <button class="nav" data-nav="-1" ${selHole<=1?'disabled':''} aria-label="previous hole">‹</button>
       <div class="hmid">
@@ -961,16 +977,13 @@ function renderEnter(el){
       <button class="nav" data-nav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
     </div>
     <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}" class="${k===hh.par?'par':''}">${k}</button>`).join('')}
-      <button data-k="back" class="sm">⌫ clear</button><button data-k="10">10</button><button data-k="next" class="sm">next ›</button></div>
-    <div class="strip">
-      <div class="srw">${front.map(cellOf).join('')}<span class="stot">${sumG(front)||''}<i>out</i></span></div>
-      ${back.length?`<div class="srw">${back.map(cellOf).join('')}${back.length<9?'<span></span>'.repeat(9-back.length):''}<span class="stot">${sumG(back)||''}<i>in</i></span></div>`:''}
-      <div class="slegend">• = your stroke · tap a hole to jump to it</div>
-    </div>`;
+      <button data-k="back" class="sm">⌫ clear</button><button data-k="10">10</button><button data-k="next" class="sm">next ›</button></div></section>
+`;
   el.innerHTML=html;
+  el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ enterFor=b.dataset.for===ME?null:b.dataset.for; selHole=1; teeOpen=null; render(); });
   el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; teeOpen=null; render();};
   const tt=el.querySelector('#teetog'); if(tt) tt.onclick=()=>{ teeOpen=!(tt.getAttribute('aria-expanded')==='true'); render(); };
-  el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[ME]:b.dataset.mytee}}}).then(render); });
+  el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
   el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; render(); });
   el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
   // swipe left/right on the hole card
@@ -979,13 +992,13 @@ function renderEnter(el){
   hc.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null;
     if(Math.abs(dx)>45){ selHole=Math.max(1,Math.min(r.holes,selHole+(dx<0?1:-1))); render(); } });
   el.querySelector('#pad').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const k=b.dataset.k;
-    const key=r.id+'__'+ME; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
+    const key=r.id+'__'+P; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
     const H=SCORES[key].holes;
     if(k==='back'){ H[selHole]=''; }
     else if(k==='next'){ selHole=Math.min(r.holes,selHole+1); render(); return; }
     else { H[selHole]=+k; if(selHole<r.holes) selHole++; }
     if(teeOpen==null) teeOpen=false;
-    saveHoles(r.id); render();
+    saveHoles(r.id, P); render();
   };
 }
 
@@ -1056,8 +1069,7 @@ function renderStrokes(el){
 function bindSR(el){ el.querySelectorAll('button[data-sr]').forEach(b=>b.onclick=()=>{ strokesRid=b.dataset.sr; render(); }); }
 
 function renderSetup(el){
-  if(!ME){ el.innerHTML=`<div class="ro">Log in (Enter tab) to adjust setup.</div>`; return; }
-  let html=`<p class="hint">Everything here is live for everyone${SANDBOX?' (sandbox — separate from the real trip)':''}. Pick a round to set each man’s <b>tee</b> (rating/slope → course handicap → strokes) and the Ryder Cup <b>pairings</b>.</p>`;
+  let html=`<p class="hint">Everything here is live for everyone${SANDBOX?' (sandbox — separate from the real trip)':''}. Pick a round to see or set each man’s <b>tee</b> (rating/slope → course handicap → strokes) and the Ryder Cup <b>pairings</b>.</p>`;
   html+=teamsCardHtml();
   const sr=ROUNDS.find(x=>x.id===setupRid)||ROUNDS[0];
   html+=`<div class="pickrow" style="margin-top:4px">${ROUNDS.map((x,i)=>`<button class="chip" data-setr="${x.id}" aria-pressed="${x.id===sr.id}">R${i+1} ${esc(x.name.split(' ')[0])}</button>`).join('')}</div>`;
@@ -1081,8 +1093,11 @@ function renderSetup(el){
         </div></details>
     </div>`;
   });
+  if(!isAdmin()) html=`<div class="adminnote">🔒 Setup is <b>admin-only</b> (Matty L) — view only. Pick your own tee on the <b>Enter</b> screen.</div>`+html;
   el.innerHTML=html;
-  bindSetup(el);
+  if(isAdmin()) bindSetup(el);
+  else { el.querySelectorAll('input,select,button:not([data-setr])').forEach(x=>{x.disabled=true;});
+         el.querySelectorAll('button[data-setr]').forEach(b=>b.onclick=()=>{ setupRid=b.dataset.setr; render(); }); }
 }
 function teamsCardHtml(){
   const tnv=t=>(META.teamNames&&META.teamNames[t])||'';

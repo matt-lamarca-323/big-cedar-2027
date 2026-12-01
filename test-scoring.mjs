@@ -3,6 +3,7 @@ import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
   holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles,
 } from './scoring.js';
+import { seedCard } from './seed.js?v=20261201d';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -181,6 +182,24 @@ const mtr = moneyBoard(fill({},'r2','cw',3), {}, {});
 eq(mtr.per['cw'].round, 0, 'Mountain Top (13-hole par 3) pays no round prize');
 const cliff = moneyBoard(fill({},'r5','cw',3), {}, {});
 eq(cliff.per['cw'].round, 112.5, 'Cliffhangers (18-hole par 3) does pay a round prize');
+
+// ---- sandbox seed realism ----
+section('Seed data realism');
+{
+  const N=400, r=R('r1'), hd=holeData(r,{});
+  const stat=pid=>{ const p=idx(pid), ch=chFor(p,r,{}); let g=0, bird=0, best=99, worst=0;
+    for(let i=0;i<N;i++){ const sc=seedCard(p,r,{}); let t=0; hd.forEach(h=>{ const o=sc[h.hole]-h.par; t+=sc[h.hole]; if(o<0) bird++; worst=Math.max(worst,o); }); g+=t; best=Math.min(best,t-72-ch); }
+    return {avg:g/N, bird:bird/N, best, worst, net:g/N-72-ch}; };
+  const ml=stat('ml'), jw=stat('jw'), cw=stat('cw');
+  eq(ml.avg>70.5 && ml.avg<74.5, true, `scratch-ish Matty L averages 70.5-74.5 gross (got ${ml.avg.toFixed(1)})`);
+  eq(jw.avg>86 && jw.avg<93, true, `17-index Johnny W averages 86-93 gross (got ${jw.avg.toFixed(1)})`);
+  eq(cw.avg>76 && cw.avg<81, true, `6-index Chris averages 76-81 gross (got ${cw.avg.toFixed(1)})`);
+  eq(ml.bird>2 && ml.bird<5 && jw.bird<1.2, true, `birdies: scratch 2-5/round, 17-cap under 1.2 (got ${ml.bird.toFixed(1)} / ${jw.bird.toFixed(1)})`);
+  eq([ml.best>=-5, jw.best>=-5, cw.best>=-5], [true,true,true], 'no seeded round better than -5 net');
+  eq(Math.max(ml.worst,jw.worst,cw.worst)<=3, true, 'nothing worse than a triple bogey');
+  eq(jw.net>1 && jw.net<4.5 && ml.net>1 && ml.net<4.5, true, `average net is about +2 to +4 for every handicap (got ${ml.net.toFixed(1)} / ${jw.net.toFixed(1)})`);
+  eq(Object.keys(seedCard(idx('jw'), R('r2'), {})).length, 13, 'Mountain Top seed has 13 holes');
+}
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);
 process.exit(fail===0?0:1);

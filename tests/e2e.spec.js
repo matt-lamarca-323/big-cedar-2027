@@ -59,7 +59,7 @@ test('leaderboard orders two players by net-to-par', async ({page})=>{
 });
 
 test('test-mode scenario seeder populates and clears the board', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await expect(page.locator('#pane-lb .seedpanel')).toBeVisible();   // only in sandbox/e2e
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await expect(page.locator('#pane-lb .lbrow')).toHaveCount(8);      // all 8 players appear
@@ -68,7 +68,7 @@ test('test-mode scenario seeder populates and clears the board', async ({page})=
 });
 
 test('tapping a leaderboard row expands the scorecard; gross toggle switches metric', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="r1"]').click();
   await expect(page.locator('#pane-lb .lbrow')).toHaveCount(8);
   await page.locator('#pane-lb .lbrow').first().click();            // expand
@@ -80,7 +80,7 @@ test('tapping a leaderboard row expands the scorecard; gross toggle switches met
 });
 
 test('cup auto-scores a seeded trip (no manual entry needed)', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await page.locator('#tabs button[data-tab="cup"]').click();
   await expect(page.locator('#pane-cup .vs').filter({hasText:'auto'}).first()).toBeVisible();
@@ -88,7 +88,7 @@ test('cup auto-scores a seeded trip (no manual entry needed)', async ({page})=>{
 });
 
 test('cup match expands to hole-by-hole detail', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await page.locator('#tabs button[data-tab="cup"]').click();
   await page.locator('#pane-cup .matchrow.clk').first().click();
@@ -96,7 +96,7 @@ test('cup match expands to hole-by-hole detail', async ({page})=>{
 });
 
 test('money tab tracks per-person winnings and shows the pools', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await page.locator('#tabs button[data-tab="money"]').click();
   await expect(page.locator('#pane-money .moneyrow').first()).toBeVisible();
@@ -105,7 +105,7 @@ test('money tab tracks per-person winnings and shows the pools', async ({page})=
 });
 
 test('Ryder Cup points increment half a point per tap, per side', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await tab(page,'cup');
   const aBig = page.locator('#pane-cup .cupbar .nums .A .big').first();
   const bBig = page.locator('#pane-cup .cupbar .nums .B .big').first();
@@ -125,7 +125,7 @@ test('Ryder Cup points increment half a point per tap, per side', async ({page})
 });
 
 test('strokes grid shows every player and follows a tee change', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await tab(page,'strokes');
   const jw = page.locator('#pane-strokes tr[data-sp="jw"]');
   await expect(jw.locator('td.tot')).toHaveText('15');            // White tee on Payne's
@@ -146,7 +146,7 @@ test('strokes grid shows every player and follows a tee change', async ({page})=
 });
 
 test('Ryder Cup pairings can be changed per round and reset', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await tab(page,'setup');
   await page.locator('button[data-setr="r6"]').click();
   const s0 = page.locator('select[data-pair="r6:0"]'), s6 = page.locator('select[data-pair="r6:6"]');
@@ -163,7 +163,7 @@ test('Ryder Cup pairings can be changed per round and reset', async ({page})=>{
 });
 
 test('money → player → round jumps to that round leaderboard and back', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await expect(page.locator('#pane-lb .lbrow').first()).toBeVisible();
   await tab(page,'money');
@@ -182,7 +182,7 @@ test('money → player → round jumps to that round leaderboard and back', asyn
 });
 
 test('team names set in Setup show in match status as "Name N UP"', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await tab(page,'setup');
   await page.locator('input[data-tname="A"]').fill('Hillbillies');
   await page.locator('input[data-tname="A"]').press('Tab');
@@ -221,16 +221,16 @@ test('player picks his own tee on the Enter screen; CH and stroke badges follow'
 });
 
 test('team names are near the top of Setup and change the team badges', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await tab(page,'setup');
   await expect(page.locator('#pane-setup .setc').first()).toContainText('Teams');
-  await page.locator('input[data-tname="B"]').fill('Moonshiners');
-  await page.locator('input[data-tname="B"]').press('Tab');
-  await expect(page.locator('#me .tc')).toHaveText('M');
+  await page.locator('input[data-tname="A"]').fill('Hillbillies');
+  await page.locator('input[data-tname="A"]').press('Tab');
+  await expect(page.locator('#me .tc')).toHaveText('H');
 });
 
 test('course handicap shows next to each player in round views', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await expect(page.locator('#pane-lb .lbrow').first()).toBeVisible();
   await page.locator('button[data-lbr="r1"]').click();
@@ -245,7 +245,7 @@ test('course handicap shows next to each player in round views', async ({page})=
 });
 
 test('seeded scores are realistic: no round better than -5 net, no worse than triple', async ({page})=>{
-  await login(page,'ms');
+  await login(page,'ml')   /* admin */;
   for(let i=0;i<4;i++){
     await page.locator('.seedpanel button[data-seed="trip"]').click();
     await expect(page.locator('#pane-lb .lbrow.lbl1')).toHaveCount(8);
@@ -270,4 +270,32 @@ test('logo home link and brochure live links keep test mode', async ({page})=>{
   for(const h of prod) expect(h).not.toContain('mode=test');
   await page.goto('/live.html');
   await expect(page.locator('#homelink')).toHaveAttribute('href','index.html');
+});
+
+test('admin-only: non-admin cannot seed, edit Setup, or override the Cup', async ({page})=>{
+  await login(page,'ms');                                            // Matt S is not admin
+  await expect(page.locator('#pane-lb .seedpanel')).toHaveCount(0);
+  await tab(page,'setup');
+  await expect(page.locator('#pane-setup .adminnote')).toContainText('admin-only');
+  await expect(page.locator('input[data-tname="A"]')).toBeDisabled();
+  await expect(page.locator('select[data-rt="r1:ms"]')).toBeDisabled();
+  await page.locator('button[data-setr="r6"]').click();               // can still browse rounds
+  await expect(page.locator('select[data-pair="r6:0"]')).toBeDisabled();
+  await tab(page,'cup');
+  await expect(page.locator('#pane-cup .step button[data-d="1"]').first()).toBeDisabled();
+  await tab(page,'enter');
+  await expect(page.locator('.forpick')).toHaveCount(0);              // only enters his own card
+  await expect(page.locator('.mytee button[data-mytee="Back"]')).toBeEnabled();  // but picks his own tee
+});
+
+test('admin can enter scores for another player', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'enter');
+  await page.locator('.forpick button[data-for="jw"]').click();
+  await expect(page.locator('.forwarn')).toContainText('Johnny W');
+  await expect(page.locator('#teetog .tch, .mytee')).not.toHaveCount(0);
+  for(const k of ['5','6']) await page.locator('#pad button[data-k="'+k+'"]').click();
+  await tab(page,'lb');
+  await expect(page.locator('#lbr-jw')).toContainText('thru 2');
+  await expect(page.locator('#lbr-ml')).toHaveCount(0);                // admin's own card untouched
 });
