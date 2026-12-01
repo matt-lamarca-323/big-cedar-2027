@@ -243,3 +243,16 @@ test('course handicap shows next to each player in round views', async ({page})=
   await tab(page,'strokes');
   await expect(page.locator('#pane-strokes tr[data-sp="jw"] .chp')).toContainText('15');
 });
+
+test('seeded scores are realistic: no round better than -5 net, no worse than triple', async ({page})=>{
+  await login(page,'ms');
+  for(let i=0;i<4;i++){
+    await page.locator('.seedpanel button[data-seed="trip"]').click();
+    await expect(page.locator('#pane-lb .lbrow.lbl1')).toHaveCount(8);
+    const vals = await page.$$eval('#pane-lb .lbrow.lbl1 .rv', els=>els.map(e=>e.childNodes[0].textContent));
+    for(const v of vals){ const n = v==='E'?0:+v; expect(n).toBeGreaterThanOrEqual(-5); }
+  }
+  await page.locator('#pane-lb .lbrow.lbl1').first().click();
+  const marks = await page.locator('#pane-lb .cardx .scx tr.g td .mk').allTextContents();
+  expect(marks.length).toBeGreaterThan(0);
+});

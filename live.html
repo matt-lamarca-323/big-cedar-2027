@@ -555,9 +555,31 @@ async function writeCup(rid,obj){
 }
 // ---- scenario seeding (test/e2e modes only) ----
 const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+// Realistic test scores: each man shoots around his handicap (+2 on average, ±3),
+// bogeys land on the harder holes, low handicaps make the odd birdie, nobody makes
+// worse than a triple, and no round is better than 5 under net.
+const gauss=()=>{ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+function seedCard(p, r){
+  const hd=S.holeData(r,META), even=S.COURSE_DATA[r.id].even;
+  const hc = even ? Math.max(0, p.index*r.holes/18*0.55) : chFor(p,r);   // par-3s: short-course scoring
+  const strokesHc = even ? 0 : hc;
+  let over = Math.round(hc + (even?1:2) + gauss()*(even?2:3));
+  over = Math.max(over, strokesHc-5);                                     // net never better than -5
+  const sc = {}; hd.forEach(h=>sc[h.hole]=h.par);
+  const birdieP = Math.max(0.01, 0.13 - Math.max(0,p.index)*0.008);        // scratch ~13%/hole, 15-cap ~1%
+  let birdies=0; hd.forEach(h=>{ if(Math.random()<birdieP){ sc[h.hole]--; birdies++; } });
+  over += birdies;                                                        // birdies are paid back with bogeys
+  const w = hd.map(h=>({hole:h.hole, par:h.par, wt:1+(r.holes+1-h.si)/r.holes}));  // harder holes take more
+  for(let k=0;k<over;k++){
+    const pool=w.filter(x=>sc[x.hole]<x.par+3); if(!pool.length) break;
+    let t=Math.random()*pool.reduce((s,x)=>s+x.wt/(1+Math.max(0,sc[x.hole]-x.par)),0);
+    for(const x of pool){ t-=x.wt/(1+Math.max(0,sc[x.hole]-x.par)); if(t<=0){ sc[x.hole]++; break; } }
+  }
+  return sc;
+}
 async function seedRound(rid){
-  const r=ROUNDS.find(x=>x.id===rid), hd=S.holeData(r,META);
-  for(const p of PLAYERS){ const holes={}; hd.forEach(hh=>holes[hh.hole]=Math.max(1,hh.par+rnd(-1,2)));
+  const r=ROUNDS.find(x=>x.id===rid);
+  for(const p of PLAYERS){ const holes=seedCard(p,r);
     await F.setDoc(F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes,by:p.id,at:Date.now()}); }
 }
 async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id); } // every round auto-scores now
