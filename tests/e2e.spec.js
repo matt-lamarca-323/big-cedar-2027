@@ -426,6 +426,10 @@ test('high handicap from the back: 2 stroke dots show (and fit) in the hole squa
   await expect(page.locator('#teetog')).toContainText('CH 23');
   for(const h of [1,8,9,13,15]) await expect(page.locator(`.hcell[data-h="${h}"] .pop`)).toHaveText('••');
   await expect(page.locator('.hcell[data-h="3"] .pop')).toHaveText('•');
-  const pop = await page.locator('.hcell[data-h="13"] .pop').boundingBox(), hn = await page.locator('.hcell[data-h="13"] .hn').boundingBox();
-  expect(pop.x).toBeGreaterThanOrEqual(hn.x + hn.width - 0.5);  // dots never sit under the hole badge
+  await page.setViewportSize({width:340, height:740});            // narrow phone
+  for(const h of [9,13,18]){
+    const pop = await page.locator(`.hcell[data-h="${h}"] .pop`).boundingBox(), hn = await page.locator(`.hcell[data-h="${h}"] .hn`).boundingBox(),
+          par = await page.locator(`.hcell[data-h="${h}"] em`).boundingBox();
+    expect(pop.y).toBeGreaterThanOrEqual(Math.max(hn.y+hn.height, par.y+par.height) - 1);   // dots sit below the badge + par, never on them
+  }
 });
