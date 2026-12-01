@@ -418,3 +418,14 @@ test('match scorecard has Out / In / Tot like the Board cards', async ({page})=>
   const out = nums.slice(0,9).reduce((a,b)=>a+b,0), inn = nums.slice(10,19).reduce((a,b)=>a+b,0);
   expect(nums[9]).toBe(out); expect(nums[19]).toBe(inn); expect(nums[20]).toBe(out+inn);
 });
+
+test('high handicap from the back: 2 stroke dots show (and fit) in the hole squares', async ({page})=>{
+  await login(page,'jw');                                         // Johnny W 17.0 → CH 23 from the Tiger tees
+  await tab(page,'enter');
+  await page.locator('.mytee button[data-mytee="Tiger"]').click();
+  await expect(page.locator('#teetog')).toContainText('CH 23');
+  for(const h of [1,8,9,13,15]) await expect(page.locator(`.hcell[data-h="${h}"] .pop`)).toHaveText('••');
+  await expect(page.locator('.hcell[data-h="3"] .pop')).toHaveText('•');
+  const pop = await page.locator('.hcell[data-h="13"] .pop').boundingBox(), hn = await page.locator('.hcell[data-h="13"] .hn').boundingBox();
+  expect(pop.x).toBeGreaterThanOrEqual(hn.x + hn.width - 0.5);  // dots never sit under the hole badge
+});
