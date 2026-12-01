@@ -365,3 +365,26 @@ test('non-admin sees handicaps but cannot edit them', async ({page})=>{
   await tab(page,'setup');
   await expect(page.locator('input[data-idx="jw"]')).toBeDisabled();
 });
+
+test('easter egg: triple-tap the ’27 opens the wheel; it spins and picks a name', async ({page})=>{
+  await page.goto('/index.html?mode=test');
+  const yr = page.locator('.brandmark .yr');
+  await yr.click(); await yr.click(); await yr.click();
+  await expect(page).toHaveURL(/wheel\.html\?mode=test/);
+  await expect(page.locator('#count')).toHaveText('8 on the wheel');
+  await page.locator('#spin').click();
+  await expect(page.locator('#modal')).toBeVisible({timeout:10000});
+  const w = await page.locator('#winner').textContent();
+  const names = await page.evaluate(()=>window.__wheel.names);
+  expect(names).toContain(w);
+  expect(await page.evaluate(()=>window.__wheel.names[window.__wheel.indexAt(window.__wheel.rot)])).toBe(w); // pointer agrees
+  await page.locator('#remove').click();
+  await expect(page.locator('#count')).toHaveText('7 on the wheel');
+  await expect(page.locator('#home')).toHaveAttribute('href','index.html?mode=test');
+});
+
+test('easter egg: single tap on the live logo still goes home', async ({page})=>{
+  await login(page,'ms');
+  await page.locator('#homelink .yr').click();
+  await expect(page).toHaveURL(/index\.html\?e2e=1/);
+});

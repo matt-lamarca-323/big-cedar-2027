@@ -1210,5 +1210,22 @@ document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.cl
 
 init();
 </script>
+<script>
+  // Easter egg: tap the '27 three times fast (or type "spin") → the Wheel.
+  (function(){
+    var yr=document.querySelector('.yr'); if(!yr) return;
+    var go=function(){ location.href='wheel.html'+location.search; };
+    var taps=0, timer=null, link=yr.closest('a');
+    yr.style.cursor='pointer';
+    yr.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation(); taps++; clearTimeout(timer);
+      if(taps>=3){ taps=0; go(); return; }
+      timer=setTimeout(function(){ if(taps===1 && link) location.href=link.href; taps=0; },450);   // a single tap still goes home
+    });
+    var typed='';
+    document.addEventListener('keydown',function(e){ var t=e.target; if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT')) return;
+      typed=(typed+(e.key||'')).slice(-4).toLowerCase(); if(typed==='spin') go(); });
+  })();
+</script>
 </body>
 </html>
