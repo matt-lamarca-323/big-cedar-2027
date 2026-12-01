@@ -535,6 +535,8 @@ async function init(){
   const testMode = params.get('e2e')==='1';          // in-memory mock
   SANDBOX = testMode || params.get('mode')==='test'; // isolated data space
   PFX = SANDBOX ? 'test_' : '';
+  try{ ME=localStorage.getItem('bc-me')||null; GUEST=!ME && localStorage.getItem('bc-guest')==='1'; }catch(e){}
+  if(!ME && params.has('guest')) GUEST=true;   // shareable view-only link: live.html?guest
   if(SANDBOX){ const b=document.createElement('div'); b.className='testbar';
     b.textContent = testMode ? 'E2E MOCK — in-memory, no backend'
                              : 'TEST MODE — sandbox data (test_*), not the real trip';
@@ -564,8 +566,6 @@ async function init(){
   onSnapshot(collection(db,col('cup')),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; kick();}, err=>fail(err));
 
-  try{ ME=localStorage.getItem('bc-me')||null; GUEST=!ME && localStorage.getItem('bc-guest')==='1'; }catch(e){}
-  if(!ME && params.has('guest')) GUEST=true;   // shareable view-only link: live.html?guest
 }
 function fail(err){ const b=document.getElementById('boot'); if(b){b.hidden=false; b.textContent='Live board error: '+(err.code||err.message||err);} }
 

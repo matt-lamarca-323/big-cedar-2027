@@ -519,12 +519,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Libre+Franklin:wght@400;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
 
 <script>
-  // Test mode carries across pages: index.html?mode=test → live links open the sandbox too.
+  // Test mode and guest view carry across pages: index.html?mode=test&guest → live links keep both.
   (function(){
-    var q=new URLSearchParams(location.search), mode=q.get('mode');
-    if(mode!=='test') return;
+    var q=new URLSearchParams(location.search), test=q.get('mode')==='test', guest=q.has('guest');
+    if(!test && !guest) return;
     document.querySelectorAll('a[href*="live.html"]').forEach(function(a){
-      var u=new URL(a.getAttribute('href'), location.href); u.searchParams.set('mode','test'); a.href=u.toString(); });
+      var u=new URL(a.getAttribute('href'), location.href);
+      if(test) u.searchParams.set('mode','test'); if(guest) u.searchParams.set('guest','');
+      a.href=u.toString(); });
+    if(!test) return;
     var b=document.createElement('div');
     b.textContent='TEST MODE — links open the sandbox board, not the real trip';
     b.style.cssText='background:#9a7a2c;color:#1a1206;font:700 12px/1.2 system-ui,sans-serif;text-align:center;padding:7px 10px';

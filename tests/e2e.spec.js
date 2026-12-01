@@ -325,3 +325,12 @@ test('?guest link opens straight to the board, no login prompt', async ({page})=
   await expect(page.locator('.overlay')).toHaveCount(0);
   await expect(page.locator('#me')).toContainText('Guest');
 });
+
+test('brochure ?guest&mode=test keeps both on the live links and lands as guest', async ({page})=>{
+  await page.goto('/index.html?guest&mode=test');
+  const href = await page.locator('a[href*="live.html"]').first().getAttribute('href');
+  expect(href).toContain('mode=test'); expect(href).toContain('guest');
+  await page.goto('/live.html?e2e=1&guest');            // same param path on the live page (mock backend)
+  await expect(page.locator('#overlay .overlay')).toHaveCount(0);
+  await expect(page.locator('#homelink')).toHaveAttribute('href', /guest/);
+});
