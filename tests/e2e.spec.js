@@ -294,7 +294,9 @@ test('admin-only: non-admin cannot seed, edit Setup, or override the Cup', async
 test('admin can enter scores for another player', async ({page})=>{
   await login(page,'ml');
   await tab(page,'enter');
-  await page.locator('.forpick button[data-for="jw"]').click();
+  await expect(page.locator('#gstart')).toBeVisible();               // admin gets the group flow too
+  await page.locator('#admall').click();                             // …plus the any-card picker
+  await page.locator('.forpick.adm button[data-for="jw"]').click();
   await expect(page.locator('.forwarn')).toContainText('Johnny W');
   await expect(page.locator('#teetog .tch, .mytee')).not.toHaveCount(0);
   for(const k of ['5','6']) await page.locator('#pad button[data-k="'+k+'"]').click();

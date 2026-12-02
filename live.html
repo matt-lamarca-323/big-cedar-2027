@@ -393,6 +393,7 @@
   .forpick button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1a1206}
   .forwarn{font-size:12px;color:var(--brass);margin:-3px 0 8px;font-weight:600}
   .forpick .gedit{margin-left:auto;border-style:dashed;background:transparent;color:var(--brass);font-size:11px}
+  .gstart.adm{border-color:color-mix(in srgb,var(--brass) 50%,var(--line));color:var(--brass);padding:6px;font-size:11.5px}
   .gstart{display:block;width:100%;border:1px dashed var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer;margin-bottom:8px}
   .gpick{background:color-mix(in srgb,var(--brass) 10%,var(--card));border:1px dashed var(--brass);border-radius:10px;padding:9px 10px;margin-bottom:8px;font-size:12.5px}
   .gpick .gh{font-weight:700;margin-bottom:2px}
@@ -560,6 +561,7 @@ let GUEST=false;                  // read-only viewer: no name, no PIN, can't wr
 const ADMIN='ml';                 // Matty L runs the board: seeding, Setup, Cup overrides, entering for others
 const isAdmin=()=>ME===ADMIN;
 let enterFor=null;                // whose card the Enter tab is editing (admin: anyone; keeper: their group)
+let adminAll=false;               // admin: full 'any card' picker open
 let groupDraft=null;              // Enter tab: pids being picked for "keep score for my group" (null = closed)
 const GROUP_MAX=3;                // a foursome: me + 3
 const keepersOf=rid=>(META.keepers&&META.keepers[rid])||{};
@@ -1092,7 +1094,7 @@ function renderMoney(el){
 
 // Enter tab: the player picks his own tee for this round (sets his CH + strokes).
 // Open by default until he has a score in the round; afterwards a one-line bar he can tap.
-// Admin only: pick whose card to enter (e.g. a dead phone). Everyone else always enters their own.
+// Whose card to enter: anyone can keep score for their group (per round, once agreed); admin can also open any card.
 function forPickerHtml(P, r){
   const fn=id=>esc(idx(id).name.split(' ')[0]);
   // someone else is keeping my card this round
@@ -1108,16 +1110,18 @@ function forPickerHtml(P, r){
       <div class="gact"><button class="go" id="gsave" disabled>Save group</button><button id="gcancel">Cancel</button>
         ${groupOf(r.id).length?'<button class="stop" id="gstop">Stop keeping score</button>':''}</div></div>`;
   }
-  if(isAdmin()){
-    return `<div class="forpick"><span class="lbl">Entering for</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}</div>`
-      + (P!==ME?`<div class="forwarn">Admin: you’re editing <b>${esc(idx(P).name)}</b>’s card.</div>`:'');
-  }
   const g=groupOf(r.id);
-  if(g.length){
-    return `<div class="forpick"><span class="lbl">Keeping score</span>${[ME,...g].map(id=>`<button data-for="${id}" aria-pressed="${id===P}">${fn(id)}${id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="gedit">edit group</button></div>`
-      + (P!==ME?`<div class="forwarn">You’re entering <b>${esc(idx(P).name)}</b>’s score.</div>`:'');
+  let html = g.length
+    ? `<div class="forpick"><span class="lbl">Keeping score</span>${[ME,...g].map(id=>`<button data-for="${id}" aria-pressed="${id===P}">${fn(id)}${id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="gedit">edit group</button></div>`
+    : keptNote+`<button class="gstart" id="gstart">👥 Keep score for my group</button>`;
+  if(isAdmin()){
+    const open=adminAll||(P!==ME&&!g.includes(P));
+    html += open
+      ? `<div class="forpick adm"><span class="lbl">Admin · any card</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="admall">close</button></div>`
+      : `<button class="gstart adm" id="admall">🔑 Admin: enter for anyone ▾</button>`;
   }
-  return keptNote+`<button class="gstart" id="gstart">👥 Keep score for my group</button>`;
+  if(P!==ME) html+=`<div class="forwarn">${g.includes(P)?'You’re entering':'Admin: you’re editing'} <b>${esc(idx(P).name)}</b>’s ${g.includes(P)?'score':'card'}.</div>`;
+  return html;
 }
 const r1d = v => isNaN(+v) ? v : (+v).toFixed(1);   // ratings always show one decimal (64.0)
 function myTeeHtml(r, n, P){
@@ -1187,6 +1191,7 @@ function renderEnter(el){
   el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ enterFor=b.dataset.for===ME?null:b.dataset.for; selHole=1; teeOpen=null; render(); });
   el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; teeOpen=null; groupDraft=null; render();};
   // group scorekeeping
+  const aa=el.querySelector('#admall'); if(aa) aa.onclick=()=>{ const closing=aa.tagName==='BUTTON'&&aa.classList.contains('gedit'); adminAll=!closing; if(closing&&!groupOf(r.id).includes(P)) enterFor=null; render(); };
   const gs=el.querySelector('#gstart'); if(gs) gs.onclick=()=>{ groupDraft=[]; render(); };
   const ge=el.querySelector('#gedit'); if(ge) ge.onclick=()=>{ groupDraft=groupOf(r.id).slice(); render(); };
   const gp=el.querySelector('#gpick');
