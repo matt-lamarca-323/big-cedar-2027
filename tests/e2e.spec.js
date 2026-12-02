@@ -547,3 +547,17 @@ test('Cup: each round header shows its points; finished matches show who banked 
   expect(mp.length).toBe(11);                                                     // 2+1+2+1+1+4 matches across 6 rounds
   for(const t of mp) expect(t).toMatch(/^\+\d .+|each$/);
 });
+
+test('Board: an expanded player shows each round card stacked and readable', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('button[data-seed="trip"]').click();
+  await expect(page.locator('#pane-lb .lbrow.clk')).toHaveCount(8);
+  await page.locator('#pane-lb .lbrow.clk').first().click();
+  const rr=page.locator('#pane-lb .cardx .rr');
+  await expect(rr).toHaveCount(6);
+  const boxes=await rr.evaluateAll(els=>els.map(e=>{const b=e.getBoundingClientRect(); return {top:b.top,h:b.height};}));
+  for(let i=0;i<boxes.length;i++){
+    expect(boxes[i].h).toBeGreaterThan(80);                            // a full card, not a 17px sliver
+    if(i) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i-1].top+boxes[i-1].h-1); // no overlap
+  }
+});

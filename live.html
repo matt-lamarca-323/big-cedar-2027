@@ -357,13 +357,13 @@
   .rech span:last-child{text-align:right}
   .recrow{border-top:1px solid var(--line);min-height:38px;font-size:13px}
   .recrow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rr{font-family:var(--mono);font-size:9.5px;font-weight:700;text-align:center;border-radius:4px;line-height:16px;height:17px;box-sizing:border-box}
-  .rr.W{background:var(--pinet);color:var(--card)} .rr.L{color:var(--muted);border:1px solid var(--line);line-height:15px} .rr.H{color:var(--ink);border:1px dashed var(--muted);line-height:15px}
-  .rr.live{color:var(--stroke);font-size:9px} .rr.na{color:var(--line)}
+  .rb{font-family:var(--mono);font-size:9.5px;font-weight:700;text-align:center;border-radius:4px;line-height:16px;height:17px;box-sizing:border-box}
+  .rb.W{background:var(--pinet);color:var(--card)} .rb.L{color:var(--muted);border:1px solid var(--line);line-height:15px} .rb.H{color:var(--ink);border:1px dashed var(--muted);line-height:15px}
+  .rb.live{color:var(--stroke);font-size:9px} .rb.na{color:var(--line)}
   .recrow .rp{font-family:var(--mono);font-weight:700;font-size:15px;text-align:right;color:var(--brass);line-height:1.1}
   .recrow .rp small{display:block;font-size:9.5px;font-weight:500;color:var(--muted);letter-spacing:.02em}
   .recnote{font-size:10.5px;color:var(--muted);margin-top:6px}
-  .recnote .rr{display:inline-block;padding:0 3px}
+  .recnote .rb{display:inline-block;padding:0 3px}
   .segtog.lbfilt{margin:-4px 0 10px;display:flex;width:100%}
   .segtog.lbfilt button{flex:1}
   .lbh .off,.lbrow.lbl1 .rv.off{opacity:.28}
@@ -965,15 +965,15 @@ function recordsHtml(){
   const R=S.playerRecords(ROUNDS,SCORES,META);
   if(!PLAYERS.some(p=>R[p.id].n||R[p.id].live.length)) return '';
   const cell=(pid,rid)=>{ const x=R[pid], f=x.log.find(l=>l.rid===rid), lv=x.live.find(l=>l.rid===rid);
-    if(f) return `<span class="rr ${f.res}">${f.res}</span>`;
-    if(lv) return `<span class="rr live" title="in progress">${lv.up>0?'+'+lv.up:lv.up<0?lv.up:'AS'}</span>`;
-    return '<span class="rr na">·</span>'; };
+    if(f) return `<span class="rb ${f.res}">${f.res}</span>`;
+    if(lv) return `<span class="rb live" title="in progress">${lv.up>0?'+'+lv.up:lv.up<0?lv.up:'AS'}</span>`;
+    return '<span class="rb na">·</span>'; };
   const rows=PLAYERS.slice().sort((a,b)=>R[b.id].pts-R[a.id].pts || R[b.id].w-R[a.id].w || R[a.id].l-R[b.id].l || a.name.localeCompare(b.name))
     .map(p=>`<div class="recrow">${tchip(teamOf(p.id))}<span class="nm">${esc(p.name)}</span>${ROUNDS.map(r=>cell(p.id,r.id)).join('')}
       <span class="rp">${R[p.id].pts}<small>${S.fmtRec(R[p.id])}</small></span></div>`).join('');
   return `<details class="recs" ${recOpen?'open':''}><summary>Match records <span class="sf">points · W-L-H</span></summary>
     <div class="rech"><span></span><span></span>${ROUNDS.map((r,i)=>`<span>R${i+1}</span>`).join('')}<span>Pts</span></div>${rows}
-    <div class="recnote">Finished matches only · <span class="rr live">+2</span> = live, up/down in a match still going</div></details>`;
+    <div class="recnote">Finished matches only · <span class="rb live">+2</span> = live, up/down in a match still going</div></details>`;
 }
 function renderCup(el){
   const REC=S.playerRecords(ROUNDS,SCORES,META);
