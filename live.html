@@ -392,6 +392,26 @@
   .forpick button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer}
   .forpick button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1a1206}
   .forwarn{font-size:12px;color:var(--brass);margin:-3px 0 8px;font-weight:600}
+  .forpick .gedit{margin-left:auto;border-style:dashed;background:transparent;color:var(--brass);font-size:11px}
+  .gstart{display:block;width:100%;border:1px dashed var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:8px;font-size:12.5px;font-weight:600;cursor:pointer;margin-bottom:8px}
+  .gpick{background:color-mix(in srgb,var(--brass) 10%,var(--card));border:1px dashed var(--brass);border-radius:10px;padding:9px 10px;margin-bottom:8px;font-size:12.5px}
+  .gpick .gh{font-weight:700;margin-bottom:2px}
+  .gpick .gs{color:var(--muted);font-size:11.5px;margin-bottom:7px}
+  .gpick .gch{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .gpick .gch button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer}
+  .gpick .gch button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1a1206}
+  .gpick .gch button:disabled{opacity:.4;cursor:default}
+  .gpick .gch button small{font-weight:400;opacity:.75;font-size:10px}
+  .gpick label{display:flex;gap:7px;align-items:flex-start;margin-bottom:8px;cursor:pointer}
+  .gpick label input{margin-top:2px}
+  .gpick .gact{display:flex;gap:6px;flex-wrap:wrap}
+  .gpick .gact button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .gpick .gact button.go{background:var(--brass);border-color:var(--brass);color:#1a1206}
+  .gpick .gact button.go:disabled{opacity:.4;cursor:default}
+  .gpick .gact button.stop{margin-left:auto;color:var(--under)}
+  .kept{display:flex;gap:8px;align-items:center;font-size:12.5px;background:color-mix(in srgb,var(--brass) 8%,var(--card));border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:8px}
+  .kept span{flex:1}
+  .kept button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
   .adminnote{background:color-mix(in srgb,var(--brass) 12%,var(--card));border:1px solid var(--brass);border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:10px}
   .setc input:disabled,.setc select:disabled,.setc button:disabled{opacity:.75;cursor:not-allowed}
   .esec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 9px;margin-bottom:10px}
@@ -539,7 +559,13 @@ let ME=null; // pid
 let GUEST=false;                  // read-only viewer: no name, no PIN, can't write anything
 const ADMIN='ml';                 // Matty L runs the board: seeding, Setup, Cup overrides, entering for others
 const isAdmin=()=>ME===ADMIN;
-let enterFor=null;                // admin only: whose card the Enter tab is editing
+let enterFor=null;                // whose card the Enter tab is editing (admin: anyone; keeper: their group)
+let groupDraft=null;              // Enter tab: pids being picked for "keep score for my group" (null = closed)
+const GROUP_MAX=3;                // a foursome: me + 3
+const keepersOf=rid=>(META.keepers&&META.keepers[rid])||{};
+const groupOf=(rid,k=ME)=>(keepersOf(rid)[k]||[]).filter(id=>id!==k&&PLAYERS.some(p=>p.id===id));
+const keptBy=(rid,pid)=>Object.keys(keepersOf(rid)).find(k=>k!==pid&&groupOf(rid,k).includes(pid))||null;
+const canEnterFor=(rid,pid)=>!!ME&&(pid===ME||isAdmin()||groupOf(rid).includes(pid));
 let active='lb';
 let enterRound = ROUNDS[0].id, selHole=1;
 let lbRound='all';         // leaderboard view: 'all' or a round id
@@ -1067,10 +1093,31 @@ function renderMoney(el){
 // Enter tab: the player picks his own tee for this round (sets his CH + strokes).
 // Open by default until he has a score in the round; afterwards a one-line bar he can tap.
 // Admin only: pick whose card to enter (e.g. a dead phone). Everyone else always enters their own.
-function forPickerHtml(P){
-  if(!isAdmin()) return '';
-  return `<div class="forpick"><span class="lbl">Entering for</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}</div>`
-    + (P!==ME?`<div class="forwarn">Admin: you’re editing <b>${esc(idx(P).name)}</b>’s card.</div>`:'');
+function forPickerHtml(P, r){
+  const fn=id=>esc(idx(id).name.split(' ')[0]);
+  // someone else is keeping my card this round
+  const kb=keptBy(r.id,ME);
+  const keptNote=kb&&!groupOf(r.id).length?`<div class="kept"><span>👥 <b>${esc(idx(kb).name)}</b> is keeping your card this round — you can still fix a hole yourself.</span><button data-unkeep="${kb}">I’ll keep my own</button></div>`:'';
+  if(groupDraft){
+    const others=PLAYERS.filter(p=>p.id!==ME), full=groupDraft.length>=GROUP_MAX;
+    return `<div class="gpick" id="gpick"><div class="gh">👥 Keep score for your group</div>
+      <div class="gs">Pick up to ${GROUP_MAX} players. You’ll switch between their cards and yours — ${esc(r.name)} only.</div>
+      <div class="gch">${others.map(p=>{const on=groupDraft.includes(p.id), kk=keptBy(r.id,p.id);
+        return `<button data-gp="${p.id}" aria-pressed="${on}" ${!on&&full?'disabled':''}>${esc(p.name.split(' ')[0])}${kk&&kk!==ME?` <small>· kept by ${fn(kk)}</small>`:''}</button>`;}).join('')}</div>
+      <label><input type="checkbox" id="gagree"> <span>Everyone in this group agreed I’m keeping score.</span></label>
+      <div class="gact"><button class="go" id="gsave" disabled>Save group</button><button id="gcancel">Cancel</button>
+        ${groupOf(r.id).length?'<button class="stop" id="gstop">Stop keeping score</button>':''}</div></div>`;
+  }
+  if(isAdmin()){
+    return `<div class="forpick"><span class="lbl">Entering for</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}</div>`
+      + (P!==ME?`<div class="forwarn">Admin: you’re editing <b>${esc(idx(P).name)}</b>’s card.</div>`:'');
+  }
+  const g=groupOf(r.id);
+  if(g.length){
+    return `<div class="forpick"><span class="lbl">Keeping score</span>${[ME,...g].map(id=>`<button data-for="${id}" aria-pressed="${id===P}">${fn(id)}${id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="gedit">edit group</button></div>`
+      + (P!==ME?`<div class="forwarn">You’re entering <b>${esc(idx(P).name)}</b>’s score.</div>`:'');
+  }
+  return keptNote+`<button class="gstart" id="gstart">👥 Keep score for my group</button>`;
 }
 const r1d = v => isNaN(+v) ? v : (+v).toFixed(1);   // ratings always show one decimal (64.0)
 function myTeeHtml(r, n, P){
@@ -1091,7 +1138,7 @@ function renderEnter(el){
   if(!ME){ el.innerHTML=`<div class="ro">${GUEST?'You’re viewing as a <b>guest</b> — read-only.':'You’re watching live.'}<br><br><button class="chip" id="loginbtn">Playing? Log in to enter your scores</button></div>`;
     el.querySelector('#loginbtn').onclick=showLogin; return; }
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
-  const P=(isAdmin()&&enterFor)||ME;
+  const P=(enterFor&&canEnterFor(r.id,enterFor))?enterFor:ME;
   const h=holesOf(r.id,P);
   const hd=S.holeData(r,META,P), pops=S.popsFor(idx(P),r,META);
   if(selHole>r.holes) selHole=1;
@@ -1113,7 +1160,7 @@ function renderEnter(el){
   const front=hd.slice(0,Math.min(9,r.holes)), back=hd.slice(9);
   let html=`<div class="pickrow scrollx">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
     <div class="rtot"><b>${esc(r.name)}</b> · thru ${n}/${r.holes} · gross ${gross||'–'} · <span class="${netToPar<0?'u':''}">net ${n?fmtPar(netToPar):'–'}</span></div>
-    ${forPickerHtml(P)}
+    ${forPickerHtml(P,r)}
     <section class="esec"><div class="esh"><span class="no">1</span>${P===ME?'Your tee':esc(idx(P).name.split(' ')[0])+'’s tee'}</div>${myTeeHtml(r,n,P)}</section>
     <section class="esec"><div class="esh"><span class="no">2</span>Pick a hole<small>thru ${n} of ${r.holes}</small></div>
     <div class="strip">
@@ -1138,7 +1185,26 @@ function renderEnter(el){
 `;
   el.innerHTML=html;
   el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ enterFor=b.dataset.for===ME?null:b.dataset.for; selHole=1; teeOpen=null; render(); });
-  el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; teeOpen=null; render();};
+  el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; teeOpen=null; groupDraft=null; render();};
+  // group scorekeeping
+  const gs=el.querySelector('#gstart'); if(gs) gs.onclick=()=>{ groupDraft=[]; render(); };
+  const ge=el.querySelector('#gedit'); if(ge) ge.onclick=()=>{ groupDraft=groupOf(r.id).slice(); render(); };
+  const gp=el.querySelector('#gpick');
+  if(gp){
+    const ag=gp.querySelector('#gagree'), sv=gp.querySelector('#gsave');
+    const sync=()=>{ sv.disabled=!(ag.checked&&groupDraft.length); };
+    gp.querySelectorAll('button[data-gp]').forEach(b=>b.onclick=()=>{ const id=b.dataset.gp, i=groupDraft.indexOf(id);
+      if(i>=0) groupDraft.splice(i,1); else if(groupDraft.length<GROUP_MAX) groupDraft.push(id);
+      const full=groupDraft.length>=GROUP_MAX;
+      gp.querySelectorAll('button[data-gp]').forEach(x=>{ const on=groupDraft.includes(x.dataset.gp); x.setAttribute('aria-pressed',on); x.disabled=!on&&full; });
+      sync(); });
+    ag.onchange=sync;
+    sv.onclick=()=>{ const g=groupDraft.slice(); groupDraft=null; writeMeta({keepers:{[r.id]:{[ME]:g}}}).then(render); };
+    gp.querySelector('#gcancel').onclick=()=>{ groupDraft=null; render(); };
+    const st=gp.querySelector('#gstop'); if(st) st.onclick=()=>{ groupDraft=null; enterFor=null; writeMeta({keepers:{[r.id]:{[ME]:[]}}}).then(render); };
+  }
+  const uk=el.querySelector('button[data-unkeep]'); if(uk) uk.onclick=()=>{ const k=uk.dataset.unkeep;
+    writeMeta({keepers:{[r.id]:{[k]:groupOf(r.id,k).filter(x=>x!==ME)}}}).then(render); };
   const tt=el.querySelector('#teetog'); if(tt) tt.onclick=()=>{ teeOpen=!(tt.getAttribute('aria-expanded')==='true'); render(); };
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
   el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; render(); });

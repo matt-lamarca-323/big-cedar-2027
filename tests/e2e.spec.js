@@ -303,6 +303,38 @@ test('admin can enter scores for another player', async ({page})=>{
   await expect(page.locator('#lbr-ml')).toHaveCount(0);                // admin's own card untouched
 });
 
+test('a player can keep score for his group once they agree', async ({page})=>{
+  await login(page,'ms');                                            // not admin
+  await tab(page,'enter');
+  await page.locator('#gstart').click();
+  await page.locator('#gpick button[data-gp="jw"]').click();
+  await page.locator('#gpick button[data-gp="ml"]').click();
+  await expect(page.locator('#gsave')).toBeDisabled();               // must confirm the group agreed
+  await page.locator('#gagree').check();
+  await page.locator('#gsave').click();
+  await expect(page.locator('.forpick .lbl')).toHaveText('Keeping score');
+  await expect(page.locator('.forpick button[data-for]')).toHaveCount(3); // me + 2
+  await page.locator('.forpick button[data-for="jw"]').click();
+  await expect(page.locator('.forwarn')).toContainText('Johnny W');
+  for(const k of ['5','6']) await page.locator('#pad button[data-k="'+k+'"]').click();
+  await page.locator('.forpick button[data-for="ms"]').click();
+  await page.locator('#pad button[data-k="4"]').click();
+  await tab(page,'lb');
+  await expect(page.locator('#lbr-jw')).toContainText('thru 2');
+  await expect(page.locator('#lbr-ms')).toContainText('thru 1');
+  // only for this round
+  await tab(page,'enter');
+  await page.locator('#pane-enter .pickrow button[data-r="r2"]').click();
+  await expect(page.locator('.forpick')).toHaveCount(0);
+  await expect(page.locator('#gstart')).toBeVisible();
+  // stop keeping score
+  await page.locator('#pane-enter .pickrow button[data-r="r1"]').click();
+  await page.locator('#gedit').click();
+  await page.locator('#gstop').click();
+  await expect(page.locator('.forpick')).toHaveCount(0);
+  await expect(page.locator('#gstart')).toBeVisible();
+});
+
 test('guest can view everything read-only without a PIN', async ({page})=>{
   await page.goto('/live.html?e2e=1');
   await page.locator('#guestbtn').click();
