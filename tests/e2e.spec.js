@@ -453,6 +453,24 @@ test('match scorecard has Out / In / Tot like the Board cards', async ({page})=>
   expect(nums[9]).toBe(out); expect(nums[19]).toBe(inn); expect(nums[20]).toBe(out+inn);
 });
 
+test('match scorecard toggles net / gross (net default, gross shows the stroke dots)', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'cup');
+  await page.locator('.matchrow.clk').first().click();
+  await expect(page.locator('.mtog button[data-mm="net"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.scx.mh .pop')).toHaveCount(0);                       // net: no dots
+  await expect(page.locator('.scx.mh .sidelbl').first()).toContainText('net');
+  const tot = async()=>(await page.locator('.scx.mh tr.g td.tot').allTextContents()).map(Number);
+  const net = await tot();
+  await page.locator('.mtog button[data-mm="gross"]').click();
+  await expect(page.locator('.scx.mh')).toBeVisible();                              // stays expanded
+  await expect(page.locator('.scx.mh .sidelbl').first()).toContainText('gross');
+  const gross = await tot();
+  const ch = (await page.locator('.scx.mh tr.g .lch').allTextContents()).map(t=>parseInt(t.replace('CH','')));
+  gross.forEach((g,i)=>expect(g-net[i]).toBe(ch[i]));                              // gross − net = course handicap
+});
+
 test('high handicap from the back: 2 stroke dots show (and fit) in the hole squares', async ({page})=>{
   await login(page,'jw');                                         // Johnny W 17.0 → CH 23 from the Tiger tees
   await tab(page,'enter');
