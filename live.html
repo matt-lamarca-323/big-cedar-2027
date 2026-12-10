@@ -241,6 +241,9 @@
   .scx .pop{position:absolute;top:1px;left:0;right:0;text-align:center;color:var(--stroke);font-size:20px;line-height:13px;letter-spacing:0;font-weight:900}
   .scx tr.g td{padding-top:13px;height:38px}
   .mlegend{font-size:11px;color:var(--muted);margin:2px 0 4px;line-height:1.45}
+  .ctop{display:flex;gap:8px;align-items:center;margin:0 0 6px}
+  .ctop .mtog button{padding:4px 10px;font-size:12px}
+  .ctop .mlegend{margin:0;flex:1}
   .mtop{display:flex;gap:8px;align-items:flex-start;margin:4px 0 2px}
   .mtop .mlegend{flex:1;margin:1px 0 0}
   .mtop .mtog{flex:none}
@@ -585,7 +588,7 @@ let lbFilter='all';        // Board: all rounds / no par 3s / par 3s only
 let settleOpen=true;       // Money → final settle-up card expanded
 let recOpen=true;          // Cup → match records card expanded
 let cupEdit=null;         // admin: round id whose ± override stepper is open
-let matchMetric='net';     // Cup hole-by-hole: 'net' (what decides the match) | 'gross'
+let cardMetric='net';      // hole-by-hole cards (Board + Cup): 'net' | 'gross' — one switch, remembered across both
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
 let expandedMoney=null;    // pid whose money breakdown is open
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
@@ -792,20 +795,22 @@ function scTable(rr){
   const hd=a=>a.map(c=>`<td>${c.hole}</td>`).join(''), pr=a=>a.map(c=>`<td>${c.par}</td>`).join('');
   const pd=c=>c.pop>0?`<span class="pop">${'•'.repeat(Math.min(c.pop,2))}</span>`:(c.pop<0?'<span class="pop give">–</span>':'');
   const gr=a=>a.map(c=>c.gross==null?'<td>·</td>':`<td class="${c.pop?'hp':''}">${pd(c)}${markHtml(c.gross,c.par)}</td>`).join('');
-  const nr=a=>a.map(c=>`<td>${c.net==null?'·':c.net}</td>`).join('');
+  const nr=a=>a.map(c=>c.net==null?'<td>·</td>':`<td>${markHtml(c.net,c.par)}</td>`).join('');   // net: marks vs par, no dots
+  const net=cardMetric==='net';
   const B=(fn,sub)=> holes>9?`${fn(back)}<td class="sub">${sub}</td>`:'';
   return `<div class="scwrap"><table class="scx">
     <tr class="hd"><td class="lbl">Hole</td>${hd(front)}<td class="sub">Out</td>${B(hd,'In')}<td class="tot">Tot</td></tr>
     <tr><td class="lbl">Par</td>${pr(front)}<td class="sub">${sp(front)}</td>${B(pr,sp(back))}<td class="tot">${rr.round.par}</td></tr>
-    <tr class="g"><td class="lbl">Gross</td>${gr(front)}<td class="sub">${sg(front)}</td>${B(gr,sg(back))}<td class="tot">${rr.gross}</td></tr>
-    <tr class="nt"><td class="lbl">Net</td>${nr(front)}<td class="sub">${sn(front)}</td>${B(nr,sn(back))}<td class="tot">${sn(front)+sn(back)}</td></tr>
+    ${net
+      ? `<tr class="g isnet"><td class="lbl">Net</td>${nr(front)}<td class="sub">${sn(front)}</td>${B(nr,sn(back))}<td class="tot">${sn(front)+sn(back)}</td></tr>`
+      : `<tr class="g"><td class="lbl">Gross</td>${gr(front)}<td class="sub">${sg(front)}</td>${B(gr,sg(back))}<td class="tot">${rr.gross}</td></tr>`}
   </table></div>`;
 }
 function cardHtml(pid, onlyRid){
   const card=S.playerCard(pid,SCORES,META);
   if(onlyRid) card.rounds=card.rounds.filter(rr=>rr.round.id===onlyRid);
   if(card.rounds.every(rr=>rr.n===0)) return `<div class="cardx"><div class="none">No scores entered yet.</div></div>`;
-  let h=`<div class="cardx">`;
+  let h=`<div class="cardx"><div class="ctop">${cardTog()}<span class="mlegend">${cardMetric==='net'?'<b>Net</b> = score minus strokes · ○ net birdie · □ net bogey':'<b>Gross</b> · <span class="pop">•</span> = a stroke on that hole · ○ birdie · □ bogey'}</span></div>`;
   card.rounds.forEach(rr=>{ if(rr.n===0) return;
     const sess=(META.sessions&&META.sessions[rr.round.id])||rr.round.session;
     h+=`<div class="rr"><div class="rrh"><b>${esc(rr.round.name)}</b>
@@ -848,6 +853,7 @@ function bindLB(el){
   el.querySelectorAll('.segtog button[data-m]').forEach(b=>b.onclick=()=>{ metric=b.dataset.m; render(); });
   el.querySelectorAll('.segtog button[data-lbf]').forEach(b=>b.onclick=()=>{ lbFilter=b.dataset.lbf; render(); });
   el.querySelectorAll('.lbrow.clk').forEach(rw=>rw.onclick=()=>{ expanded = expanded===rw.dataset.exp?null:rw.dataset.exp; render(); });
+  el.querySelectorAll('button[data-mm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cardMetric=b.dataset.mm; render(); });
   el.querySelectorAll('button[data-lbr]').forEach(b=>b.onclick=()=>{ lbRound=b.dataset.lbr; lbFrom=null; render(); });
   const bk=el.querySelector('#backmoney'); if(bk) bk.onclick=()=>{ active='money'; lbFrom=null; lbRound='all'; render(); window.scrollTo(0,0); };
 }
@@ -921,6 +927,8 @@ function countingSet(ids, r, count){
   return out;
 }
 // Match scorecards use the same layout as the Board cards: front 9 · Out · back · In · Tot.
+const cardTog = () => { const net=cardMetric==='net';
+  return `<span class="segtog mtog"><button data-mm="net" aria-pressed="${net}">Net</button><button data-mm="gross" aria-pressed="${!net}">Gross</button></span>`; };
 const splitNine = hs => [hs.slice(0,Math.min(9,hs.length)), hs.slice(9)];
 function playerHoleRow(pid, r, label, cnt, net=false){
   const g0=holesOf(r.id,pid), pops=S.popsFor(idx(pid),r,META), hd=S.holeData(r,META);
@@ -946,8 +954,8 @@ function matchHolesHtml(m, r){
   const parSum=a=>a.reduce((x,h)=>x+h.par,0);
   const row=(fn,outv,inv,totv)=>`${f.map(fn).join('')}<td class="sub">${outv}</td>${two?bk.map(fn).join('')+`<td class="sub">${inv}</td>`:''}<td class="tot">${totv}</td>`;
   const nc=hs.length+(two?3:2)+1, kept=m.count>1?`lowest ${m.count} count`:'low ball counts';
-  const net=matchMetric==='net';
-  const tog=`<span class="segtog mtog"><button data-mm="net" aria-pressed="${net}">Net</button><button data-mm="gross" aria-pressed="${!net}">Gross</button></span>`;
+  const net=cardMetric==='net';
+  const tog=cardTog();
   const legend = net
     ? `<b>Net</b> = score minus strokes — what decides each hole &nbsp; shaded = ball that counts (${kept}) &nbsp; ○ net birdie &nbsp; □ net bogey`
     : `<b>Gross</b> &nbsp; <span class="pop">•</span> / <span class="pop">••</span> = 1 or 2 strokes (above the score) &nbsp; <span class="pop">–</span> = gives one back &nbsp; shaded = ball that counts (${kept}) &nbsp; ○ birdie &nbsp; □ bogey`;
@@ -1036,7 +1044,7 @@ function renderCup(el){
   });
   const rd=el.querySelector('details.recs'); if(rd) rd.ontoggle=()=>{ recOpen=rd.open; };
   el.querySelectorAll('button[data-edit]').forEach(b=>b.onclick=()=>{ cupEdit=cupEdit===b.dataset.edit?null:b.dataset.edit; render(); });
-  el.querySelectorAll('button[data-mm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); matchMetric=b.dataset.mm; render(); });
+  el.querySelectorAll('button[data-mm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cardMetric=b.dataset.mm; render(); });
   el.querySelectorAll('.matchrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.match; expandedMatch=expandedMatch===k?null:k; render(); });
 }
 

@@ -458,12 +458,12 @@ test('match scorecard toggles net / gross (net default, gross shows the stroke d
   await page.locator('.seedpanel button[data-seed="trip"]').click();
   await tab(page,'cup');
   await page.locator('.matchrow.clk').first().click();
-  await expect(page.locator('.mtog button[data-mm="net"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#pane-cup .mtog button[data-mm="net"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.scx.mh .pop')).toHaveCount(0);                       // net: no dots
   await expect(page.locator('.scx.mh .sidelbl').first()).toContainText('net');
   const tot = async()=>(await page.locator('.scx.mh tr.g td.tot').allTextContents()).map(Number);
   const net = await tot();
-  await page.locator('.mtog button[data-mm="gross"]').click();
+  await page.locator('#pane-cup .mtog button[data-mm="gross"]').click();
   await expect(page.locator('.scx.mh')).toBeVisible();                              // stays expanded
   await expect(page.locator('.scx.mh .sidelbl').first()).toContainText('gross');
   const gross = await tot();
@@ -578,4 +578,25 @@ test('Board: an expanded player shows each round card stacked and readable', asy
     expect(boxes[i].h).toBeGreaterThan(80);                            // a full card, not a 17px sliver
     if(i) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i-1].top+boxes[i-1].h-1); // no overlap
   }
+});
+
+test('Board scorecard toggles net / gross (net default; one switch shared with the Cup cards)', async ({page})=>{
+  await login(page,'ml');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await page.locator('#pane-lb .lbrow.clk').first().click();
+  const card=page.locator('#pane-lb .cardx');
+  await expect(card.locator('.mtog button[data-mm="net"]')).toHaveAttribute('aria-pressed','true');
+  await expect(card.locator('.scx tr.g .lbl').first()).toHaveText('Net');
+  await expect(card.locator('.scx .pop')).toHaveCount(0);
+  const net=(await card.locator('.scx tr.g td.tot').allTextContents()).map(Number);
+  await card.locator('.mtog button[data-mm="gross"]').click();
+  await expect(card).toBeVisible();                                   // stays expanded
+  await expect(card.locator('.scx tr.g .lbl').first()).toHaveText('Gross');
+  const gross=(await card.locator('.scx tr.g td.tot').allTextContents()).map(Number);
+  expect(gross.length).toBe(net.length);
+  gross.forEach((g,i)=>expect(g).toBeGreaterThanOrEqual(net[i]-5));    // sanity: same rounds, swapped metric
+  expect(gross.some((g,i)=>g!==net[i])).toBe(true);
+  await tab(page,'cup');                                              // same switch on the Cup cards
+  await page.locator('.matchrow.clk').first().click();
+  await expect(page.locator('#pane-cup .mtog button[data-mm="gross"]')).toHaveAttribute('aria-pressed','true');
 });
