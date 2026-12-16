@@ -276,6 +276,11 @@
   .merow .nm b{font-weight:700}
   .merow .nm small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
   .merow .rt{text-align:right;font-family:var(--mono);font-size:13px;font-weight:700}
+  .merow .rt i.car{font-style:normal;font-size:9px;color:var(--muted);font-family:var(--sans,inherit)}
+  .merow.open{border-bottom:0}
+  .meexp{padding:2px 0 8px}
+  .meexp .cardx{margin:0;padding:8px 0 0;border:0;background:none}
+  .meexp .rrh b{display:none}
   .merow .rt small{display:block;font-family:var(--sans,inherit);font-weight:500;font-size:10.5px;color:var(--muted)}
   .mecup{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
   .mecup .sc{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:26px;font-weight:800;white-space:nowrap}
@@ -653,6 +658,7 @@ let settleOpen=true;       // Money → final settle-up card expanded
 let recOpen=true;          // Cup → match records card expanded
 let cupEdit=null;         // admin: round id whose ± override stepper is open
 let cardMetric='net';      // hole-by-hole cards (Board + Cup): 'net' | 'gross' — one switch, remembered across both
+let meRoundOpen=null;       // Me → Rounds: round id whose scorecard is open inline
 let meMoneyOpen=null;       // Me → Money: which line's detail is open ('rounds' | 'overall' | 'cup')
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
 let expandedMoney=null;    // pid whose money breakdown is open
@@ -1214,9 +1220,11 @@ function renderMe(el){
     else if(!x.paid) prize=`<span class="prz no">no prize</span>`;
     const where = !rk ? '' : rk.pos===1 && !rk.tied ? (rk.nextBest!=null?` · leads by ${rk.nextBest-rk.val}`:'') : rk.pos===1 ? ' · tied for the lead' : ` · ${rk.toFirst} back`;
     const sub = x.n===0 ? `${esc(x.r.day)} · not started` : `${esc(x.r.day)} · ${x.complete?'final':'thru '+x.n}${where}${rk&&rk.of<PLAYERS.length?` · ${rk.of} started`:''}`;
-    h += `<div class="merow" data-melb="${x.rid}"><span class="rk ${rk&&rk.pos===1?'p1':''} ${rk?'':'na'}">${rk?pos(rk):'·'}</span>
+    const open=meRoundOpen===x.rid;
+    h += `<div class="merow ${open?'open':''}" data-mer="${x.rid}" aria-expanded="${open}"><span class="rk ${rk&&rk.pos===1?'p1':''} ${rk?'':'na'}">${rk?pos(rk):'·'}</span>
       <span class="nm"><b>R${i+1} ${esc(x.r.name)}</b> ${prize}<small>${sub}</small></span>
-      <span class="rt ${x.n&&x.toPar<0?'u':''}">${x.n?fmtPar(x.toPar):'–'}<small>${x.n?(live?'running':'net'):''}</small></span></div>`;
+      <span class="rt ${x.n&&x.toPar<0?'u':''}">${x.n?fmtPar(x.toPar):'–'} <i class="car">${open?'▴':'▾'}</i><small>${x.n?(live?'running':'net'):''}</small></span></div>`;
+    if(open) h += `<div class="meexp">${cardHtml(pid, x.rid)}<div class="medr" data-melb="${x.rid}"><span>Everyone’s R${i+1} board</span><em>›</em></div></div>`;
   });
   h += `</div>`;
 
@@ -1294,6 +1302,8 @@ function bindMe(el){
   el.querySelectorAll('[data-melb]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); const rid=x.dataset.melb;
     active='lb'; lbRound=rid; lbFrom='me'; metric='net'; expanded=pid; render();
     const row=document.getElementById('lbr-'+pid); if(row) row.scrollIntoView({block:'center'}); else window.scrollTo(0,0); });
+  el.querySelectorAll('[data-mer]').forEach(x=>x.onclick=()=>{ meRoundOpen=meRoundOpen===x.dataset.mer?null:x.dataset.mer; render(); });
+  el.querySelectorAll('button[data-mm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cardMetric=b.dataset.mm; render(); });
   el.querySelectorAll('button[data-mmo]').forEach(b=>b.onclick=()=>{ meMoneyOpen=meMoneyOpen===b.dataset.mmo?null:b.dataset.mmo; render(); });
   el.querySelectorAll('[data-mcup]').forEach(x=>x.onclick=()=>{ active='cup'; expandedMatch=x.dataset.mcup; render();
     const row=document.querySelector(`#pane-cup .matchrow[data-match="${x.dataset.mcup}"]`);

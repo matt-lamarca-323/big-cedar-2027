@@ -620,8 +620,17 @@ test('Me tab: where the logged-in player stands in every competition', async ({p
   await expect(page.locator('#me-money .memoney')).toContainText('vs $300 in');
   await expect(page.locator('#pane-me .mecard').first()).toHaveAttribute('id','me-money'); // money first
   await expect(page.locator('#pane-me [data-mev]')).toHaveCount(0);                 // just you — no player picker
-  // a round row jumps to that round's board with your card open, and back
-  await page.locator('#me-rounds .merow[data-melb="r3"]').click();
+  // a round row expands your scorecard inline (with the net/gross switch); tap again to close
+  await page.locator('#me-rounds .merow[data-mer="r3"]').click();
+  await expect(page.locator('#me-rounds .meexp .scx')).toHaveCount(1);
+  await expect(page.locator('#pane-me')).toBeVisible();                             // stayed on Me
+  await page.locator('#me-rounds .meexp button[data-mm="gross"]').click();
+  await expect(page.locator('#me-rounds .meexp .scx tr.g .lbl')).toHaveText('Gross');
+  await page.locator('#me-rounds .merow[data-mer="r3"]').click();
+  await expect(page.locator('#me-rounds .meexp')).toHaveCount(0);
+  // the link inside jumps to that round's board with your card open, and back
+  await page.locator('#me-rounds .merow[data-mer="r3"]').click();
+  await page.locator('#me-rounds .meexp .medr[data-melb="r3"]').click();
   await expect(page.locator('#pane-lb')).toBeVisible();
   await expect(page.locator('#pane-lb .cardx')).toBeVisible();
   await page.locator('#backmoney').click();                                          // ← Back to Me
