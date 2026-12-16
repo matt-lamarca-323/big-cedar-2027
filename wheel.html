@@ -27,7 +27,7 @@
   h1 em{color:var(--brass);font-style:italic}
   .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
   .stage{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:1}
-  #wheel{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
+  #wheel{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation;will-change:transform;transform-origin:50% 50%;border-radius:50%}
   .ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;
     border-top:30px solid var(--brass-bright);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));z-index:2}
   .hub{position:absolute;left:50%;top:50%;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--card);
@@ -49,6 +49,9 @@
   .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
   .tools .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
   .hist{margin-top:14px} .hist ol{margin:0;padding-left:20px;font-size:13px} .hist li{margin:2px 0}
+  .hist h2{display:flex;align-items:center}
+  .hclr{margin-left:auto;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;padding:3px 10px;cursor:pointer}
+  .hclr:hover{color:var(--ink);border-color:var(--brass)}
   .hist li small{color:var(--muted);font-family:var(--mono);font-size:10.5px}
   .modal{position:fixed;inset:0;background:rgba(10,18,13,.62);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
   .modal[hidden]{display:none}
@@ -131,10 +134,12 @@ function readNames(){ names = ta.value.split('\n').map(s=>s.trim()).filter(Boole
   document.querySelectorAll('#presets button[data-p]').forEach(b=>b.setAttribute('aria-pressed', key(PRESETS[b.dataset.p])===cur)); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({names:ta.value, history:history.slice(0,12)})); } catch(e){} }
 
+// Rotation is a CSS transform on the canvas (composited on the GPU) — no per-frame repaint, so no stutter.
+function setRot(r){ rot=r; cv.style.transform=`rotate(${r}rad)`; }
 function draw(){
   const W = cv.width, c = W/2, R = c - 8, n = Math.max(names.length,1), seg = 2*Math.PI/n;
   ctx.clearRect(0,0,W,W);
-  ctx.save(); ctx.translate(c,c); ctx.rotate(rot);
+  ctx.save(); ctx.translate(c,c);                 // face is drawn unrotated; setRot() turns the whole canvas
   if (!names.length){ ctx.fillStyle='#D4D7CB'; ctx.beginPath(); ctx.arc(0,0,R,0,2*Math.PI); ctx.fill(); }
   names.forEach((nm,i)=>{
     const a0 = i*seg - Math.PI/2;
@@ -146,7 +151,8 @@ function draw(){
     const light = /#(B9|D4|9C)/.test(col);
     ctx.fillStyle = light ? '#112A1F' : '#F2EFE2';
     const fs = Math.max(18, Math.min(50, 500/Math.max(n,6), (R*0.62)/Math.max(nm.length,4)*1.6));
-    ctx.font = `700 ${fs}px "Libre Franklin", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif`;
+    // built-in fonts only: always there when the canvas paints (no web-font race), and their J sits on the line
+    ctx.font = `700 ${fs}px "Helvetica Neue", Helvetica, Arial, Roboto, sans-serif`;
     ctx.textAlign='right'; ctx.textBaseline='alphabetic';
     let t = nm; while (ctx.measureText(t).width > R*0.68 && t.length>2) t = t.slice(0,-2)+'…';
     const cap = ctx.measureText('H').actualBoundingBoxAscent || fs*0.72;      // centre on capital height
@@ -154,7 +160,7 @@ function draw(){
   });
   ctx.restore();
   ctx.beginPath(); ctx.arc(c,c,R,0,2*Math.PI); ctx.lineWidth=10; ctx.strokeStyle='#B9923C'; ctx.stroke();
-  for (let k=0;k<n && n<=40;k++){ const a=k*seg-Math.PI/2+rot; ctx.beginPath(); ctx.arc(c+Math.cos(a)*R, c+Math.sin(a)*R, 6, 0, 2*Math.PI); ctx.fillStyle='#F2EFE2'; ctx.fill(); }
+  for (let k=0;k<n && n<=40;k++){ const a=k*seg-Math.PI/2; ctx.beginPath(); ctx.arc(c+Math.cos(a)*R, c+Math.sin(a)*R, 6, 0, 2*Math.PI); ctx.fillStyle='#F2EFE2'; ctx.fill(); }
 }
 
 // index under the pointer (top, -90°) for a given rotation
@@ -184,13 +190,14 @@ function spin(){
   let last = indexAt(rot);
   const ease = t => 1 - Math.pow(1-t, 4);
   function frame(now){
-    const t = Math.min(1,(now-t0)/dur); rot = start + extra*ease(t); draw();
+    const t = Math.min(1,(now-t0)/dur); setRot(start + extra*ease(t));
     const i = indexAt(rot); if (i!==last){ last=i; tick(); }
     if (t<1) requestAnimationFrame(frame); else done();
   }
   requestAnimationFrame(frame);
 }
 function done(){
+  setRot(((rot%(2*Math.PI))+2*Math.PI)%(2*Math.PI));   // same position, tidy number
   spinning=false; document.getElementById('spin').disabled=false;
   const w = names[indexAt(rot)];
   history.unshift({w, at:Date.now()}); history=history.slice(0,12); save(); drawHist();
@@ -202,7 +209,8 @@ function done(){
 function hideModal(){ document.getElementById('modal').hidden = true; }
 function drawHist(){
   const el=document.getElementById('hist'); if(!history.length){ el.innerHTML=''; return; }
-  el.innerHTML = `<h2>Recent spins</h2><ol>${history.map(h=>`<li>${h.w.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))} <small>${new Date(h.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small></li>`).join('')}</ol>`;
+  el.innerHTML = `<h2>Recent spins <button id="histclear" class="hclr">clear</button></h2><ol>${history.map(h=>`<li>${h.w.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))} <small>${new Date(h.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small></li>`).join('')}</ol>`;
+  el.querySelector('#histclear').onclick=()=>{ history=[]; save(); drawHist(); };
 }
 
 // confetti in brass + pine
@@ -234,7 +242,6 @@ document.getElementById('remove').onclick = ()=>{
 };
 readNames(); draw(); drawHist();
 document.fonts && document.fonts.ready.then(draw);
-document.fonts && document.fonts.load('700 40px "Libre Franklin"').then(draw).catch(()=>{});
 window.__wheel = { indexAt, get names(){return names;}, get rot(){return rot;} };   // for tests
 </script>
 </body>
