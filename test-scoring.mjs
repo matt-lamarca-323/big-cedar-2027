@@ -1,9 +1,9 @@
 // UAT for the live-scoring logic. Run: node test-scoring.mjs
 import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
-  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp, cupDecided,
+  holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp, cupDecided, playerDashboard, fmtPos,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261201m';
+import { seedCard } from './seed.js?v=20261216a';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -309,6 +309,37 @@ section('Seed data realism');
   let sc2={}; fill(sc2,'r1','ml',3); fill(sc2,'r1','tr',3); fill(sc2,'r1','ms',5); fill(sc2,'r1','cw',5);   // A up 1 match, nothing else
   const mb2=moneyBoard(sc2,{},{});
   eq([mb2.cupFinal, !!mb2.per.ml.teamWon, mb2.per.ml.teamShare], [false,false,300], 'leading but not clinched: projected, not won');
+}
+
+// ---- "Me" dashboard ----
+section('Me dashboard');
+{
+  const d0 = playerDashboard('ml', {}, {}, {});
+  eq([d0.overall.net, d0.rounds[0].rank, d0.money.projected, d0.cup.rec.n], [null,null,0,0], 'no scores: nothing ranked, no money');
+  eq(fmtPos(null), '–', 'unranked shows a dash');
+  // everyone shoots the same gross on Payne's: lowest course handicap → highest net → last place
+  const sc={}; PLAYERS.forEach(p=>fill(sc,'r1',p.id,5));
+  const lb=computeLeaderboard(sc,{},'net').scored;
+  const ok=PLAYERS.every(p=>{ const d=playerDashboard(p.id,sc,{},{}); const first=lb.findIndex(r=>r.tot===d.overall.net.val);
+    return d.overall.net.pos===first+1 && d.rounds[0].rank.pos===d.overall.net.pos; });
+  eq(ok, true, 'overall + round rank match the leaderboard position (ties share the best spot)');
+  const top=playerDashboard(lb[0].p.id,sc,{},{}), last=playerDashboard(lb[lb.length-1].p.id,sc,{},{});
+  eq([top.overall.net.pos, top.overall.net.toFirst], [1,0], 'leader: 1st, 0 back');
+  eq(last.overall.net.toFirst, lb[lb.length-1].tot-lb[0].tot, 'last: strokes back of the leader');
+  eq(top.overall.net.nextBest!=null && top.overall.net.nextBest>top.overall.net.val, true, 'leader knows the next-best score (lead size)');
+  const mb=moneyBoard(sc,{},{});
+  eq(PLAYERS.every(p=>playerDashboard(p.id,sc,{},{}).money.rounds===mb.per[p.id].round), true, 'round money matches the Money board');
+  eq(top.rounds[0].prize, 100, 'outright low net on Payne\'s banks $100');
+  eq(top.overall.p3, null, 'no par-3 rounds played → no par-3 rank');
+  eq(top.overall.champ.pos, 1, 'championship-courses rank');
+  // Cup: the player's match in R1 (four-ball) has one partner and two opponents
+  const m1=top.cup.matches.find(m=>m.rid==='r1');
+  eq([m1.partners.length, m1.opps.length, m1.final], [1,2,true], 'R1 match: partner + 2 opponents, final');
+  eq(top.cup.matches.find(m=>m.rid==='r6').opps.length, 1, 'singles: one opponent');
+  eq(top.cup.matches.find(m=>m.rid==='r2').type, 'best2', 'best-2-of-4: whole team');
+  const d=playerDashboard('ml',sc,{},{});
+  eq(d.cup.mine+d.cup.theirs, cupStandings(ROUNDS,sc,{},{}).a+cupStandings(ROUNDS,sc,{},{}).b, 'cup score is the team totals');
+  eq(d.money.net, d.money.projected-300, 'net is projected winnings minus the $300 buy-in');
 }
 
 console.log(`\n${fail===0?'✅':'❌'} ${pass} passed, ${fail} failed`);

@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261201m';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261201m';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261216a';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261216a';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -409,4 +409,51 @@ export function settleUp(mb){
   }
   const paidOut = rows.reduce((a,r)=>a+r.won,0);
   return {rows, pays, cupTied, paidOut: Math.round(paidOut*100)/100, pot: PAYOUTS.buyIn*PLAYERS.length};
+}
+
+// ---- "Me" dashboard: where one player stands in every competition ----
+// Rank among `rows` ([{id,val}], lower is better): position = 1 + number strictly better; T when shared.
+function rankOf(rows, id){
+  const me=rows.find(r=>r.id===id); if(!me) return null;
+  const better=rows.filter(r=>r.val<me.val).length, tied=rows.filter(r=>r.val===me.val).length;
+  const sorted=rows.map(r=>r.val).sort((a,b)=>a-b);
+  // toFirst: strokes behind the leader (0 when leading); toSecond: vs the 2nd-best score (the money line)
+  return {pos:better+1, tied:tied>1, of:rows.length, val:me.val, toFirst:me.val-sorted[0],
+          toSecond: sorted.length>1 ? me.val-sorted[1] : null, nextBest: better ? null : (sorted.find(v=>v>me.val) ?? null)};
+}
+export const fmtPos = rk => !rk ? '–' : (rk.tied?'T':'')+rk.pos;
+
+export function playerDashboard(pid, scores, meta, cup){
+  const p=idx(pid), team=teamOf(pid,meta), opp=team==='A'?'B':'A';
+  // overall (net + gross) and the par-3 / championship splits, net
+  const board=(metric,filter)=>{ const lb=computeLeaderboard(scores,meta,metric,filter).scored;
+    return rankOf(lb.map(r=>({id:r.p.id,val:r.tot})), pid); };
+  const overall={net:board('net','all'), gross:board('gross','all'), champ:board('net','champ'), p3:board('net','p3')};
+  // each round: running net-to-par rank among those who have started it
+  const mb=moneyBoard(scores,meta,cup);
+  const rounds=ROUNDS.map(r=>{
+    const rows=PLAYERS.map(q=>({id:q.id, s:roundStats(q,r,scores,meta)})).filter(x=>x.s.n>0).map(x=>({id:x.id,val:x.s.toPar}));
+    const s=roundStats(p,r,scores,meta), paid=PAID_ROUNDS.includes(r.id);
+    const allDone=PLAYERS.every(q=>roundStats(q,r,scores,meta).complete);
+    return {rid:r.id, r, n:s.n, holes:r.holes, complete:s.complete, toPar:s.toPar, rank:s.n?rankOf(rows,pid):null,
+            started:rows.length, paid, prize:(mb.per[pid].byRound[r.id]||0), allDone};
+  });
+  // Ryder Cup: team score, my record, my match in each round
+  const cs=mb.cup, rec=playerRecords(ROUNDS,scores,meta)[pid];
+  const matches=ROUNDS.map(r=>{ const m=cs.per[r.id].matches.find(x=>x.a.includes(pid)||x.b.includes(pid)); if(!m) return null;
+    const mine=m.a.includes(pid)?'a':'b', sign=mine==='a'?1:-1;
+    return {rid:r.id, r, type:m.type, w:m.w, partners:(mine==='a'?m.a:m.b).filter(x=>x!==pid), opps:mine==='a'?m.b:m.a,
+            up:m.up*sign, played:m.played, final:m.final, status:m.status}; }).filter(Boolean);
+  const mineP=team==='A'?cs.a:cs.b, oppP=team==='A'?cs.b:cs.a;
+  const cupInfo={team, opp, mine:mineP, theirs:oppP, needed:Math.max(0,round1(CLINCH-mineP)), decided:mb.cupFinal,
+                 won:mb.cupFinal&&mineP>oppP, lost:mb.cupFinal&&mineP<oppP, tied:mb.cupTied, rec, matches};
+  // money: banked vs projected, and net against the buy-in
+  const m=mb.per[pid];
+  const cupMoney = m.teamWon ? m.teamShare : (m.cupRefund||0);
+  const projCup = (!mb.cupFinal && m.teamLeading) ? m.teamShare : 0;
+  const money={rounds:m.round, overall:m.overall, overallFinal:mb.overallFinal, cup:cupMoney, cupProjected:projCup,
+               banked: m.round + (mb.overallFinal?m.overall:0) + cupMoney,
+               projected: m.round + m.overall + cupMoney + projCup, buyIn:PAYOUTS.buyIn};
+  money.net = Math.round((money.projected-PAYOUTS.buyIn)*100)/100;
+  return {p, overall, rounds, cup:cupInfo, money};
 }

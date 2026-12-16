@@ -600,3 +600,37 @@ test('Board scorecard toggles net / gross (net default; one switch shared with t
   await page.locator('.matchrow.clk').first().click();
   await expect(page.locator('#pane-cup .mtog button[data-mm="gross"]')).toHaveAttribute('aria-pressed','true');
 });
+
+test('Me tab: where the logged-in player stands in every competition', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'me');
+  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Matty L');
+  await expect(page.locator('#me-overall .pos')).toContainText('–');                // nothing played yet
+  await tab(page,'lb');
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await expect(page.locator('#pane-lb .lbrow.clk')).toHaveCount(8);
+  const boardPos = (await page.locator('#lbr-ml .pos').textContent()).trim();
+  await tab(page,'me');
+  await expect(page.locator('#me-overall .pos')).toContainText(boardPos);            // same rank as the Board
+  await expect(page.locator('#me-rounds .merow')).toHaveCount(6);
+  await expect(page.locator('#me-cup .merow')).toHaveCount(6);                       // his match in every round
+  await expect(page.locator('#me-money .memoney')).toContainText('vs $300 in');
+  // another player's view, then a round row jumps to that round's board with his card open
+  await page.locator('button[data-mev="jw"]').click();
+  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Johnny W');
+  await page.locator('#me-rounds .merow[data-melb="r3"]').click();
+  await expect(page.locator('#pane-lb')).toBeVisible();
+  await expect(page.locator('#pane-lb .cardx')).toBeVisible();
+  await page.locator('#backmoney').click();                                          // ← Back to Player
+  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Johnny W');
+});
+
+test('guests get a Player tab to pick anyone', async ({page})=>{
+  await page.goto('/live.html?e2e=1');
+  await page.locator('#guestbtn').click();
+  await expect(page.locator('#tabs button[data-tab="me"]')).toHaveText('Player');
+  await tab(page,'me');
+  await expect(page.locator('#pane-me .hint')).toContainText('Pick a player');
+  await page.locator('button[data-mev="tr"]').click();
+  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Trey');
+});

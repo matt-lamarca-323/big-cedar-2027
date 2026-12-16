@@ -53,6 +53,7 @@
   .tabs button{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--muted);
     font-weight:600;font-size:13px;padding:9px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
   .tabs button[hidden]{display:none}
+  @media (max-width:440px){ .tabs .in{gap:3px;padding:8px 10px} .tabs button{padding:9px 2px;font-size:12px} }
   .idxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px}
   .setc .idxrow{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
   .idxrow .nm{flex:1;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -244,6 +245,56 @@
   .ctop{display:flex;gap:8px;align-items:center;margin:0 0 6px}
   .ctop .mtog button{padding:4px 10px;font-size:12px}
   .ctop .mlegend{margin:0;flex:1}
+  /* Me dashboard */
+  .mehd{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+  .mehd h2{margin:0;font-family:var(--serif,Georgia,serif);font-size:22px;color:var(--ink)}
+  .mehd .tm{font-size:12px;color:var(--muted)}
+  .mepick{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+  .mepick button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mepick button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#F2EFE2}
+  .mecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .mecard .ttl{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--brass);margin-bottom:8px}
+  .mecard .ttl a,.mecard .ttl button{font-family:inherit;font-size:10.5px;color:var(--muted);background:none;border:0;cursor:pointer;text-transform:none;letter-spacing:0;padding:0}
+  .mebig{display:flex;align-items:center;gap:12px}
+  .mebig .pos{font-family:var(--mono);font-size:38px;font-weight:800;line-height:1;color:var(--ink);min-width:62px}
+  .mebig .pos small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:3px}
+  .mebig .pos.p1{color:var(--brass)}
+  .mebig .det{flex:1;min-width:0;font-size:13px;line-height:1.45}
+  .mebig .det b.v{font-family:var(--mono);font-size:17px}
+  .u{color:var(--under)}
+  .gap{color:var(--muted);font-size:12.5px}
+  .gap b{color:var(--ink)}
+  .prz{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:2px}
+  .prz.won{background:var(--brass);color:#1a1206}
+  .prz.in{border:1px solid var(--brass);color:var(--brass)}
+  .prz.no{color:var(--muted);border:1px dashed var(--line);font-weight:500}
+  .mesplit{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+  .mesplit div{border:1px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;font-size:10.5px;color:var(--muted)}
+  .mesplit div b{display:block;font-family:var(--mono);font-size:16px;color:var(--ink)}
+  .merow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+  .merow:first-of-type{border-top:0;padding-top:2px}
+  .merow .rk{font-family:var(--mono);font-weight:800;font-size:15px;text-align:center;color:var(--ink)}
+  .merow .rk.p1{color:var(--brass)}
+  .merow .rk.na{color:var(--line)}
+  .merow .nm b{font-weight:700}
+  .merow .nm small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+  .merow .rt{text-align:right;font-family:var(--mono);font-size:13px;font-weight:700}
+  .merow .rt small{display:block;font-family:var(--sans,inherit);font-weight:500;font-size:10.5px;color:var(--muted)}
+  .mecup{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .mecup .sc{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:26px;font-weight:800;white-space:nowrap}
+  .mecup .sc .tc{flex:none}
+  .mecup .sc i{font-style:normal;color:var(--muted);margin:0 2px;font-weight:400}
+  .mecup .msg{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+  .mecup .msg b{color:var(--ink)}
+  .mres{font-family:var(--mono);font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+  .mres.W{background:var(--pinet);color:var(--card)} .mres.L{border:1px solid var(--line);color:var(--muted)} .mres.H{border:1px dashed var(--muted);color:var(--ink)}
+  .mres.up{color:var(--good)} .mres.dn{color:var(--bad)} .mres.as{color:var(--ink)} .mres.ns{color:var(--muted);font-weight:500}
+  .memoney{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .memoney div{border:1px solid var(--line);border-radius:8px;padding:8px 4px;font-size:10.5px;color:var(--muted)}
+  .memoney div b{display:block;font-family:var(--mono);font-size:18px;color:var(--ink);margin-bottom:1px}
+  .memoney div.pos b{color:var(--good)} .memoney div.neg b{color:var(--bad)}
+  .mebl{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;color:var(--ink)}
+  .mebl span{color:var(--muted)} .mebl.proj{font-style:italic}
   .mtop{display:flex;gap:8px;align-items:flex-start;margin:4px 0 2px}
   .mtop .mlegend{flex:1;margin:1px 0 0}
   .mtop .mtog{flex:none}
@@ -528,6 +579,7 @@
 
 <nav class="tabs" id="tabs" hidden>
   <div class="in">
+    <button data-tab="me">Me</button>
     <button data-tab="lb" aria-selected="true">Board</button>
     <button data-tab="cup">Cup</button>
     <button data-tab="money">Money</button>
@@ -538,6 +590,7 @@
 </nav>
 
 <main class="wrap" id="main" hidden>
+  <section class="pane" id="pane-me"></section>
   <section class="pane on" id="pane-lb"></section>
   <section class="pane" id="pane-cup"></section>
   <section class="pane" id="pane-money"></section>
@@ -553,8 +606,8 @@
 
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
-import * as S from './scoring.js?v=20261201m';
-import { seedCard } from './seed.js?v=20261201m';   // bump ?v= on each deploy so phones never mix old/new files
+import * as S from './scoring.js?v=20261216a';
+import { seedCard } from './seed.js?v=20261216a';   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -589,6 +642,7 @@ let settleOpen=true;       // Money → final settle-up card expanded
 let recOpen=true;          // Cup → match records card expanded
 let cupEdit=null;         // admin: round id whose ± override stepper is open
 let cardMetric='net';      // hole-by-hole cards (Board + Cup): 'net' | 'gross' — one switch, remembered across both
+let meView=null;            // Me tab: whose dashboard (null = the logged-in player)
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
 let expandedMoney=null;    // pid whose money breakdown is open
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
@@ -777,10 +831,12 @@ function render(){
   // guests only watch: no Enter or Setup tabs
   const hideTab=t=>GUEST && !ME && (t==='enter'||t==='setup');
   if(hideTab(active)) active='lb';
+  const meTab=document.querySelector('#tabs button[data-tab="me"]'); if(meTab) meTab.textContent=ME?'Me':'Player';
   document.querySelectorAll('#tabs button').forEach(b=>{ b.hidden=hideTab(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab===active?'true':'false'); });
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
   const pane=document.getElementById('pane-'+active); pane.classList.add('on');
   if(active==='lb') renderLB(pane);
+  else if(active==='me') renderMe(pane);
   else if(active==='cup') renderCup(pane);
   else if(active==='money') renderMoney(pane);
   else if(active==='strokes') renderStrokes(pane);
@@ -855,7 +911,7 @@ function bindLB(el){
   el.querySelectorAll('.lbrow.clk').forEach(rw=>rw.onclick=()=>{ expanded = expanded===rw.dataset.exp?null:rw.dataset.exp; render(); });
   el.querySelectorAll('button[data-mm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cardMetric=b.dataset.mm; render(); });
   el.querySelectorAll('button[data-lbr]').forEach(b=>b.onclick=()=>{ lbRound=b.dataset.lbr; lbFrom=null; render(); });
-  const bk=el.querySelector('#backmoney'); if(bk) bk.onclick=()=>{ active='money'; lbFrom=null; lbRound='all'; render(); window.scrollTo(0,0); };
+  const bk=el.querySelector('#backmoney'); if(bk) bk.onclick=()=>{ active=lbFrom==='me'?'me':'money'; lbFrom=null; lbRound='all'; render(); window.scrollTo(0,0); };
 }
 
 function renderLB(el){
@@ -865,7 +921,7 @@ function renderLB(el){
       <button data-seed="trip">Seed full trip</button>
       <button data-seed="clear">Clear test data</button></div>` : '';
   const lr = lbRound==='all' ? null : ROUNDS.find(x=>x.id===lbRound);
-  if(lbFrom==='money') html += `<button class="chip backlink" id="backmoney">← Back to Money</button>`;
+  if(lbFrom==='money'||lbFrom==='me') html += `<button class="chip backlink" id="backmoney">← Back to ${lbFrom==='me'?(ME&&meView===ME?'Me':'Player'):'Money'}</button>`;
   html += `<div class="pickrow lbpick"><button class="chip" data-lbr="all" aria-pressed="${!lr}">Overall</button>${ROUNDS.map((x,i)=>`<button class="chip" data-lbr="${x.id}" aria-pressed="${lr&&lr.id===x.id}">R${i+1}</button>`).join('')}</div>`;
   if(lr){ el.innerHTML = html.replace(/<div class="seedpanel">[\s\S]*?<\/div>/,'') + roundBoardHtml(lr, scored.concat(none)); bindLB(el); return; }
   const FL={all:'All rounds',champ:'No par 3s',p3:'Par 3s only'};
@@ -1110,6 +1166,90 @@ function renderMoney(el){
     active='lb'; lbRound=rid; lbFrom='money'; metric='net'; expanded=pid; render();
     const row=document.getElementById('lbr-'+pid);
     if(row) row.scrollIntoView({block:'center'}); else window.scrollTo(0,0); });
+}
+
+// Me tab: where one player stands in every competition — overall, each round, the Cup, money.
+function renderMe(el){
+  const pid = (meView && idx(meView)) ? meView : (ME || null);
+  const pick = `<div class="mepick">${PLAYERS.map(p=>`<button data-mev="${p.id}" aria-pressed="${p.id===pid}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}</div>`;
+  if(!pid){ el.innerHTML = `<p class="hint">Pick a player to see where he stands in every competition.</p>${pick}`; bindMe(el); return; }
+  const D = S.playerDashboard(pid, SCORES, META, CUP), p=D.p, T=D.cup.team;
+  const pos = rk => S.fmtPos(rk);
+  const gapTxt = (rk, moneyLine) => {
+    if(!rk) return '<span class="gap">no scores yet</span>';
+    if(rk.pos===1 && !rk.tied) return `<span class="gap">${rk.nextBest!=null?`leads by <b>${rk.nextBest-rk.val}</b>`:'leading'}</span>`;
+    if(rk.pos===1) return `<span class="gap">tied for the lead</span>`;
+    let t=`<b>${rk.toFirst}</b> back of 1st`;
+    if(moneyLine && rk.pos>2 && rk.toSecond!=null) t+=` · <b>${rk.toSecond}</b> back of the money`;
+    return `<span class="gap">${t}</span>`; };
+  const v = n => `<b class="v ${n<0?'u':''}">${fmtPar(n)}</b>`;
+  let h = `<div class="mehd">${tchip(T)}<h2>${esc(p.name)}</h2><span class="tm">${esc(tn(T))} · index ${fmtIdx(p.index)}</span></div>${pick}`;
+
+  // 1) Overall net — the $450 / $150 race
+  const on=D.overall.net, inMoney=on&&on.pos<=2;
+  const ovPrize = !on ? '' : D.money.overall ? `<span class="prz ${D.money.overallFinal?'won':'in'}">${usd(D.money.overall)}${D.money.overallFinal?' won':' if it ends now'}</span>` : '';
+  h += `<div class="mecard" id="me-overall"><div class="ttl">Overall · net to par <button data-melb="all">board ›</button></div>
+    <div class="mebig"><div class="pos ${on&&on.pos===1?'p1':''}">${pos(on)}<small>${on?`of ${on.of}`:'not started'}</small></div>
+      <div class="det">${on?`${v(on.val)} net ${ovPrize}<br>${gapTxt(on,true)}`:'No scores yet — rankings start with his first hole.'}</div></div>
+    <div class="mesplit"><div><b>${pos(D.overall.gross)}</b>gross${D.overall.gross?' · '+fmtPar(D.overall.gross.val):''}</div>
+      <div><b>${pos(D.overall.champ)}</b>no par 3s</div><div><b>${pos(D.overall.p3)}</b>par 3s only</div></div></div>`;
+
+  // 2) Each round — position, net, prize
+  h += `<div class="mecard" id="me-rounds"><div class="ttl">Rounds · net <span>$100 / $50 · 18 holes</span></div>`;
+  D.rounds.forEach((x,i)=>{
+    const rk=x.rank, live=x.n>0&&!x.complete;
+    let prize='';
+    if(x.prize) prize=`<span class="prz won">${usd(x.prize)}</span>`;
+    else if(x.paid && rk && rk.pos<=2 && !x.allDone) prize=`<span class="prz in">in the money</span>`;
+    else if(!x.paid) prize=`<span class="prz no">no prize</span>`;
+    const where = !rk ? '' : rk.pos===1 && !rk.tied ? (rk.nextBest!=null?` · leads by ${rk.nextBest-rk.val}`:'') : rk.pos===1 ? ' · tied for the lead' : ` · ${rk.toFirst} back`;
+    const sub = x.n===0 ? `${esc(x.r.day)} · not started` : `${esc(x.r.day)} · ${x.complete?'final':'thru '+x.n}${where}${rk&&rk.of<PLAYERS.length?` · ${rk.of} started`:''}`;
+    h += `<div class="merow" data-melb="${x.rid}"><span class="rk ${rk&&rk.pos===1?'p1':''} ${rk?'':'na'}">${rk?pos(rk):'·'}</span>
+      <span class="nm"><b>R${i+1} ${esc(x.r.name)}</b> ${prize}<small>${sub}</small></span>
+      <span class="rt ${x.n&&x.toPar<0?'u':''}">${x.n?fmtPar(x.toPar):'–'}<small>${x.n?(live?'running':'net'):''}</small></span></div>`;
+  });
+  h += `</div>`;
+
+  // 3) Ryder Cup — team score, his record, his match each round
+  const C=D.cup, rec=C.rec;
+  const cupMsg = C.won?`🏆 <b>${esc(tn(T))} won the Cup</b>`: C.lost?`${esc(tn(C.opp))} won the Cup`: C.tied?'<b>Cup tied 7–7</b>'
+    : `<b>${C.needed}</b> more to clinch`;
+  h += `<div class="mecard" id="me-cup"><div class="ttl">Ryder Cup · ${esc(tn(T))} <button data-mego="cup">cup ›</button></div>
+    <div class="mecup"><span class="sc">${tchip(T)} ${C.mine}<i>–</i>${C.theirs} ${tchip(C.opp)}</span><span class="msg">${cupMsg}</span></div>
+    <div class="gap" style="margin-bottom:4px">His record <b>${S.fmtRec(rec)}</b> · <b>${rec.pts}</b> pt${rec.pts===1?'':'s'} won for the team</div>`;
+  C.matches.forEach(m=>{
+    const who = m.type==='best2' ? `whole team vs ${esc(tn(C.opp))}` :
+      `${m.partners.length?'w/ '+m.partners.map(id=>esc(idx(id).name.split(' ')[0])).join(', ')+' ':''}vs ${m.opps.map(id=>esc(idx(id).name.split(' ')[0])).join(' & ')}`;
+    let res;
+    if(!m.played) res=`<span class="mres ns">not started</span>`;
+    else if(m.final) res=`<span class="mres ${m.up>0?'W':m.up<0?'L':'H'}">${m.up>0?'Won':m.up<0?'Lost':'Halved'}</span>`;
+    else res=`<span class="mres ${m.up>0?'up':m.up<0?'dn':'as'}">${m.up>0?m.up+' UP':m.up<0?(-m.up)+' DN':'AS'}</span>`;
+    const pts = m.final ? (m.up>0?`+${m.w} pt${m.w>1?'s':''}`:m.up===0?`+${m.w/2===0.5?'½':m.w/2}`:'0 pts') : `${m.w} pt${m.w>1?'s':''} at stake`;
+    h += `<div class="merow" data-mego="cup"><span class="rk">R${ROUNDS.indexOf(m.r)+1}</span>
+      <span class="nm"><b>${S.SESSION_LABEL[S.sessionOf(m.r,META)]}</b><small>${who}${m.played&&!m.final?` · thru ${m.played}`:''}</small></span>
+      <span class="rt">${res}<small>${pts}</small></span></div>`;
+  });
+  h += `</div>`;
+
+  // 4) Money — banked, projected, net vs the $300 buy-in
+  const M=D.money, nt=M.net;
+  h += `<div class="mecard" id="me-money"><div class="ttl">Money <button data-mego="money">money ›</button></div>
+    <div class="memoney"><div><b>${usd(M.banked)}</b>banked</div><div><b>${usd(M.projected)}</b>if it ends now</div>
+      <div class="${nt>0?'pos':nt<0?'neg':''}"><b>${nt>0?'+':nt<0?'−':''}${usd(Math.abs(nt))}</b>vs $${M.buyIn} in</div></div>
+    <div style="margin-top:8px">
+      <div class="mebl"><span>Round prizes</span><b>${usd(M.rounds)}</b></div>
+      <div class="mebl ${M.overallFinal?'':'proj'}"><span>Overall net${M.overallFinal?'':' (projected)'}</span><b>${usd(M.overall)}</b></div>
+      <div class="mebl ${C.decided?'':'proj'}"><span>Ryder Cup share${C.decided?'':' (if it ends now)'}</span><b>${usd(M.cup||M.cupProjected)}</b></div>
+    </div></div>`;
+  el.innerHTML=h; bindMe(el);
+}
+function bindMe(el){
+  el.querySelectorAll('button[data-mev]').forEach(b=>b.onclick=()=>{ meView=b.dataset.mev; render(); });
+  const pid = (meView && idx(meView)) ? meView : ME;
+  el.querySelectorAll('[data-melb]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); const rid=x.dataset.melb;
+    active='lb'; lbRound=rid; lbFrom='me'; metric='net'; expanded=pid; render();
+    const row=document.getElementById('lbr-'+pid); if(row) row.scrollIntoView({block:'center'}); else window.scrollTo(0,0); });
+  el.querySelectorAll('[data-mego]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); active=x.dataset.mego; if(active==='money') expandedMoney=pid; render(); window.scrollTo(0,0); });
 }
 
 // Enter tab: the player picks his own tee for this round (sets his CH + strokes).
