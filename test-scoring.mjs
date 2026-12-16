@@ -3,7 +3,7 @@ import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
   holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp, cupDecided, playerDashboard, fmtPos,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261216a';
+import { seedCard } from './seed.js?v=20261216b';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {

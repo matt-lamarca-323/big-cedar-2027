@@ -2,8 +2,8 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261216a';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261216a';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261216b';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261216b';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
@@ -440,10 +440,11 @@ export function playerDashboard(pid, scores, meta, cup){
   });
   // Ryder Cup: team score, my record, my match in each round
   const cs=mb.cup, rec=playerRecords(ROUNDS,scores,meta)[pid];
-  const matches=ROUNDS.map(r=>{ const m=cs.per[r.id].matches.find(x=>x.a.includes(pid)||x.b.includes(pid)); if(!m) return null;
+  const matches=ROUNDS.map(r=>{ const ms=cs.per[r.id].matches, mi=ms.findIndex(x=>x.a.includes(pid)||x.b.includes(pid)); if(mi<0) return null;
+    const m=ms[mi];
     const mine=m.a.includes(pid)?'a':'b', sign=mine==='a'?1:-1;
     return {rid:r.id, r, type:m.type, w:m.w, partners:(mine==='a'?m.a:m.b).filter(x=>x!==pid), opps:mine==='a'?m.b:m.a,
-            up:m.up*sign, played:m.played, final:m.final, status:m.status}; }).filter(Boolean);
+            up:m.up*sign, played:m.played, final:m.final, status:m.status, mi}; }).filter(Boolean);
   const mineP=team==='A'?cs.a:cs.b, oppP=team==='A'?cs.b:cs.a;
   const cupInfo={team, opp, mine:mineP, theirs:oppP, needed:Math.max(0,round1(CLINCH-mineP)), decided:mb.cupFinal,
                  won:mb.cupFinal&&mineP>oppP, lost:mb.cupFinal&&mineP<oppP, tied:mb.cupTied, rec, matches};

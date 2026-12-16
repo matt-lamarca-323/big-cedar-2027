@@ -7,6 +7,8 @@ async function login(page, pid){
   for(const n of ['1','2','3','4']) await page.locator(`#np button[data-n="${n}"]`).click(); // set PIN
   await expect(page.locator('#tabs')).toBeVisible();
   await expect(page.locator('#overlay .overlay')).toHaveCount(0); // login overlay gone
+  await expect(page.locator('#tabs button[data-tab="me"]')).toHaveAttribute('aria-selected','true'); // lands on Me
+  await page.locator('#tabs button[data-tab="lb"]').click();          // most tests start from the Board
 }
 const tab = (page,t) => page.locator(`#tabs button[data-tab="${t}"]`).click();
 
@@ -345,6 +347,7 @@ test('guest can view everything read-only without a PIN', async ({page})=>{
   await expect(page.locator('#pane-lb .seedpanel')).toHaveCount(0);
   await expect(page.locator('#tabs button[data-tab="enter"]')).toBeHidden();   // guests just watch
   await expect(page.locator('#tabs button[data-tab="setup"]')).toBeHidden();
+  await expect(page.locator('#tabs button[data-tab="me"]')).toBeHidden();      // Me is only for a logged-in player
   for(const t of ['lb','cup','money','strokes']) await expect(page.locator(`#tabs button[data-tab="${t}"]`)).toBeVisible();
   await tab(page,'cup');
   await expect(page.locator('#pane-cup button[data-edit]')).toHaveCount(0);   // no override controls
@@ -615,22 +618,31 @@ test('Me tab: where the logged-in player stands in every competition', async ({p
   await expect(page.locator('#me-rounds .merow')).toHaveCount(6);
   await expect(page.locator('#me-cup .merow')).toHaveCount(6);                       // his match in every round
   await expect(page.locator('#me-money .memoney')).toContainText('vs $300 in');
-  // another player's view, then a round row jumps to that round's board with his card open
-  await page.locator('button[data-mev="jw"]').click();
-  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Johnny W');
+  await expect(page.locator('#pane-me .mecard').first()).toHaveAttribute('id','me-money'); // money first
+  await expect(page.locator('#pane-me [data-mev]')).toHaveCount(0);                 // just you — no player picker
+  // a round row jumps to that round's board with your card open, and back
   await page.locator('#me-rounds .merow[data-melb="r3"]').click();
   await expect(page.locator('#pane-lb')).toBeVisible();
   await expect(page.locator('#pane-lb .cardx')).toBeVisible();
-  await page.locator('#backmoney').click();                                          // ← Back to Player
-  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Johnny W');
+  await page.locator('#backmoney').click();                                          // ← Back to Me
+  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Matty L');
+  // money lines open their detail
+  await page.locator('#me-money button[data-mmo="rounds"]').click();
+  await expect(page.locator('#me-money .medet .medr')).toHaveCount(4);              // the four paid rounds
+  await page.locator('#me-money button[data-mmo="cup"]').click();
+  await expect(page.locator('#me-money .medet')).toContainText('$1,200');
+  await expect(page.locator('#me-money .medet')).toHaveCount(1);                    // one open at a time
+  // a match row opens the Cup tab with that match expanded hole-by-hole
+  await page.locator('#me-cup .merow[data-mcup^="r3:"]').click();
+  await expect(page.locator('#pane-cup')).toBeVisible();
+  await expect(page.locator('#pane-cup .mdetail .scx.mh')).toHaveCount(1);
+  const key = await page.locator('#pane-cup .matchrow').filter({has:page.locator('xpath=following-sibling::*[1][contains(@class,"mtop")]')}).first().getAttribute('data-match');
+  expect(key.startsWith('r3:')).toBe(true);
 });
 
-test('guests get a Player tab to pick anyone', async ({page})=>{
-  await page.goto('/live.html?e2e=1');
-  await page.locator('#guestbtn').click();
-  await expect(page.locator('#tabs button[data-tab="me"]')).toHaveText('Player');
-  await tab(page,'me');
-  await expect(page.locator('#pane-me .hint')).toContainText('Pick a player');
-  await page.locator('button[data-mev="tr"]').click();
+test('a remembered player reopens the app on Me', async ({page})=>{
+  await login(page,'tr');
+  await page.reload();
+  await expect(page.locator('#tabs button[data-tab="me"]')).toHaveAttribute('aria-selected','true');
   await expect(page.locator('#pane-me .mehd h2')).toHaveText('Trey');
 });
