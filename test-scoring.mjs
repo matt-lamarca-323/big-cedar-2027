@@ -3,7 +3,7 @@ import {
   chFor, roundStats, computeLeaderboard, cupTotals, round1, fmtIdx, fmtPar, idx, PLAYERS, ROUNDS,
   holeData, popsFor, teamName, teeFor, teeInfo, pairsFor, defaultPairs, scoreMark, matchResult, roundMatches, cupStandings, playerCard, moneyBoard, matchHoles, parseIdx, applyIndexes, playerRecords, fmtRec, roundsIn, settleUp, cupDecided, playerDashboard, fmtPos,
 } from './scoring.js';
-import { seedCard } from './seed.js?v=20261216b';
+import { seedCard } from './seed.js?v=20261216c';
 
 let pass=0, fail=0;
 const eq = (got, exp, msg) => {
@@ -110,12 +110,12 @@ const mr = matchResult(['ms'],['jw'], R('r1'), fill(fill({},'r1','ms',4),'r1','j
 eq([mr.up>0, mr.final, mr.aPts, mr.bPts], [true,true,1,0], 'singles: ms (net) beats jw → A wins');
 
 // aggregate (count 2): both partners sum, on an even par-3 so net = gross
-let agg={}; fill(agg,'r2','ml',3); fill(agg,'r2','tr',3); fill(agg,'r2','ms',3); fill(agg,'r2','cw',5);
-const ar = matchResult(['ml','tr'],['ms','cw'], R('r2'), agg, {}, 2);
+let agg={}; fill(agg,'r2','ml',3); fill(agg,'r2','al',3); fill(agg,'r2','ms',3); fill(agg,'r2','cw',5);
+const ar = matchResult(['ml','al'],['ms','cw'], R('r2'), agg, {}, 2);
 eq([ar.up>0, ar.final, ar.aPts], [true,true,1], 'aggregate: A (3+3=6) beats B (3+5=8) every hole');
 
 // best-2-of-4 round (par-3 even) — worth 2 pts, auto
-let b2={}; ['ml','tr','jg','jv'].forEach(id=>fill(b2,'r2',id,2)); ['ms','cw','nm','jw'].forEach(id=>fill(b2,'r2',id,4));
+let b2={}; ['ml','al','jg','jv'].forEach(id=>fill(b2,'r2',id,2)); ['ms','cw','nm','jw'].forEach(id=>fill(b2,'r2',id,4));
 const cb = cupStandings(ROUNDS, b2, {}, {});
 eq([cb.a, cb.b], [2,0], 'best-2-of-4 par-3 round auto-awards its 2 points to the winner');
 
@@ -144,21 +144,21 @@ eq([mh[0].a, mh[0].b, mh[0].w, mh[0].up], [4,6,'a',1], 'match hole 1: ms net 4 b
 
 // ---- pairings ----
 section('Ryder Cup pairings');
-eq(defaultPairs('fourball',{}), ['ml','tr','ms','cw','jg','jv','nm','jw'], 'default team pairs by index');
-eq(defaultPairs('singles',{}), ['ml','ms','tr','cw','jg','nm','jv','jw'], 'default singles 1v1, 2v2...');
-const cp=['ml','jv','ms','jw','tr','jg','cw','nm'];
+eq(defaultPairs('fourball',{}), ['ml','jg','ms','cw','al','jv','nm','jw'], 'default team pairs by index');
+eq(defaultPairs('singles',{}), ['ml','ms','jg','cw','al','nm','jv','jw'], 'default singles 1v1, 2v2...');
+const cp=['ml','jv','ms','jw','al','jg','cw','nm'];
 let pf=pairsFor(R('r1'),{pairs:{r1:cp}});
 eq([pf.custom, pf.list], [true, cp], 'saved pairing is used');
 const rm=roundMatches(R('r1'), {}, {pairs:{r1:cp}});
-eq([rm[0].a, rm[0].b, rm[1].a, rm[1].b], [['ml','jv'],['ms','jw'],['tr','jg'],['cw','nm']], 'matches built from saved pairing');
-pf=pairsFor(R('r1'),{pairs:{r1:['ml','ml','ms','jw','tr','jg','cw','nm']}});
+eq([rm[0].a, rm[0].b, rm[1].a, rm[1].b], [['ml','jv'],['ms','jw'],['al','jg'],['cw','nm']], 'matches built from saved pairing');
+pf=pairsFor(R('r1'),{pairs:{r1:['ml','ml','ms','jw','al','jg','cw','nm']}});
 eq([pf.custom, pf.invalid], [false, true], 'duplicate player → falls back to default');
 pf=pairsFor(R('r1'),{pairs:{r1:cp}, teams:{ml:'B',ms:'A'}});
 eq(pf.custom, false, 'team change that breaks a pairing → falls back to default');
-const sp=['jv','ms','ml','jw','tr','nm','jg','cw'];
+const sp=['jv','ms','ml','jw','al','nm','jg','cw'];
 const rs=roundMatches(R('r6'), {}, {pairs:{r6:sp}});
-eq(rs.map(m=>m.a[0]+'-'+m.b[0]), ['jv-ms','ml-jw','tr-nm','jg-cw'], 'custom singles matchups');
-eq(roundMatches(R('r1'), {}, {pairs:{r6:sp}})[0].a, ['ml','tr'], 'pairs are per round');
+eq(rs.map(m=>m.a[0]+'-'+m.b[0]), ['jv-ms','ml-jw','al-nm','jg-cw'], 'custom singles matchups');
+eq(roundMatches(R('r1'), {}, {pairs:{r6:sp}})[0].a, ['ml','jg'], 'pairs are per round');
 
 // ---- player card ----
 section('Player card');
@@ -306,7 +306,7 @@ section('Seed data realism');
   eq([mb.cupFinal, mb.leader, mb.per.ml.teamWon], [true,'A',true], 'A sweeps: Cup final, share won');
   eq(mb.per.ml.grand, mb.per.ml.total + 300, 'won share counts in the grand total');
   eq(PLAYERS.reduce((a,p)=>a+mb.per[p.id].grand,0), 2400, 'grand totals add to the $2,400 pot');
-  let sc2={}; fill(sc2,'r1','ml',3); fill(sc2,'r1','tr',3); fill(sc2,'r1','ms',5); fill(sc2,'r1','cw',5);   // A up 1 match, nothing else
+  let sc2={}; fill(sc2,'r1','ml',3); fill(sc2,'r1','al',3); fill(sc2,'r1','ms',5); fill(sc2,'r1','cw',5);   // A up 1 match, nothing else
   const mb2=moneyBoard(sc2,{},{});
   eq([mb2.cupFinal, !!mb2.per.ml.teamWon, mb2.per.ml.teamShare], [false,false,300], 'leading but not clinched: projected, not won');
 }

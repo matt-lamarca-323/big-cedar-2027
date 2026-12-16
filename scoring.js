@@ -2,13 +2,13 @@
 // Imported by live.html and unit-tested by test-scoring.mjs so the math
 // is verified independently of the UI.
 
-import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261216b';
-export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261216b';
+import { COURSE_DATA, TEE_SETS, DEFAULT_TEE, LEGACY_TEE } from './courses.js?v=20261216c';
+export { COURSE_DATA, TEE_SETS, DEFAULT_TEE } from './courses.js?v=20261216c';
 
 export const PLAYERS = [
   {id:'ml',name:'Matty L',index:-0.8,team:'A'},
-  {id:'tr',name:'Trey',index:8.0,team:'A'},
   {id:'jg',name:'Jason',index:11.7,team:'A'},
+  {id:'al',name:'Al',index:13.0,team:'A'},
   {id:'jv',name:'Joel',index:14.3,team:'A'},
   {id:'ms',name:'Matt S',index:0.1,team:'B'},
   {id:'cw',name:'Chris',index:5.9,team:'B'},

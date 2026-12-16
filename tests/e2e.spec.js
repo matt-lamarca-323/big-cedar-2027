@@ -650,8 +650,8 @@ test('Me tab: where the logged-in player stands in every competition', async ({p
 });
 
 test('a remembered player reopens the app on Me', async ({page})=>{
-  await login(page,'tr');
+  await login(page,'al');
   await page.reload();
   await expect(page.locator('#tabs button[data-tab="me"]')).toHaveAttribute('aria-selected','true');
-  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Trey');
+  await expect(page.locator('#pane-me .mehd h2')).toHaveText('Al');
 });
