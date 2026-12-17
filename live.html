@@ -367,9 +367,11 @@
   .bigpop .pop{font-size:32px;line-height:20px;color:var(--stroke);font-weight:900;letter-spacing:2px}
   .bigpop.give{border-color:var(--brass);color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--card))}
   .gps{margin:8px 0 2px}
-  .gslope{display:inline-flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12.5px;color:var(--muted);
+  .gslope{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;margin:2px 0 6px;font-size:12.5px;color:var(--muted);
     border:0;background:none;padding:2px 4px;font-family:inherit;cursor:pointer;border-radius:8px}
+  .gslope .gtx{white-space:nowrap}
   .gslope .more{font-size:10.5px;color:var(--pinet);font-weight:700;text-decoration:underline}
+  .gslw{display:block}                     /* own line: never shares a row with the stroke box */
   .gmap{margin:4px auto 10px;max-width:320px;text-align:center}
   .gmap canvas{display:block;margin:0 auto;touch-action:manipulation}
   .gmap .edge{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:2px 0}
@@ -738,15 +740,15 @@ function slopeHtml(r){
   const rot={back:0,right:90,front:180,left:270}[g.fall]||0;
   const word=g.pct<1.5?'nearly flat':g.pct<3?'gentle':g.pct<4.5?'moderate':'steep';
   const dir={back:'away from you',front:'toward you',left:'left',right:'right'}[g.fall];
-  return `<button class="gslope" id="gslope" aria-expanded="${greenMapOpen}" title="${word} slope · best-fit slope of the whole green · ${g.rise} ft high to low · ${g.pin}% flat enough for a pin · from USGS lidar">
+  return `<div class="gslw"><button class="gslope" id="gslope" aria-expanded="${greenMapOpen}" title="${word} slope · best-fit slope of the whole green · ${g.rise} ft high to low · ${g.pin}% flat enough for a pin · from USGS lidar">
     <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><ellipse cx="15" cy="12" rx="13" ry="10" fill="color-mix(in srgb,var(--good) 18%,transparent)" stroke="var(--good)" stroke-width="1.5"/>
     <g transform="rotate(${rot} 15 12)"><path d="M15 18 V6 M10.5 10.5 L15 6 L19.5 10.5" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
-    <span>Green falls <b>${dir}</b> · ${g.pct}%${g.rise>=1?` · ${Math.round(g.rise)} ft`:''}</span>${g.tier?'<span class="tier">tiered</span>':''}<span class="more">${greenMapOpen?'hide':'map'}</span></button>
+    <span class="gtx">Falls <b>${dir}</b> · ${g.pct}%${g.rise>=1?` · ${Math.round(g.rise)} ft`:''}</span>${g.tier?'<span class="tier">tiered</span>':''}<span class="more">${greenMapOpen?'hide':'map'}</span></button>
     ${greenMapOpen?`<div class="gmap" id="gmap"><div class="edge">back</div><canvas id="gmc" aria-label="Height map of the green"></canvas><div class="edge">front · you approach from here</div>
       <div class="leg"><span>low</span><span class="ramp"><i style="width:120px;background:linear-gradient(90deg,${gmRamp().join(',')})"></i></span><span>high${g.rise>=1?` +${g.rise} ft`:''}</span></div>
       <div class="leg">arrows run downhill · a line every ${gmStepIn(g.rise)} in of height</div>
       <div class="info" id="gmi">${meOnGreen?esc(meOnGreen.msg):'Tap the green for the height and slope there'}</div>
-      <button class="gme" id="gme">📍 Where am I on this green?</button></div>`:''}`;
+      <button class="gme" id="gme">📍 Where am I on this green?</button></div>`:''}</div>`;
 }
 // Height colours: blue = low, red = high, through a neutral grey at mid-height (green-book convention).
 // Each mode has its own stops so the mid-grey sits close to the card and the ends stay strong.

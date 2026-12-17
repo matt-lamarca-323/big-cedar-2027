@@ -700,7 +700,7 @@ test('green slope shows on the hole card (free, pre-computed) and needs no GPS',
   await login(page,'ms');
   await tab(page,'enter');
   const gs = page.locator('#pane-enter .gslope');
-  await expect(gs).toContainText('Green falls right');        // Payne's #1: 3.2%, falls right, tiered
+  await expect(gs).toContainText('Falls right');        // Payne's #1: 3.2%, falls right, tiered
   await expect(gs).toContainText('3.2%');
   await expect(gs.locator('.tier')).toHaveText('tiered');
   await expect(page.locator('#gpsbtn')).toHaveCount(0);      // GPS still off: slope is independent of it
