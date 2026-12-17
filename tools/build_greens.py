@@ -4,7 +4,8 @@
   Elevations                  : USGS 3D Elevation Program 1 m lidar via the 3DEPElevation
                                 ImageServer getSamples service (public domain), hundreds of points per request
 
-Writes ../greens.js  (GREENS[rid][hole] = {pct, fall, cmp, rise, tier, pin, area})
+Writes ../greens.js     (GREENS[rid][hole] = {pct, fall, cmp, rise, tier, pin, area})
+   and ../greenmaps.js  (GREENMAPS[rid][hole] = height grid turned so the approach is at the bottom)
 
   python tools/build_greens.py <cache_dir>
 
@@ -105,7 +106,7 @@ def elev_many(pts):
                                    'geometryType': 'esriGeometryMultipoint', 'returnFirstValueOnly': 'true', 'f': 'json'}).encode()
     for attempt in range(5):
       try:
-        d = json.load(urllib.request.urlopen(urllib.request.Request(SAMPLES, data=body, headers=UA), timeout=90))
+        d = json.load(urllib.request.urlopen(urllib.request.Request(SAMPLES, data=body, headers=UA), timeout=45))
         for smp in d['samples']:
           try: out[i0 + smp['locationId']] = float(smp['value'])
           except (TypeError, ValueError): pass
@@ -153,6 +154,34 @@ def slope(poly, approach_from):
               pin=int(round(100*(loc <= 3).mean())), p95=round(float(np.percentile(loc, 95)), 1),
               area=round(len(pts)*STEP*STEP*1.19599))
 
+B36 = '0123456789abcdefghijklmnopqrstuvwxyz'
+def heat(poly, approach_from, step=1.5):
+  """Height grid in the approach frame: rows run back (top) to front, columns left to right.
+  Heights are cm above the green's low point, 2 base-36 chars per cell, '--' = off the green."""
+  lat0 = sum(p[0] for p in poly) / len(poly); lon0 = sum(p[1] for p in poly) / len(poly)
+  ky, kx = 111320, 111320 * math.cos(math.radians(lat0))
+  ap = math.atan2((lon0-approach_from[1])*kx, (lat0-approach_from[0])*ky)       # radians, compass
+  dx, dy = math.sin(ap), math.cos(ap)          # toward the back of the green
+  rx, ry = math.cos(ap), -math.sin(ap)         # to the right, seen from the approach
+  uv = [(((p[1]-lon0)*kx)*rx + ((p[0]-lat0)*ky)*ry, ((p[1]-lon0)*kx)*dx + ((p[0]-lat0)*ky)*dy) for p in poly]
+  umin, umax = min(u for u, _ in uv), max(u for u, _ in uv); vmin, vmax = min(v for _, v in uv), max(v for _, v in uv)
+  W = int(math.ceil((umax-umin)/step)) + 1; H = int(math.ceil((vmax-vmin)/step)) + 1
+  cells, ll = [], []
+  for r in range(H):                            # r = 0 is the back
+    v = vmax - r*step
+    for c in range(W):
+      u = umin + c*step
+      inside_uv = inside(v, u, [(q[1], q[0]) for q in uv])
+      cells.append(inside_uv)
+      if inside_uv:
+        x, y = u*rx + v*dx, u*ry + v*dy
+        ll.append((lat0 + y/ky, lon0 + x/kx))
+  zs = iter(elev_many(ll)); Z = [next(zs) if ins else None for ins in cells]
+  lo = min(z for z in Z if z is not None)
+  enc = ''.join('--' if z is None else (lambda n: B36[n//36] + B36[n%36])(min(1295, int(round((z-lo)*100)))) for z in Z)
+  return dict(lat=round(lat0, 7), lon=round(lon0, 7), brg=round(math.degrees(ap) % 360, 1),
+              s=step, u0=round(umin, 2), v0=round(vmax, 2), w=W, h=H, z=enc)
+
 def main():
   d = overpass()
   holes, greens = [], []
@@ -164,7 +193,7 @@ def main():
     elif t.get('golf') == 'green' and len(g) >= 4:
       greens.append(dict(id=w['id'], poly=g, c=(sum(p[0] for p in g)/len(g), sum(p[1] for p in g)/len(g))))
   print(len(holes), 'holes,', len(greens), 'greens in OSM')
-  out = {}
+  out, maps = {}, {}
   for ch in chains(holes):
     m = match(ch)
     if not m or m[1] > 40: print('skip chain of', len(ch), m); continue
@@ -173,13 +202,23 @@ def main():
       gr = [x for x in greens if inside(*h['green'], x['poly'])] or sorted(greens, key=lambda x: M(x['c'], h['green']))[:1]
       if not gr or M(gr[0]['c'], h['green']) > 60: print('  no green for', h['ref']); continue
       s = slope(gr[0]['poly'], h['prev'])
-      if s: out.setdefault(rid, {})[int(h['ref'])] = s
+      if s:
+        out.setdefault(rid, {})[int(h['ref'])] = s
+        t0 = time.time(); maps.setdefault(rid, {})[int(h['ref'])] = heat(gr[0]['poly'], h['prev'])
+        print(f"  {NAME[rid]} #{h['ref']}: {s['pct']}% {s['fall']}, map {maps[rid][int(h['ref'])]['w']}x{maps[rid][int(h['ref'])]['h']} in {time.time()-t0:.1f}s", flush=True)
   if 'r2' in out: out['r4'] = out['r2']                         # Mountain Top played twice
+  if 'r2' in maps: maps['r4'] = maps['r2']
   hdr = ('// Green slopes, pre-computed by tools/build_greens.py — free data, no API calls at runtime.\n'
          '// Outlines: © OpenStreetMap contributors (ODbL). Elevation: USGS 3D Elevation Program 1 m lidar (public domain).\n'
          '// pct = best-fit slope %, fall = side it falls to seen from the approach, rise = ft high-to-low,\n'
          '// tier = >=5% of the green steeper than 8%, pin = % of green at or under 3%.\n')
   open(OUT, 'w', encoding='utf-8', newline='\n').write(hdr + 'export const GREENS = ' + json.dumps(out, separators=(',', ':')) + ';\n')
+  mhdr = ('// Green height maps, pre-computed by tools/build_greens.py (loaded only when a map is opened).\n'
+          '// Outlines: © OpenStreetMap contributors (ODbL). Elevation: USGS 3D Elevation Program 1 m lidar (public domain).\n'
+          '// Grid is turned so the approach is at the bottom: row 0 = back of the green. lat/lon = centre, brg = compass\n'
+          '// bearing from the approach toward the back, s = cell size (m), u0/v0 = left/back edge offsets (m),\n'
+          '// z = 2 base-36 chars per cell, cm above the green\'s low point, "--" = off the green.\n')
+  open(OUT.replace('greens.js', 'greenmaps.js'), 'w', encoding='utf-8', newline='\n').write(mhdr + 'export const GREENMAPS = ' + json.dumps(maps, separators=(',', ':')) + ';\n')
   print('wrote', OUT, {k: len(v) for k, v in out.items()})
 
 if __name__ == '__main__': main()

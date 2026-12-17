@@ -367,7 +367,17 @@
   .bigpop .pop{font-size:32px;line-height:20px;color:var(--stroke);font-weight:900;letter-spacing:2px}
   .bigpop.give{border-color:var(--brass);color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--card))}
   .gps{margin:8px 0 2px}
-  .gslope{display:inline-flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
+  .gslope{display:inline-flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12.5px;color:var(--muted);
+    border:0;background:none;padding:2px 4px;font-family:inherit;cursor:pointer;border-radius:8px}
+  .gslope .more{font-size:10.5px;color:var(--pinet);font-weight:700;text-decoration:underline}
+  .gmap{margin:4px auto 10px;max-width:320px;text-align:center}
+  .gmap canvas{display:block;margin:0 auto;touch-action:manipulation}
+  .gmap .edge{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:2px 0}
+  .gmap .leg{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10.5px;color:var(--muted);margin-top:5px;white-space:nowrap}
+  .gmap .leg .ramp{display:flex;height:10px;border-radius:3px;overflow:hidden}
+  .gmap .leg .ramp i{width:14px}
+  .gmap .info{font-size:12px;color:var(--ink);min-height:16px;margin-top:4px}
+  .gmap .gme{margin-top:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;font-size:12px;border-radius:999px;padding:4px 12px}
   .gslope svg{flex:none}
   .gslope b{color:var(--ink);font-weight:700}
   .gslope .tier{border:1px solid var(--brass);color:var(--brass);border-radius:5px;padding:0 5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
@@ -692,6 +702,7 @@ let expandedMoney=null;
 // no calls unless Setup's switch is on, only on a tap, and a repeat tap on the same hole
 // within ~10 yd / 3 min reuses the last answer.
 let gpsRes={}, gpsBusy=false;
+let greenMapOpen=false, GMAPS=null, meOnGreen=null;   // green height map (free, lazy-loaded greenmaps.js)
 const GPS_REUSE_M=9, GPS_REUSE_MS=180000;
 const gpsOn=()=>!!(META.gps&&META.gps.on);
 const gpsUrl=()=>window.__GPS_STUB__?'stub':(window.GPS_PROXY||'');
@@ -725,10 +736,71 @@ function slopeHtml(r){
   const rot={back:0,right:90,front:180,left:270}[g.fall]||0;
   const word=g.pct<1.5?'nearly flat':g.pct<3?'gentle':g.pct<4.5?'moderate':'steep';
   const dir={back:'away from you',front:'toward you',left:'left',right:'right'}[g.fall];
-  return `<div class="gslope" title="${word} slope · best-fit slope of the whole green · ${g.rise} ft high to low · ${g.pin}% flat enough for a pin · from USGS lidar">
+  return `<button class="gslope" id="gslope" aria-expanded="${greenMapOpen}" title="${word} slope · best-fit slope of the whole green · ${g.rise} ft high to low · ${g.pin}% flat enough for a pin · from USGS lidar">
     <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><ellipse cx="15" cy="12" rx="13" ry="10" fill="color-mix(in srgb,var(--good) 18%,transparent)" stroke="var(--good)" stroke-width="1.5"/>
     <g transform="rotate(${rot} 15 12)"><path d="M15 18 V6 M10.5 10.5 L15 6 L19.5 10.5" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
-    <span>Green falls <b>${dir}</b> · ${g.pct}%${g.rise>=1?` · ${Math.round(g.rise)} ft`:''}</span>${g.tier?'<span class="tier">tiered</span>':''}</div>`;
+    <span>Green falls <b>${dir}</b> · ${g.pct}%${g.rise>=1?` · ${Math.round(g.rise)} ft`:''}</span>${g.tier?'<span class="tier">tiered</span>':''}<span class="more">${greenMapOpen?'hide':'map'}</span></button>
+    ${greenMapOpen?`<div class="gmap" id="gmap"><div class="edge">back</div><canvas id="gmc" aria-label="Height map of the green"></canvas><div class="edge">front · you approach from here</div>
+      <div class="leg"><span>low</span><span class="ramp">${gmRamp().map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>high${g.rise>=1?` +${g.rise} ft`:''}</span></div>
+      <div class="leg">arrows run downhill · thin lines step every ${g.rise>=1?Math.max(1,Math.round(g.rise*12/8)):1} in</div>
+      <div class="info" id="gmi">${meOnGreen?esc(meOnGreen.msg):'Tap the green for the height and slope there'}</div>
+      <button class="gme" id="gme">📍 Where am I on this green?</button></div>`:''}`;
+}
+// one-hue sequential ramp (low = recedes toward the card, high = strong), its own steps per mode
+const gmDark=()=>{ const c=getComputedStyle(document.documentElement).getPropertyValue('--card').trim(); const m=c.match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
+  return m? (parseInt(m[1],16)*.3+parseInt(m[2],16)*.59+parseInt(m[3],16)*.11)<90 : false; };
+const gmRamp=()=>gmDark()
+  ? ['#1E2C22','#253A2C','#2E4B37','#386044','#447752','#548F62','#6DAA7A','#93CBA0']
+  : ['#E8F1E2','#D0E4C7','#B4D4A8','#93C089','#70A86B','#4D8B53','#2F6B3F','#1C4633'];
+function gmDecode(m){ const z=[]; for(let i=0;i<m.z.length;i+=2){ const t=m.z.substr(i,2); z.push(t==='--'?null:parseInt(t,36)); } return z; }
+function gmMeCell(m,pos){                       // phone position -> grid cell (col,row) in the approach frame
+  const ky=111320, kx=111320*Math.cos(m.lat*Math.PI/180), a=m.brg*Math.PI/180;
+  const x=(pos.lon-m.lon)*kx, y=(pos.lat-m.lat)*ky, u=x*Math.cos(a)-y*Math.sin(a), v=x*Math.sin(a)+y*Math.cos(a);
+  return {c:(u-m.u0)/m.s, r:(m.v0-v)/m.s, d:Math.hypot(x,y)};
+}
+function drawGreenMap(r){
+  const cv=document.getElementById('gmc'); if(!cv) return;
+  if(!GMAPS){ import('./greenmaps.js?v=20261217b').then(mod=>{ GMAPS=mod.GREENMAPS; drawGreenMap(r); }).catch(()=>{ const i=document.getElementById('gmi'); if(i) i.textContent='Map didn’t load — check your connection.'; }); return; }
+  const m=GMAPS[r.id]&&GMAPS[r.id][selHole]; if(!m) return;
+  const z=gmDecode(m), W=m.w, H=m.h, max=Math.max(1,...z.filter(v=>v!=null));
+  const cs=Math.max(5,Math.min(12,Math.floor(280/W),Math.floor(210/H))), dpr=window.devicePixelRatio||1;   // fits ~280×210 so the keypad stays in view
+  cv.width=W*cs*dpr; cv.height=H*cs*dpr; cv.style.width=W*cs+'px'; cv.style.height=H*cs+'px';
+  const x=cv.getContext('2d'); x.scale(dpr,dpr);
+  const ramp=gmRamp(), NB=ramp.length, band=v=>Math.min(NB-1,Math.floor(v/max*NB)), at=(c,rr)=>c<0||rr<0||c>=W||rr>=H?null:z[rr*W+c];
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  for(let rr=0;rr<H;rr++) for(let c=0;c<W;c++){ const v=at(c,rr); if(v==null) continue; x.fillStyle=ramp[band(v)]; x.fillRect(c*cs,rr*cs,cs+.5,cs+.5); }
+  // contour lines between bands + the green's edge
+  x.lineWidth=1; x.strokeStyle=gmDark()?'rgba(231,233,222,.35)':'rgba(24,36,29,.28)'; x.beginPath();
+  for(let rr=0;rr<H;rr++) for(let c=0;c<W;c++){ const v=at(c,rr); if(v==null) continue;
+    const e=at(c+1,rr), s2=at(c,rr+1);
+    if(e!=null&&band(e)!==band(v)){ x.moveTo((c+1)*cs,rr*cs); x.lineTo((c+1)*cs,(rr+1)*cs); }
+    if(s2!=null&&band(s2)!==band(v)){ x.moveTo(c*cs,(rr+1)*cs); x.lineTo((c+1)*cs,(rr+1)*cs); } }
+  x.stroke();
+  x.lineWidth=1.5; x.strokeStyle=css('--good'); x.beginPath();
+  for(let rr=0;rr<H;rr++) for(let c=0;c<W;c++){ if(at(c,rr)==null) continue;
+    if(at(c-1,rr)==null){x.moveTo(c*cs,rr*cs);x.lineTo(c*cs,(rr+1)*cs);} if(at(c+1,rr)==null){x.moveTo((c+1)*cs,rr*cs);x.lineTo((c+1)*cs,(rr+1)*cs);}
+    if(at(c,rr-1)==null){x.moveTo(c*cs,rr*cs);x.lineTo((c+1)*cs,rr*cs);} if(at(c,rr+1)==null){x.moveTo(c*cs,(rr+1)*cs);x.lineTo((c+1)*cs,(rr+1)*cs);} }
+  x.stroke();
+  // downhill arrows every 3 cells (local gradient)
+  const grad=(c,rr)=>{ const l=at(c-1,rr),R=at(c+1,rr),u=at(c,rr-1),d=at(c,rr+1); if([l,R,u,d].some(v=>v==null)) return null;
+    return {gx:(R-l)/(2*m.s*100), gy:(d-u)/(2*m.s*100)}; };     // m per m; +gx = higher to the right, +gy = higher toward the front
+  const ink=css('--ink'), halo=css('--card');
+  for(let rr=1;rr<H-1;rr+=3) for(let c=1;c<W-1;c+=3){ const g=grad(c,rr); if(!g) continue;
+    const sl=Math.hypot(g.gx,g.gy); if(sl<.005) continue;
+    const ux=-g.gx/sl, uy=-g.gy/sl, L=cs*Math.min(1.4,.55+sl*12), cx=(c+.5)*cs, cy=(rr+.5)*cs;
+    const tip=[cx+ux*L/2, cy+uy*L/2], tail=[cx-ux*L/2, cy-uy*L/2], hx=-uy, hy=ux, hs=Math.max(2.5,cs*.28);
+    for(const [col,w] of [[halo,3.2],[ink,1.4]]){ x.strokeStyle=col; x.lineWidth=w; x.lineCap='round'; x.beginPath();
+      x.moveTo(...tail); x.lineTo(...tip); x.moveTo(tip[0]-ux*hs+hx*hs*.7, tip[1]-uy*hs+hy*hs*.7); x.lineTo(...tip); x.lineTo(tip[0]-ux*hs-hx*hs*.7, tip[1]-uy*hs-hy*hs*.7); x.stroke(); } }
+  // you-are-here
+  if(meOnGreen&&meOnGreen.cell){ const {c,r:rw}=meOnGreen.cell; if(c>=-1&&rw>=-1&&c<=W&&rw<=H){
+    const px=(c+.5)*cs, py=(rw+.5)*cs, acc=Math.min(60,(meOnGreen.acc||8)/m.s*cs);
+    x.fillStyle='rgba(51,140,237,.18)'; x.beginPath(); x.arc(px,py,acc,0,7); x.fill();
+    x.fillStyle='#338ced'; x.strokeStyle='#fff'; x.lineWidth=2; x.beginPath(); x.arc(px,py,5,0,7); x.fill(); x.stroke(); } }
+  cv.onclick=e=>{ const b=cv.getBoundingClientRect(), c=Math.floor((e.clientX-b.left)/cs), rr=Math.floor((e.clientY-b.top)/cs), v=at(c,rr), i=document.getElementById('gmi');
+    if(!i) return; if(v==null){ i.textContent='That’s off the green'; return; }
+    const g=grad(c,rr), sl=g?Math.hypot(g.gx,g.gy)*100:null;
+    const dir=g&&sl>=.5?(Math.abs(g.gx)>Math.abs(g.gy)?(g.gx>0?'left':'right'):(g.gy>0?'toward the back':'toward you')):'';
+    i.textContent=`${(v/30.48).toFixed(1)} ft above the low point${sl!=null?` · ${sl.toFixed(1)}% here${dir?`, falls ${dir}`:''}`:''}`; };
 }
 function gpsHtml(r){
   if(!gpsReady()) return '';
@@ -1518,8 +1590,18 @@ function renderEnter(el){
     writeMeta({keepers:{[r.id]:{[k]:groupOf(r.id,k).filter(x=>x!==ME)}}}).then(render); };
   const tt=el.querySelector('#teetog'); if(tt) tt.onclick=()=>{ teeOpen=!(tt.getAttribute('aria-expanded')==='true'); render(); };
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
-  el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; render(); });
+  el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; meOnGreen=null; render(); });
   const gb=el.querySelector('#gpsbtn'); if(gb) gb.onclick=()=>gpsFetch(r.id,selHole,!!gb.dataset.force);
+  const gsb=el.querySelector('#gslope'); if(gsb) gsb.onclick=()=>{ greenMapOpen=!greenMapOpen; meOnGreen=null; render(); };
+  const gme=el.querySelector('#gme'); if(gme) gme.onclick=async()=>{   // phone GPS only — free, no GolfKit
+    gme.disabled=true; gme.textContent='📍 Locating…';
+    try{ const pos=await gpsPos(); const ensure=GMAPS?Promise.resolve():import('./greenmaps.js?v=20261217b').then(mod=>{GMAPS=mod.GREENMAPS;});
+      await ensure; const m=GMAPS[r.id]&&GMAPS[r.id][selHole]; const cell=gmMeCell(m,pos);
+      const on=cell.c>=-1&&cell.r>=-1&&cell.c<=m.w+1&&cell.r<=m.h+1;
+      meOnGreen={cell:on?cell:null, acc:pos.acc, msg: on?`That’s you (±${Math.round((pos.acc||8)*1.09)} yds)`:`You’re ${Math.round(cell.d*1.0936)} yds from the middle of this green`};
+    }catch(e){ meOnGreen={msg:e.message||'Couldn’t get your location'}; }
+    render(); };
+  if(greenMapOpen) drawGreenMap(r);
   el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
   // swipe left/right on the hole card
   const hc=el.querySelector('#hcard'); let x0=null;

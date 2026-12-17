@@ -707,3 +707,23 @@ test('green slope shows on the hole card (free, pre-computed) and needs no GPS',
   await page.locator('#pane-enter button[data-r="r5"]').click(); // Cliffhangers: not in OpenStreetMap -> nothing shown
   await expect(gs).toHaveCount(0);
 });
+
+test('green height map: opens from the slope line, tap shows height, "where am I" places you (phone GPS only)', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'enter');
+  await page.locator('#gslope').click();
+  const cv = page.locator('#gmc');
+  await expect(cv).toBeVisible();
+  const box = await cv.boundingBox(); expect(box.width).toBeGreaterThan(120);
+  await cv.click({position:{x:box.width/2, y:box.height/2}});
+  await expect(page.locator('#gmi')).toContainText('ft above the low point');
+  const c = await page.evaluate(async()=>{ const m=(await import('./greenmaps.js?v=20261217b')).GREENMAPS.r1[1]; return {lat:m.lat,lon:m.lon}; });
+  await page.evaluate(c=>{ window.__GPS_POS__={...c, acc:5}; }, c);
+  await page.locator('#gme').click();
+  await expect(page.locator('#gmi')).toContainText('That’s you');
+  await page.evaluate(()=>{ window.__GPS_POS__={lat:36.5612,lon:-93.1968}; });   // course centre, ~200 yds away
+  await page.locator('#gme').click();
+  await expect(page.locator('#gmi')).toContainText('yds from the middle of this green');
+  await page.locator('#gslope').click();                 // hide
+  await expect(cv).toHaveCount(0);
+});
