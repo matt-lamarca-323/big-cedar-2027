@@ -722,7 +722,7 @@ test('green height map: opens from the slope line, tap shows height, "where am I
   const box = await cv.boundingBox(); expect(box.width).toBeGreaterThan(120);
   await cv.click({position:{x:box.width/2, y:box.height/2}});
   await expect(page.locator('#gmi')).toContainText('ft above the low point');
-  const c = await page.evaluate(async()=>{ const m=(await import('./greenmaps.js?v=20261217c')).GREENMAPS.r1[1]; return {lat:m.lat,lon:m.lon}; });
+  const c = await page.evaluate(async()=>{ const m=(await import('./greenmaps.js?v=20261217d')).GREENMAPS.r1[1]; return {lat:m.lat,lon:m.lon}; });
   await page.evaluate(c=>{ window.__GPS_POS__={...c, acc:5}; }, c);
   await page.locator('#gme').click();
   await expect(page.locator('#gmi')).toContainText('That’s you');
@@ -757,9 +757,14 @@ test('test mode: "pretend I’m on this hole" drives yardages and Where-am-I wit
   await expect(page.locator('button[data-pre="out"]')).toHaveText('150 yds out');       // Payne's #1, 393 yds -> 150 out
   await expect(page.locator('#pane-enter .gpsr b.c')).toHaveText('150');
   const b = await page.evaluate(()=>window.__gpsLog[0]);
-  const m = await page.evaluate(async()=>(await import('./greenmaps.js?v=20261217c')).GREENMAPS.r1[1]);
+  const m = await page.evaluate(async()=>(await import('./greenmaps.js?v=20261217d')).GREENMAPS.r1[1]);
   const yd = Math.hypot((b.lat-m.lat)*111320, (b.lon-m.lon)*111320*Math.cos(m.lat*Math.PI/180))/0.9144;
   expect(Math.abs(yd-150)).toBeLessThan(2);                                              // sent a spot 150 yds short of the green
+  await page.locator('button[data-pre="tee"]').click();
+  await page.locator('#gpsbtn').click();
+  await expect.poll(()=>page.evaluate(()=>window.__gpsLog.length)).toBe(2);
+  const tee = await page.evaluate(()=>window.__gpsLog[1]);
+  expect([+tee.lat.toFixed(5), +tee.lon.toFixed(5)]).toEqual([36.56107, -93.19955]);       // Payne's #1 tee (OSM, matches GolfKit)
   await page.locator('button[data-pre="green"]').click();
   await page.locator('#gslope').click();
   await page.locator('#gme').click();

@@ -198,12 +198,16 @@ def outlines_only():
   """Add outlines to an existing greenmaps.js from the cached OSM reply (no elevation calls)."""
   path = OUT.replace('greens.js', 'greenmaps.js'); txt = open(path, encoding='utf-8').read()
   head, body = txt.split('export const GREENMAPS = ', 1); maps = json.loads(body.rstrip().rstrip(';'))
-  greens = [[(p['lat'], p['lon']) for p in w['geometry']] for w in overpass()['elements'] if w.get('tags', {}).get('golf') == 'green' and len(w.get('geometry', [])) >= 4]
+  els = overpass()['elements']
+  greens = [[(p['lat'], p['lon']) for p in w['geometry']] for w in els if w.get('tags', {}).get('golf') == 'green' and len(w.get('geometry', [])) >= 4]
+  lines = [[(p['lat'], p['lon']) for p in w['geometry']] for w in els if w.get('tags', {}).get('golf') == 'hole' and len(w.get('geometry', [])) >= 2]
   n = 0
   for rid, holes in maps.items():
     for hole, m in holes.items():
       g = min(greens, key=lambda g: M((sum(p[0] for p in g)/len(g), sum(p[1] for p in g)/len(g)), (m['lat'], m['lon'])))
       if M((sum(p[0] for p in g)/len(g), sum(p[1] for p in g)/len(g)), (m['lat'], m['lon'])) < 1: m['o'] = outline(g, m); n += 1
+      ln = min(lines, key=lambda L: M(L[-1], (m['lat'], m['lon'])))      # the hole line that ends on this green: tee -> green
+      if M(ln[-1], (m['lat'], m['lon'])) < 40: m['ln'] = [[round(a, 6), round(b, 6)] for a, b in ln]
   open(path, 'w', encoding='utf-8', newline='\n').write(head + 'export const GREENMAPS = ' + json.dumps(maps, separators=(',', ':')) + ';\n')
   print('outlines added:', n)
 

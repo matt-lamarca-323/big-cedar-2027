@@ -804,7 +804,7 @@ function gmMeCell(m,pos){                       // phone position -> grid cell (
 }
 function drawGreenMap(r){
   const cv=document.getElementById('gmc'); if(!cv) return;
-  if(!GMAPS){ import('./greenmaps.js?v=20261217c').then(mod=>{ GMAPS=mod.GREENMAPS; drawGreenMap(r); }).catch(()=>{ const i=document.getElementById('gmi'); if(i) i.textContent='Map didn’t load — check your connection.'; }); return; }
+  if(!GMAPS){ import('./greenmaps.js?v=20261217d').then(mod=>{ GMAPS=mod.GREENMAPS; drawGreenMap(r); }).catch(()=>{ const i=document.getElementById('gmi'); if(i) i.textContent='Map didn’t load — check your connection.'; }); return; }
   const m=GMAPS[r.id]&&GMAPS[r.id][selHole]; if(!m) return;
   const fld=gmField(m), {W,H,max,at}=fld, o=m.o||[];
   const cs=Math.max(5,Math.min(12,Math.floor(280/W),Math.floor(210/H))), dpr=window.devicePixelRatio||1;   // fits ~280×210 so the keypad stays in view
@@ -864,20 +864,32 @@ function drawGreenMap(r){
 }
 async function setPretend(r,hh,where){
   if(where==='off'){ pretend=null; meOnGreen=null; render(); return; }
-  if(!GMAPS){ try{ GMAPS=(await import('./greenmaps.js?v=20261217c')).GREENMAPS; }catch(e){} }
+  if(!GMAPS){ try{ GMAPS=(await import('./greenmaps.js?v=20261217d')).GREENMAPS; }catch(e){} }
   const m=GMAPS&&GMAPS[r.id]&&GMAPS[r.id][selHole];
   if(!m){ pretend={rid:r.id,hole:selHole,lat:null,lon:null,label:'no map data for this hole'}; render(); return; }
-  const yds = where==='green' ? 0 : Math.min(150, Math.round((hh.yds||200)*0.6));   // short holes: 60% of the way
-  const a=m.brg*Math.PI/180, d=yds*0.9144, kx=111320*Math.cos(m.lat*Math.PI/180);     // step back from the green toward the approach
-  pretend={rid:r.id, hole:selHole, lat:m.lat-Math.cos(a)*d/111320, lon:m.lon-Math.sin(a)*d/kx,
-           label: where==='green' ? 'on the green' : `${yds} yds out`};
+  const kx=111320*Math.cos(m.lat*Math.PI/180), dm=(p,q)=>Math.hypot((p[0]-q[0])*111320,(p[1]-q[1])*kx);
+  const ln=m.ln;                                    // OpenStreetMap hole line, tee -> green
+  let lat, lon, label;
+  if(where==='tee'){
+    if(ln){ [lat,lon]=ln[0]; } else { const a=m.brg*Math.PI/180, d=(hh.yds||300)*0.9144; lat=m.lat-Math.cos(a)*d/111320; lon=m.lon-Math.sin(a)*d/kx; }
+    label='on the tee';
+  } else if(where==='green'){ lat=m.lat; lon=m.lon; label='on the green'; }
+  else {
+    const yds=Math.min(150, Math.round((hh.yds||200)*0.6)); let left=yds*0.9144;   // walk back along the hole line from the green
+    if(ln){ const L=[[m.lat,m.lon],...ln.slice(0,-1).reverse()]; [lat,lon]=L[L.length-1];
+      for(let i=0;i<L.length-1;i++){ const seg=dm(L[i],L[i+1]); if(seg>=left){ const t=left/seg; lat=L[i][0]+(L[i+1][0]-L[i][0])*t; lon=L[i][1]+(L[i+1][1]-L[i][1])*t; break; } left-=seg; } }
+    else { const a=m.brg*Math.PI/180; lat=m.lat-Math.cos(a)*left/111320; lon=m.lon-Math.sin(a)*left/kx; }
+    label=`${yds} yds out`;
+  }
+  pretend={rid:r.id, hole:selHole, lat, lon, label};
   meOnGreen=null; render();
 }
 function pretendHtml(r){
   if(!SANDBOX||!ME) return '';
   const on=pretendHere();
   return `<div class="pretend">🧪 <b>Test</b> · pretend I’m
-    <button data-pre="out" aria-pressed="${on&&pretend.label!=='on the green'}">${on&&pretend.label.endsWith('out')?esc(pretend.label):'out in the fairway'}</button>
+    <button data-pre="tee" aria-pressed="${on&&pretend.label==='on the tee'}">on the tee</button>
+    <button data-pre="out" aria-pressed="${on&&pretend.label.endsWith('out')}">${on&&pretend.label.endsWith('out')?esc(pretend.label):'in the fairway'}</button>
     <button data-pre="green" aria-pressed="${on&&pretend.label==='on the green'}">on the green</button>
     ${on?'<button data-pre="off">stop</button>':''}${on&&pretend.lat==null?`<small>${esc(pretend.label)}</small>`:''}</div>`;
 }
@@ -1678,7 +1690,7 @@ function renderEnter(el){
   const gsb=el.querySelector('#gslope'); if(gsb) gsb.onclick=()=>{ greenMapOpen=!greenMapOpen; meOnGreen=null; render(); };
   const gme=el.querySelector('#gme'); if(gme) gme.onclick=async()=>{   // phone GPS only — free, no GolfKit
     gme.disabled=true; gme.textContent='📍 Locating…';
-    try{ const pos=await gpsPos(); const ensure=GMAPS?Promise.resolve():import('./greenmaps.js?v=20261217c').then(mod=>{GMAPS=mod.GREENMAPS;});
+    try{ const pos=await gpsPos(); const ensure=GMAPS?Promise.resolve():import('./greenmaps.js?v=20261217d').then(mod=>{GMAPS=mod.GREENMAPS;});
       await ensure; const m=GMAPS[r.id]&&GMAPS[r.id][selHole]; const cell=gmMeCell(m,pos);
       const on=cell.c>=-1&&cell.r>=-1&&cell.c<=m.w+1&&cell.r<=m.h+1;
       meOnGreen={cell:on?cell:null, acc:pos.acc, msg: on?`That’s you (±${Math.round((pos.acc||8)*1.09)} yds)`:`You’re ${Math.round(cell.d*1.0936)} yds from the middle of this green`};
