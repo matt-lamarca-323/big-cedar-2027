@@ -367,6 +367,10 @@
   .bigpop .pop{font-size:32px;line-height:20px;color:var(--stroke);font-weight:900;letter-spacing:2px}
   .bigpop.give{border-color:var(--brass);color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--card))}
   .gps{margin:8px 0 2px}
+  .gslope{display:inline-flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
+  .gslope svg{flex:none}
+  .gslope b{color:var(--ink);font-weight:700}
+  .gslope .tier{border:1px solid var(--brass);color:var(--brass);border-radius:5px;padding:0 5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
   .gpsbtn{border:1px solid var(--pine);background:var(--paper);color:var(--pine);font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px}
   .gpsbtn:disabled{opacity:.6}
   .gpsr{display:inline-flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
@@ -644,7 +648,8 @@
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
 import * as S from './scoring.js?v=20261216c';
-import { seedCard } from './seed.js?v=20261216c';   // bump ?v= on each deploy so phones never mix old/new files
+import { seedCard } from './seed.js?v=20261216c';
+import { GREENS } from './greens.js?v=20261217a';   // pre-computed green slopes (tools/build_greens.py)   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
 { const hl=document.getElementById('homelink'); if(hl && location.search) hl.href='index.html'+location.search; }
 const {PLAYERS,ROUNDS,SESSION_LABEL,SESSION_PTS,CLINCH,TOTAL_PTS,idx,fmtIdx,fmtPar} = S;
@@ -712,6 +717,18 @@ async function gpsFetch(rid,hole,force){
     gpsRes[k] = j&&j.ok ? {...j,lat:pos.lat,lon:pos.lon,at:Date.now()} : {ok:false,err:(j&&j.message)||'No yardage right now',at:Date.now()};
   }catch(e){ gpsRes[k]={ok:false,err:e.message||String(e),at:Date.now()}; }
   finally{ gpsBusy=false; render(); }
+}
+// Green slope: free, pre-computed (OSM outlines + USGS lidar). Arrow points the way the green falls,
+// drawn as if you're looking at the green from the fairway (back = up the screen).
+function slopeHtml(r){
+  const g=GREENS[r.id]&&GREENS[r.id][selHole]; if(!g) return '';
+  const rot={back:0,right:90,front:180,left:270}[g.fall]||0;
+  const word=g.pct<1.5?'nearly flat':g.pct<3?'gentle':g.pct<4.5?'moderate':'steep';
+  const dir={back:'away from you',front:'toward you',left:'left',right:'right'}[g.fall];
+  return `<div class="gslope" title="${word} slope · best-fit slope of the whole green · ${g.rise} ft high to low · ${g.pin}% flat enough for a pin · from USGS lidar">
+    <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><ellipse cx="15" cy="12" rx="13" ry="10" fill="color-mix(in srgb,var(--good) 18%,transparent)" stroke="var(--good)" stroke-width="1.5"/>
+    <g transform="rotate(${rot} 15 12)"><path d="M15 18 V6 M10.5 10.5 L15 6 L19.5 10.5" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <span>Green falls <b>${dir}</b> · ${g.pct}%${g.rise>=1?` · ${Math.round(g.rise)} ft`:''}</span>${g.tier?'<span class="tier">tiered</span>':''}</div>`;
 }
 function gpsHtml(r){
   if(!gpsReady()) return '';
@@ -1464,6 +1481,7 @@ function renderEnter(el){
       <div class="hmid">
         <div class="hno">Hole <b>${selHole}</b></div>
         <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
+        ${slopeHtml(r)}
         ${gpsHtml(r)}
         ${popBig}
         <div class="hscore">${hasv?markHtml(+v,hh.par):'<span class="ph">–</span>'}</div>
@@ -1473,6 +1491,7 @@ function renderEnter(el){
     </div>
     <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}" class="${k===hh.par?'par':''}">${k}</button>`).join('')}
       <button data-k="back" class="sm">⌫ clear</button><button data-k="10">10</button><button data-k="next" class="sm">next ›</button></div></section>
+    ${GREENS[r.id]?`<p class="hint" style="text-align:center;font-size:10.5px;margin:14px 0 0">Green slopes: USGS 3D Elevation Program lidar · green outlines © OpenStreetMap contributors</p>`:''}
 `;
   el.innerHTML=html;
   el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ enterFor=b.dataset.for===ME?null:b.dataset.for; selHole=1; teeOpen=null; render(); });

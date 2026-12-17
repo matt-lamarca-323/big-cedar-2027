@@ -695,3 +695,15 @@ test('GPS setup switch is admin-only', async ({page})=>{
   await tab(page,'setup');
   await expect(page.locator('button[data-gps="on:true"]')).toBeDisabled();
 });
+
+test('green slope shows on the hole card (free, pre-computed) and needs no GPS', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'enter');
+  const gs = page.locator('#pane-enter .gslope');
+  await expect(gs).toContainText('Green falls right');        // Payne's #1: 3.2%, falls right, tiered
+  await expect(gs).toContainText('3.2%');
+  await expect(gs.locator('.tier')).toHaveText('tiered');
+  await expect(page.locator('#gpsbtn')).toHaveCount(0);      // GPS still off: slope is independent of it
+  await page.locator('#pane-enter button[data-r="r5"]').click(); // Cliffhangers: not in OpenStreetMap -> nothing shown
+  await expect(gs).toHaveCount(0);
+});
