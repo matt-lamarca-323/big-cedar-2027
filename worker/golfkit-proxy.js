@@ -132,7 +132,15 @@ export default {
       wantPlays ? gk(env, 'get_plays_like', at) : Promise.resolve(null),
     ]);
     if (gd.status === 402) return no('credit', 'GolfKit credit is used up', 402, origin);
-    if (gd.status !== 200) return no('golfkit', (gd.body.error && gd.body.error.message) || ('GolfKit error ' + gd.status), 502, origin);
+    if (gd.status !== 200) {
+      const e = gd.body.error || {}, msg = e.message || ('GolfKit error ' + gd.status);
+      const far = /^wrong_hole/.test(msg) || e.code === 'wrong_hole';
+      const m = msg.match(/is (\d+) yards from/), yds = m ? Number(m[1]) : null;
+      return json({ ok: false, code: far ? 'far' : 'golfkit', charged: e.charged === true,
+        message: far ? (yds && yds > 2000 ? 'You’re not at the course — yardages work once you’re on the hole.'
+                                          : `You don’t look like you’re on hole ${hole} — check the hole number.`)
+                     : msg }, 200, origin);
+    }
 
     const d = gd.body.data || {}, p = pl && pl.status === 200 ? (pl.body.data || {}) : null;
     const usage = (pl && pl.body && pl.body.usage) || gd.body.usage || {};
