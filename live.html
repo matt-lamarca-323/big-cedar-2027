@@ -430,6 +430,11 @@
   .hml .hk{display:inline-block;min-width:52px;font-weight:700;color:#a8873a}
   .hml .hk.w{color:#2f73c6}
   .hml .none{border:0;text-align:center}
+  .hmleg{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:6px 0 0}
+  .hmleg .k{display:inline-block;font:700 10.5px system-ui,sans-serif;border-radius:99px;padding:2px 6px;margin-left:6px;border:1px solid var(--line)}
+  .hmleg .k:first-child{margin-left:0}
+  .hmleg .s{background:#fff;color:#111a14}.hmleg .b{background:#e9d8a6;color:#3b2f10;border-color:#e9d8a6}.hmleg .w{background:#2f73c6;color:#fff;border-color:#2f73c6}
+  .hmleg .t{background:#22301f;color:#fff;border-color:#22301f}
   .hmsrc{font-size:10px;color:var(--muted);text-align:center;margin-top:6px}
   .gslw{display:block}                     /* own line: never shares a row with the stroke box */
   .gmap{margin:4px auto 10px;max-width:320px;text-align:center}
@@ -947,6 +952,7 @@ function holeMapPanel(r){
   return `<div class="hmap"><div class="hmcw"><canvas id="hmc"></canvas><button class="hmz" id="hmz">${hmWhole?'⤡ from me':'⤢ whole hole'}</button>
       <div class="hmzb"><button id="hmzi" aria-label="zoom in">+</button><button id="hmzo" aria-label="zoom out">−</button></div></div>
       <div class="hmi" id="hmi">Loading the map…</div><div class="hml" id="hml"></div>
+      <div class="hmleg"><span class="k s">183</span> your shot <span class="k b">212</span> bunker carry <span class="k w">186</span> water carry <span class="k t">◎</span> target</div>
       <div class="hmsrc">Tap to drop a target ◎, drag it to move · pinch, scroll or +/− to zoom · drag to look around · aerial photo USDA NAIP · outlines © OpenStreetMap contributors · heights USGS lidar</div></div>`;
 }
 async function drawHoleMap(r,hh){
@@ -989,9 +995,12 @@ async function drawHoleMap(r,hh){
   let taken=[];                                                  // label boxes already placed (no overlaps)
   const box=(txt,x,y,big)=>{ ctx.font=`700 ${big?13:11}px system-ui,sans-serif`; const w=ctx.measureText(txt).width+(big?12:9), h=big?20:16; return [x-w/2-1,y-h/2-1,x+w/2+1,y+h/2+1]; };
   const free=b=>!taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1]);
-  function pill(txt,x,y,big){ ctx.font=`700 ${big?13:11}px system-ui,sans-serif`; const w=ctx.measureText(txt).width+(big?12:9), h=big?20:16;
-    ctx.fillStyle='rgba(16,24,18,.82)'; ctx.beginPath(); ctx.roundRect(x-w/2,y-h/2,w,h,h/2); ctx.fill();
-    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,x,y+0.5); }
+  // label styles: your shot = white, bunker carry = sand, water carry = blue (key under the map)
+  const PILL={shot:['#ffffff','#111a14'], b:['#e9d8a6','#3b2f10'], w:['#2f73c6','#ffffff']};
+  function pill(txt,x,y,big,kind){ ctx.font=`700 ${big?13:11}px system-ui,sans-serif`; const w=ctx.measureText(txt).width+(big?12:9), h=big?20:16;
+    const [bg,fg]=PILL[kind||(big?'shot':'b')];
+    ctx.save(); ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=4; ctx.fillStyle=bg; ctx.beginPath(); ctx.roundRect(x-w/2,y-h/2,w,h,h/2); ctx.fill(); ctx.restore();
+    ctx.fillStyle=fg; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,x,y+0.5); }
   function paint(){
     if(!document.body.contains(cv)) return;
     setView(); ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1010,14 +1019,14 @@ async function drawHoleMap(r,hh){
     const main = hmTarget ? [[String(d1),...mid([me.x,me.y],T)],[String(d2),...mid(T,G)]] : [[String(d1),...mid([me.x,me.y],G)]];
     for(const [t,x,y] of main) taken.push(box(t,x,y,true));          // the shot distances win any clash
     for(const h of hz){ const x=X(h.at[0]); let y=Y(h.at[1])-11;
-      for(const dy of [0,-18,18,-36]){ const b=box(String(h.carry),x,y+dy); if(free(b)){ taken.push(b); pill(String(h.carry),x,y+dy); break; } } }
+      for(const dy of [0,-18,18,-36]){ const b=box(String(h.carry),x,y+dy); if(free(b)){ taken.push(b); pill(String(h.carry),x,y+dy,false,h.kind==='Water'?'w':'b'); break; } } }
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(X(0),Y(H.L),3.5,0,7); ctx.fill();
     if(hmTarget){ ctx.strokeStyle='#fff'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(X(T[0]),Y(T[1]),11,0,7); ctx.stroke();
       ctx.beginPath(); ctx.arc(X(T[0]),Y(T[1]),2.5,0,7); ctx.fillStyle='#fff'; ctx.fill(); }
     if(me.src==='gps'){ ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),8,0,7); ctx.fillStyle='#fff'; ctx.fill();
       ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),5.5,0,7); ctx.fillStyle='#1a73e8'; ctx.fill(); }
     else { ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),7,0,7); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#22301f'; ctx.lineWidth=2; ctx.stroke(); }
-    for(const [t,x,y] of main) pill(t,x,y,true);
+    for(const [t,x,y] of main) pill(t,x,y,true,'shot');
     const zM=hZ(H,me.x,me.y), zT=hZ(H,T[0],T[1]), pl=zM!=null&&zT!=null? Math.round(d1+(zT-zM)*1.0936) : null;
     const from= me.src==='gps' ? 'from you' : 'from the tee';
     const i=document.getElementById('hmi');
