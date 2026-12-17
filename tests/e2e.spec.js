@@ -764,7 +764,8 @@ test('test mode: "pretend I’m on this hole" drives yardages and Where-am-I wit
   await page.locator('#gpsbtn').click();
   await expect.poll(()=>page.evaluate(()=>window.__gpsLog.length)).toBe(2);
   const tee = await page.evaluate(()=>window.__gpsLog[1]);
-  expect([+tee.lat.toFixed(5), +tee.lon.toFixed(5)]).toEqual([36.56107, -93.19955]);       // Payne's #1 tee (OSM, matches GolfKit)
+  const tyd = Math.hypot((tee.lat-m.lat)*111320, (tee.lon-m.lon)*111320*Math.cos(m.lat*Math.PI/180))/0.9144;
+  expect(Math.abs(tyd-393)).toBeLessThan(8);                                             // the group's tees (393 on the card), not the tips
   await page.locator('button[data-pre="green"]').click();
   await page.locator('#gslope').click();
   await page.locator('#gme').click();

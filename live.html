@@ -869,18 +869,17 @@ async function setPretend(r,hh,where){
   if(!m){ pretend={rid:r.id,hole:selHole,lat:null,lon:null,label:'no map data for this hole'}; render(); return; }
   const kx=111320*Math.cos(m.lat*Math.PI/180), dm=(p,q)=>Math.hypot((p[0]-q[0])*111320,(p[1]-q[1])*kx);
   const ln=m.ln;                                    // OpenStreetMap hole line, tee -> green
+  // walk back from the green centre along the hole line (OSM, tee -> green) by `yds`; straight back if no line
+  const back=yds=>{ let left=yds*0.9144;
+    if(ln){ const L=[[m.lat,m.lon],...ln.slice(0,-1).reverse()]; let q=L[L.length-1];
+      for(let i=0;i<L.length-1;i++){ const seg=dm(L[i],L[i+1]); if(seg>=left){ const t=left/seg; return [L[i][0]+(L[i+1][0]-L[i][0])*t, L[i][1]+(L[i+1][1]-L[i][1])*t]; } left-=seg; }
+      const [a,b]=L[L.length-2]||[m.lat,m.lon], seg=dm([a,b],q)||1;                 // past the line's start: keep going the same way
+      return [q[0]+(q[0]-a)*left/seg, q[1]+(q[1]-b)*left/seg]; }
+    const a=m.brg*Math.PI/180; return [m.lat-Math.cos(a)*left/111320, m.lon-Math.sin(a)*left/kx]; };
   let lat, lon, label;
-  if(where==='tee'){
-    if(ln){ [lat,lon]=ln[0]; } else { const a=m.brg*Math.PI/180, d=(hh.yds||300)*0.9144; lat=m.lat-Math.cos(a)*d/111320; lon=m.lon-Math.sin(a)*d/kx; }
-    label='on the tee';
-  } else if(where==='green'){ lat=m.lat; lon=m.lon; label='on the green'; }
-  else {
-    const yds=Math.min(150, Math.round((hh.yds||200)*0.6)); let left=yds*0.9144;   // walk back along the hole line from the green
-    if(ln){ const L=[[m.lat,m.lon],...ln.slice(0,-1).reverse()]; [lat,lon]=L[L.length-1];
-      for(let i=0;i<L.length-1;i++){ const seg=dm(L[i],L[i+1]); if(seg>=left){ const t=left/seg; lat=L[i][0]+(L[i+1][0]-L[i][0])*t; lon=L[i][1]+(L[i+1][1]-L[i][1])*t; break; } left-=seg; } }
-    else { const a=m.brg*Math.PI/180; lat=m.lat-Math.cos(a)*left/111320; lon=m.lon-Math.sin(a)*left/kx; }
-    label=`${yds} yds out`;
-  }
+  if(where==='tee'){ [lat,lon]=back(hh.yds||300); label='on the tee'; }               // the tees this group plays (scorecard yards)
+  else if(where==='green'){ lat=m.lat; lon=m.lon; label='on the green'; }
+  else { const yds=Math.min(150, Math.round((hh.yds||200)*0.6)); [lat,lon]=back(yds); label=`${yds} yds out`; }
   pretend={rid:r.id, hole:selHole, lat, lon, label};
   meOnGreen=null; render();
 }
