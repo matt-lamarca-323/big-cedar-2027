@@ -821,3 +821,18 @@ test('free yardages + hole map: worked out on the phone, tap to check a layup, S
   await page.locator('#pane-enter button[data-r="r5"]').click();          // Cliffhangers: no map data -> no free yardage button
   await expect(page.locator('#gpsbtn')).toHaveCount(0);
 });
+
+test('pretend tee and free yardages follow a tee change', async ({page})=>{
+  await login(page,'jw');                                                   // Johnny W plays the Whites
+  await tab(page,'enter');
+  const card = async()=>+(await page.locator('#pane-enter .hmeta').textContent()).match(/(\d+) yds/)[1];
+  const white = await card();
+  await page.locator('button[data-pre="tee"]').click();
+  const c = page.locator('#pane-enter .gpsr .act b.c');
+  await expect.poll(async()=>Math.abs(+(await c.textContent())-white)).toBeLessThan(8);   // shows on its own (free)
+  await page.locator('.mytee button[data-mytee="Blue"]').click();
+  const blue = await card(); expect(blue).not.toBe(white);
+  await expect.poll(async()=>Math.abs(+(await c.textContent())-blue)).toBeLessThan(8);    // moved back with the tees
+  await page.locator('#hmtog').click();
+  await expect(page.locator('#hmi')).toContainText(String(+(await c.textContent())));      // map measures from the same spot
+});

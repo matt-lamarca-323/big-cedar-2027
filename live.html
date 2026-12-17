@@ -761,7 +761,10 @@ async function gpsFetch(rid,hole,force){
   const k=rid+':'+hole; gpsBusy=true; render();
   try{
     const pos=await gpsPos(), prev=gpsRes[k];
-    if(!gpsOn()){ const H=await holeData(rid,hole); gpsRes[k]={...freeYards(H,pos,hole),lat:pos.lat,lon:pos.lon,at:Date.now()}; hmMe=null; return; }
+    if(!gpsOn()){ const H=await holeData(rid,hole); gpsRes[k]={...freeYards(H,pos,hole),lat:pos.lat,lon:pos.lon,at:Date.now()};
+      const p=hXY(H,pos.lat,pos.lon);                               // the map shows the same spot
+      if(Math.abs(p.x)<H.w+40&&p.y>H.y0-40&&p.y<H.y1+20){ hmFor=k; hmMe={x:p.x,y:p.y,src:'gps',acc:pos.acc}; }
+      return; }
     if(!force&&prev&&prev.ok&&Date.now()-prev.at<GPS_REUSE_MS&&metersBetween(prev,pos)<GPS_REUSE_M){ prev.reused=true; return; }
     const body={mode:SANDBOX?'test':'prod',rid,hole,lat:pos.lat,lon:pos.lon,plays:!!(META.gps&&META.gps.plays)};
     gpsCalls++;
@@ -853,8 +856,9 @@ async function drawHoleMap(r,hh){
   const k=r.id+':'+selHole; let H;
   try{ H=await holeData(r.id,selHole); }catch(e){ const i=document.getElementById('hmi'); if(i) i.textContent=e.message; return; }
   if(hmFor!==k){ hmFor=k; hmTarget=null; hmMe=null; }
+  if(hmMe&&hmMe.src==='tee'&&hmMe.yds!==hh.yds){ hmMe=null; hmTarget=null; }   // tees changed
   if(!hmMe){                                                    // start at the group's tee; move to you if your GPS puts you on this hole
-    const [tx,ty]=hTee(H,hh.yds); hmMe={x:tx,y:ty,src:'tee'};
+    const [tx,ty]=hTee(H,hh.yds); hmMe={x:tx,y:ty,src:'tee',yds:hh.yds};
     if(!hmLocating){ hmLocating=true; gpsPos().then(pos=>{ const p=hXY(H,pos.lat,pos.lon);
         if(Math.abs(p.x)<H.w+40&&p.y>H.y0-40&&p.y<H.y1+20&&hmFor===k){ hmMe={x:p.x,y:p.y,src:'gps',acc:pos.acc}; hmTarget=null; paint(); } })
       .catch(()=>{}).finally(()=>{ hmLocating=false; }); }
@@ -1060,8 +1064,10 @@ async function setPretend(r,hh,where){
   if(where==='tee'){ [lat,lon]=back(hh.yds||300); label='on the tee'; }               // the tees this group plays (scorecard yards)
   else if(where==='green'){ lat=m.lat; lon=m.lon; label='on the green'; }
   else { const yds=Math.min(150, Math.round((hh.yds||200)*0.6)); [lat,lon]=back(yds); label=`${yds} yds out`; }
-  pretend={rid:r.id, hole:selHole, lat, lon, label}; hmMe=null;
-  meOnGreen=null; render();
+  pretend={rid:r.id, hole:selHole, lat, lon, label, where, yds:hh.yds}; hmMe=null;
+  meOnGreen=null; delete gpsRes[r.id+':'+selHole];                // old yardage was for the old spot
+  render();
+  if(!gpsOn()&&gpsReady()) gpsFetch(r.id,selHole,true);           // free: show the new numbers straight away (GolfKit waits for a tap)
 }
 function pretendHtml(r){
   if(!SANDBOX||!ME) return '';
@@ -1868,6 +1874,8 @@ function renderEnter(el){
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
   el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; meOnGreen=null; render(); });
   const gb=el.querySelector('#gpsbtn'); if(gb) gb.onclick=()=>gpsFetch(r.id,selHole,!!gb.dataset.force);
+  if(pretendHere()&&pretend.where&&pretend.where!=='green'&&pretend.yds!==hh.yds&&!pretendBusy)   // tees changed: move the pretend spot
+    pretendBusy=setPretend(r,hh,pretend.where).finally(()=>{ pretendBusy=null; });
   el.querySelectorAll('button[data-pre]').forEach(b=>b.onclick=()=>{ pretendBusy=setPretend(r,hh,b.dataset.pre).finally(()=>{ pretendBusy=null; }); });
   const gsb=el.querySelector('#gslope'); if(gsb) gsb.onclick=()=>{ greenMapOpen=!greenMapOpen; meOnGreen=null; render(); };
   const gme=el.querySelector('#gme'); if(gme) gme.onclick=async()=>{   // phone GPS only — free, no GolfKit
