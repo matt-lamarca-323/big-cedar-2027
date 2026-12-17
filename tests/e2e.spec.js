@@ -806,6 +806,16 @@ test('free yardages + hole map: worked out on the phone, tap to check a layup, S
   await page.mouse.click(box.x+box.width/2, box.y+box.height*0.55);        // drop a target between you and the green
   await expect(page.locator('#hmi')).toContainText('🎯');
   await expect(page.locator('#hmi')).toContainText('then');
+  const before = await page.locator('#hmi').innerText();
+  const tb = await page.evaluate(()=>document.getElementById('hmc').toDataURL().length);
+  await page.locator('#hmzi').click();                                      // zoom in: picture changes, numbers don't
+  await expect.poll(()=>page.evaluate(()=>document.getElementById('hmc').toDataURL().length)).not.toBe(tb);
+  await expect(page.locator('#hmi')).toHaveText(before);
+  await page.mouse.move(box.x+box.width/2, box.y+box.height*0.3);
+  await page.mouse.down(); await page.mouse.move(box.x+box.width/2+40, box.y+box.height*0.3+60, {steps:5}); await page.mouse.up();
+  await expect(page.locator('#hmi')).toHaveText(before);                    // a drag off the target pans, doesn't move the target
+  await page.mouse.wheel(0, 300);                                           // scroll to zoom out
+  await page.locator('#hmzo').click();
   await page.locator('#hmz').click();                                       // whole hole
   await expect(page.locator('#hmz')).toContainText('from me');
   await page.locator('button[data-pre="tee"]').click();

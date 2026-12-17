@@ -384,6 +384,8 @@
   .hmcw{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#22301f}
   .hmcw canvas{display:block;touch-action:none;cursor:crosshair}
   .hmz{position:absolute;right:8px;top:8px;border:0;border-radius:999px;background:rgba(16,24,18,.78);color:#fff;font-size:11.5px;font-weight:600;padding:4px 10px}
+  .hmzb{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+  .hmzb button{width:36px;height:36px;border:0;border-radius:10px;background:rgba(16,24,18,.78);color:#fff;font-size:20px;font-weight:700;line-height:1}
   .hmi{margin:8px 2px 4px;font-size:13.5px;text-align:center}
   .hmi b{font-family:var(--mono);font-size:17px}
   .hmi .pk{color:var(--brass);font-weight:700;white-space:nowrap}
@@ -779,7 +781,7 @@ async function gpsFetch(rid,hole,force){
 // (OpenStreetMap), lidar heights (USGS). Everything is worked out on the phone: no calls, no cost.
 // Frame per hole: x = metres right of the back-tee->green line, y = metres from the back tee toward the green.
 const HV='20261218a', HDEG=Math.PI*6378137/180;
-let HOLES=null, holeMapOpen=false, hmTarget=null, hmMe=null, hmFor=null, hmWhole=false, hmLocating=false;
+let HOLES=null, holeMapOpen=false, hmTarget=null, hmMe=null, hmFor=null, hmWhole=false, hmLocating=false, hmZ=1, hmPan=[0,0];
 const hmImgs={};
 const holeKey=rid=>rid==='r4'?'r2':rid;                         // Mountain Top twice
 const holeAvail=(rid,h)=>!!(GREENS[rid]&&GREENS[rid][h]);
@@ -847,15 +849,16 @@ function holeMapHtml(r){
 }
 function holeMapPanel(r){
   if(!holeMapOn()||!holeAvail(r.id,selHole)||!holeMapOpen) return '';
-  return `<div class="hmap"><div class="hmcw"><canvas id="hmc"></canvas><button class="hmz" id="hmz">${hmWhole?'⤡ from me':'⤢ whole hole'}</button></div>
+  return `<div class="hmap"><div class="hmcw"><canvas id="hmc"></canvas><button class="hmz" id="hmz">${hmWhole?'⤡ from me':'⤢ whole hole'}</button>
+      <div class="hmzb"><button id="hmzi" aria-label="zoom in">+</button><button id="hmzo" aria-label="zoom out">−</button></div></div>
       <div class="hmi" id="hmi">Loading the map…</div><div class="hml" id="hml"></div>
-      <div class="hmsrc">Tap or drag the map to move the target ◎ · aerial photo USDA NAIP · outlines © OpenStreetMap contributors · heights USGS lidar</div></div>`;
+      <div class="hmsrc">Tap to drop a target ◎, drag it to move · pinch, scroll or +/− to zoom · drag to look around · aerial photo USDA NAIP · outlines © OpenStreetMap contributors · heights USGS lidar</div></div>`;
 }
 async function drawHoleMap(r,hh){
   const cv=document.getElementById('hmc'); if(!cv) return;
   const k=r.id+':'+selHole; let H;
   try{ H=await holeData(r.id,selHole); }catch(e){ const i=document.getElementById('hmi'); if(i) i.textContent=e.message; return; }
-  if(hmFor!==k){ hmFor=k; hmTarget=null; hmMe=null; }
+  if(hmFor!==k){ hmFor=k; hmTarget=null; hmMe=null; hmZ=1; hmPan=[0,0]; }
   if(hmMe&&hmMe.src==='tee'&&hmMe.yds!==hh.yds){ hmMe=null; hmTarget=null; }   // tees changed
   if(!hmMe){                                                    // start at the group's tee; move to you if your GPS puts you on this hole
     const [tx,ty]=hTee(H,hh.yds); hmMe={x:tx,y:ty,src:'tee',yds:hh.yds};
@@ -871,15 +874,20 @@ async function drawHoleMap(r,hh){
   cv.width=cw*dpr; cv.height=ch*dpr; cv.style.height=ch+'px';
   const ctx=cv.getContext('2d');
   let view;
-  function setView(){
+  const SMAX=8;                                                  // most zoomed: 8 px per metre (photo is 2 px/m; more is just blur)
+  function setView(){                                           // base view (you -> green), then the user's zoom + pan on top
     const me=hmMe, top=H.y1-8, bot= hmWhole? H.y0 : Math.max(H.y0, me.y-28);
-    let s=Math.min(4, ch/(top-bot)), span=ch/s, mid=(top+bot)/2;
-    const vy1=Math.min(H.y1, mid+span/2), vy0=vy1-span;
-    const vis=cw/s; let cx=(me.x+0)/2;
-    for(const [lx,ly] of H._ln) if(ly>vy0&&ly<vy1) cx=cx;   // keep the line in view: centre between you and the green
-    if(vis<2*H.w) cx=Math.max(-H.w+vis/2,Math.min(H.w-vis/2,cx)); else cx=0;
-    view={s,vy1,cx};
+    const bs=Math.min(4, ch/(top-bot)), span=ch/bs, mid=(top+bot)/2;
+    const cyb=Math.min(H.y1, mid+span/2)-span/2, vis=cw/bs;
+    const cxb= vis<2*H.w ? Math.max(-H.w+vis/2,Math.min(H.w-vis/2,me.x/2)) : 0;
+    const s=Math.min(SMAX,bs*hmZ);
+    const cx=Math.max(-H.w,Math.min(H.w,cxb+hmPan[0])), cy=Math.max(H.y0,Math.min(H.y1,cyb+hmPan[1]));
+    view={s, cx, vy1:cy+ch/(2*s), bs, cxb, cyb};
   }
+  function zoomAt(f,px,py){ setView(); const w=inv(px,py);
+    hmZ=Math.max(1,Math.min(SMAX/view.bs,hmZ*f)); const s2=Math.min(SMAX,view.bs*hmZ);
+    hmPan=hmZ===1&&f<1?[0,0]:[w.x-(px-cw/2)/s2-view.cxb, w.y+(py-ch/2)/s2-view.cyb]; paint(); }
+  function panBy(dx,dy){ setView(); hmPan=[hmPan[0]-dx/view.s, hmPan[1]+dy/view.s]; paint(); }
   const X=x=>(x-view.cx)*view.s+cw/2, Y=y=>(view.vy1-y)*view.s;
   const inv=(px,py)=>({x:(px-cw/2)/view.s+view.cx, y:view.vy1-py/view.s});
   let taken=[];                                                  // label boxes already placed (no overlaps)
@@ -925,12 +933,27 @@ async function drawHoleMap(r,hh){
       : '<div class="none">No bunkers or water between you and the green</div>';
   }
   paint();
-  const at=e=>{ const b=cv.getBoundingClientRect(); const p=inv(e.clientX-b.left,e.clientY-b.top);
-    hmTarget=[Math.max(-H.w,Math.min(H.w,p.x)), Math.max(H.y0,Math.min(H.y1,p.y))]; paint(); };
-  let down=false;
-  cv.onpointerdown=e=>{ down=true; cv.setPointerCapture(e.pointerId); at(e); };
-  cv.onpointermove=e=>{ if(down) at(e); };
-  cv.onpointerup=cv.onpointercancel=()=>{ down=false; };
+  // tap = drop the target · drag the ◎ = move it · drag elsewhere = pan · pinch / wheel / + − = zoom
+  const loc=e=>{ const b=cv.getBoundingClientRect(); return {x:e.clientX-b.left, y:e.clientY-b.top}; };
+  const setT=p=>{ const w=inv(p.x,p.y); hmTarget=[Math.max(-H.w,Math.min(H.w,w.x)), Math.max(H.y0,Math.min(H.y1,w.y))]; paint(); };
+  const pts=new Map(); let mode=null, start=null, pinch=null;
+  const two=()=>{ const [a,b]=[...pts.values()]; return {d:Math.hypot(a.x-b.x,a.y-b.y)||1, m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}; };
+  cv.onpointerdown=e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(_){} const p=loc(e); pts.set(e.pointerId,p);
+    if(pts.size===2){ mode='pinch'; pinch=two(); return; }
+    if(pts.size>2) return;
+    const T=hmTarget; mode = T&&Math.hypot(p.x-X(T[0]),p.y-Y(T[1]))<30 ? 'target' : 'tap'; start=p; };
+  cv.onpointermove=e=>{ if(!pts.has(e.pointerId)) return; const p=loc(e), prev=pts.get(e.pointerId); pts.set(e.pointerId,p);
+    if(mode==='pinch'&&pts.size===2){ const q=two(); panBy(q.m.x-pinch.m.x,q.m.y-pinch.m.y); zoomAt(q.d/pinch.d,q.m.x,q.m.y); pinch=q; return; }
+    if(mode==='target'){ setT(p); return; }
+    if(mode==='tap'&&Math.hypot(p.x-start.x,p.y-start.y)>6) mode='pan';
+    if(mode==='pan') panBy(p.x-prev.x,p.y-prev.y); };
+  cv.onpointerup=e=>{ const p=pts.get(e.pointerId); if(mode==='tap'&&p) setT(p); pts.delete(e.pointerId);
+    if(!pts.size) mode=null; else if(mode==='pinch') mode='after'; };       // lifting one finger of a pinch doesn't drop a target
+  cv.onpointercancel=e=>{ pts.delete(e.pointerId); if(!pts.size) mode=null; };
+  cv.onwheel=e=>{ e.preventDefault(); const p=loc(e); zoomAt(Math.exp(-e.deltaY*0.002),p.x,p.y); };
+  const zi=document.getElementById('hmzi'), zo=document.getElementById('hmzo');
+  if(zi) zi.onclick=()=>zoomAt(1.6,cw/2,ch/2);
+  if(zo) zo.onclick=()=>zoomAt(1/1.6,cw/2,ch/2);
   const stop=e=>e.stopPropagation();                             // don't let a drag on the map swipe to the next hole
   cv.addEventListener('touchstart',stop,{passive:true}); cv.addEventListener('touchend',stop,{passive:true});
 }
@@ -1888,7 +1911,7 @@ function renderEnter(el){
     render(); };
   if(greenMapOpen) drawGreenMap(r);
   const hmt=el.querySelector('#hmtog'); if(hmt) hmt.onclick=()=>{ holeMapOpen=!holeMapOpen; render(); };
-  const hmz=el.querySelector('#hmz'); if(hmz) hmz.onclick=()=>{ hmWhole=!hmWhole; render(); };
+  const hmz=el.querySelector('#hmz'); if(hmz) hmz.onclick=()=>{ hmWhole=!hmWhole; hmZ=1; hmPan=[0,0]; render(); };
   if(holeMapOpen) drawHoleMap(r,hh);
   el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
   // swipe left/right on the hole card
