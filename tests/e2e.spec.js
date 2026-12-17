@@ -888,3 +888,15 @@ test('score chips: par highlighted but not saved until tapped; full-screen map: 
   await page.keyboard.press('Escape');                                          // Esc on a computer
   await expect(fs).toHaveCount(0);
 });
+
+test('Score tab comes first and a floating button reaches it from any tab (players only)', async ({page})=>{
+  await login(page,'jw');
+  await expect(page.locator('#tabs button').first()).toHaveAttribute('data-tab','enter');
+  const fab = page.locator('#fab');
+  await expect(fab).toBeVisible();
+  await fab.click();
+  await expect(page.locator('#tabs button[data-tab="enter"]')).toHaveAttribute('aria-selected','true');
+  await expect(fab).toBeHidden();                                              // already there
+  await tab(page,'cup');
+  await expect(fab).toBeVisible();
+});

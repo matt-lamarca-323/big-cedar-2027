@@ -63,6 +63,12 @@
   .idxrow small{font-family:var(--mono);font-size:9.5px;color:var(--muted);width:40px}
   .idxnote{font-size:11.5px;color:var(--muted);margin-top:8px}
   .tabs button[aria-selected="true"]{background:var(--pine);color:#F2EFE2;border-color:var(--pine)}
+  .tabs button[data-tab="enter"]{flex:1.35;font-weight:800}
+  .tabs button[data-tab="enter"]:not([aria-selected="true"]){background:var(--brass);border-color:var(--brass);color:#fff}
+  .fab{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0));z-index:40;border:0;border-radius:999px;
+    background:var(--brass);color:#fff;font-weight:800;font-size:15px;padding:13px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+  .fab[hidden]{display:none}
+  body.hasfab #main{padding-bottom:84px}
 
   main{padding:18px 0 60px}
   .pane{display:none}.pane.on{display:block}
@@ -735,16 +741,17 @@
 
 <nav class="tabs" id="tabs" hidden>
   <div class="in">
+    <button data-tab="enter">✏️ Score</button>
     <button data-tab="me">Me</button>
     <button data-tab="lb" aria-selected="true">Board</button>
     <button data-tab="cup">Cup</button>
     <button data-tab="money">Money</button>
     <button data-tab="strokes">Strokes</button>
-    <button data-tab="enter">Enter</button>
     <button data-tab="setup">Setup</button>
   </div>
 </nav>
 
+<button class="fab" id="fab" hidden>✏️ Enter score</button>
 <main class="wrap" id="main" hidden>
   <section class="pane" id="pane-me"></section>
   <section class="pane on" id="pane-lb"></section>
@@ -1451,6 +1458,8 @@ function render(){
   const hideTab=t=>!ME && (t==='me' || (GUEST && (t==='enter'||t==='setup')));
   if(hideTab(active)) active='lb';
   document.querySelectorAll('#tabs button').forEach(b=>{ b.hidden=hideTab(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab===active?'true':'false'); });
+  const fab=document.getElementById('fab'), showFab=!!ME&&active!=='enter';      // one tap to scoring from any tab
+  fab.hidden=!showFab; document.body.classList.toggle('hasfab',showFab);
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
   const pane=document.getElementById('pane-'+active); pane.classList.add('on');
   if(active==='lb') renderLB(pane);
@@ -2274,6 +2283,7 @@ function renderSetupNeeded(){
 }
 
 // ---------- tabs ----------
+document.getElementById('fab').addEventListener('click',()=>{ active='enter'; render(); window.scrollTo(0,0); });
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]'); if(!b)return; active=b.dataset.tab; render();});
 // theme follows system automatically via CSS.
 
