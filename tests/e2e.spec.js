@@ -746,3 +746,24 @@ test('Setup switch hides the green slope and map for everyone', async ({page})=>
   await tab(page,'enter');
   await expect(page.locator('#gslope')).toBeVisible();
 });
+
+test('test mode: "pretend I’m on this hole" drives yardages and Where-am-I without real GPS', async ({page})=>{
+  await page.addInitScript(()=>{ window.__gpsLog=[]; window.__GPS_STUB__=async b=>{ window.__gpsLog.push(b); return {ok:true,front:140,center:150,back:160}; }; });
+  await login(page,'ml');
+  await tab(page,'setup'); await page.locator('button[data-gps="on:true"]').click();
+  await tab(page,'enter');
+  await page.locator('button[data-pre="out"]').click();
+  await expect(page.locator('button[data-pre="out"]')).toHaveText('150 yds out');       // Payne's #1, 393 yds -> 150 out
+  await page.locator('#gpsbtn').click();
+  await expect(page.locator('#pane-enter .gpsr b.c')).toHaveText('150');
+  const b = await page.evaluate(()=>window.__gpsLog[0]);
+  const m = await page.evaluate(async()=>(await import('./greenmaps.js?v=20261217c')).GREENMAPS.r1[1]);
+  const yd = Math.hypot((b.lat-m.lat)*111320, (b.lon-m.lon)*111320*Math.cos(m.lat*Math.PI/180))/0.9144;
+  expect(Math.abs(yd-150)).toBeLessThan(2);                                              // sent a spot 150 yds short of the green
+  await page.locator('button[data-pre="green"]').click();
+  await page.locator('#gslope').click();
+  await page.locator('#gme').click();
+  await expect(page.locator('#gmi')).toContainText('That’s you');
+  await page.locator('button[data-pre="off"]').click();
+  await expect(page.locator('button[data-pre="off"]')).toHaveCount(0);
+});

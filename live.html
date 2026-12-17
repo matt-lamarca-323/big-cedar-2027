@@ -371,6 +371,11 @@
     border:0;background:none;padding:2px 4px;font-family:inherit;cursor:pointer;border-radius:8px}
   .gslope .gtx{white-space:nowrap}
   .gslope .more{font-size:10.5px;color:var(--pinet);font-weight:700;text-decoration:underline}
+  .pretend{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;margin:4px auto 6px;padding:4px 8px;
+    border:1px dashed var(--brass);border-radius:9px;font-size:11.5px;color:var(--muted);max-width:300px}
+  .pretend b{color:var(--brass)}
+  .pretend button{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px}
+  .pretend button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
   .gslw{display:block}                     /* own line: never shares a row with the stroke box */
   .gmap{margin:4px auto 10px;max-width:320px;text-align:center}
   .gmap canvas{display:block;margin:0 auto;touch-action:manipulation}
@@ -386,12 +391,15 @@
   .gpsbtn{border:1px solid var(--pine);background:var(--paper);color:var(--pine);font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px}
   .gpsbtn:disabled{opacity:.6}
   .gpsr{display:inline-flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+  .gpsr .act{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 4px}
+  .gpsr .act .hd{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pinet)}
+  .gpsr .act .bcf{padding-top:2px}
   .gpsr .bcf{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:8px;row-gap:0;padding:6px 14px 6px 12px;font-family:var(--mono)}
   .gpsr .bcf i{font-style:normal;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted);text-align:right;line-height:1}
   .gpsr .bcf b{font-size:17px;line-height:1.15;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
   .gpsr .bcf .c{font-size:30px;line-height:1.05;color:var(--pinet)}
   .gpsr .bcf i.c{font-size:17px;color:var(--pinet)}   /* same face as the centre number, centred on it */
-  .gpsr .pl{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 14px;min-width:84px;
+  .gpsr .pl{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:6px 14px;min-width:84px;
     border-left:1px solid var(--line);background:color-mix(in srgb,var(--brass) 10%,var(--card))}
   .gpsr .pl i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
   .gpsr .pl b{font-family:var(--mono);font-size:34px;line-height:1.05;color:var(--brass);font-variant-numeric:tabular-nums}
@@ -717,7 +725,11 @@ const gpsUrl=()=>window.__GPS_STUB__?'stub':(window.GPS_PROXY||'');
 const gpsReady=()=>gpsOn()&&!!gpsUrl()&&!!ME;
 const metersBetween=(a,b)=>{ const R=6371000, r=x=>x*Math.PI/180, dLa=r(b.lat-a.lat), dLo=r(b.lon-a.lon);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
-const gpsPos=()=> window.__GPS_POS__ ? Promise.resolve(window.__GPS_POS__) : new Promise((ok,bad)=>{
+// Test mode only: a pretend spot on the selected hole (so yardages and "Where am I" can be tried from home).
+let pretend=null;   // {rid, hole, lat, lon, label}
+const pretendHere=()=>SANDBOX&&pretend&&pretend.rid===enterRound&&pretend.hole===selHole;
+const gpsPos=()=> pretendHere() ? Promise.resolve({lat:pretend.lat,lon:pretend.lon,acc:3})
+  : window.__GPS_POS__ ? Promise.resolve(window.__GPS_POS__) : new Promise((ok,bad)=>{
   if(!navigator.geolocation) return bad(new Error('This phone can’t share location'));
   navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
     e=>bad(new Error(e.code===1?'Location is blocked — allow it for this site in your phone’s settings':'Couldn’t get a GPS fix — try again')),
@@ -849,6 +861,25 @@ function drawGreenMap(r){
     const dir=sl>=.5?(Math.abs(g.gx)>Math.abs(g.gy)?(g.gx>0?'left':'right'):(g.gy>0?'toward the back':'toward you')):'';
     i.textContent=`${(v/30.48).toFixed(1)} ft above the low point · ${sl.toFixed(1)}% here${dir?`, falls ${dir}`:''}`; };
 }
+async function setPretend(r,hh,where){
+  if(where==='off'){ pretend=null; meOnGreen=null; render(); return; }
+  if(!GMAPS){ try{ GMAPS=(await import('./greenmaps.js?v=20261217c')).GREENMAPS; }catch(e){} }
+  const m=GMAPS&&GMAPS[r.id]&&GMAPS[r.id][selHole];
+  if(!m){ pretend={rid:r.id,hole:selHole,lat:null,lon:null,label:'no map data for this hole'}; render(); return; }
+  const yds = where==='green' ? 0 : Math.min(150, Math.round((hh.yds||200)*0.6));   // short holes: 60% of the way
+  const a=m.brg*Math.PI/180, d=yds*0.9144, kx=111320*Math.cos(m.lat*Math.PI/180);     // step back from the green toward the approach
+  pretend={rid:r.id, hole:selHole, lat:m.lat-Math.cos(a)*d/111320, lon:m.lon-Math.sin(a)*d/kx,
+           label: where==='green' ? 'on the green' : `${yds} yds out`};
+  meOnGreen=null; render();
+}
+function pretendHtml(r){
+  if(!SANDBOX||!ME) return '';
+  const on=pretendHere();
+  return `<div class="pretend">🧪 <b>Test</b> · pretend I’m
+    <button data-pre="out" aria-pressed="${on&&pretend.label!=='on the green'}">${on&&pretend.label.endsWith('out')?esc(pretend.label):'out in the fairway'}</button>
+    <button data-pre="green" aria-pressed="${on&&pretend.label==='on the green'}">on the green</button>
+    ${on?'<button data-pre="off">stop</button>':''}${on&&pretend.lat==null?`<small>${esc(pretend.label)}</small>`:''}</div>`;
+}
 function gpsHtml(r){
   if(!gpsReady()) return '';
   const g=gpsRes[r.id+':'+selHole];
@@ -860,7 +891,7 @@ function gpsHtml(r){
     const adj = g.playsLike!=null&&g.center!=null ? g.playsLike-g.center : null, pv=x=>x!=null&&adj!=null?x+adj:'–';
     const pl = g.playsLike!=null ? `<div class="pl"><i>plays like</i><div class="bcf"><i>B</i><b>${pv(g.back)}</b><i class="c">C</i><b class="c">${g.playsLike}</b><i>F</i><b>${pv(g.front)}</b></div><small>${slope}</small></div>`
              : (META.gps&&META.gps.plays) ? `<div class="pl na"><i>plays</i><b>–</b><small>on the hole only</small></div>` : '';
-    return `<div class="gps"><div class="gpsr"><div class="bcf"><i>B</i><b>${v(g.back)}</b><i class="c">C</i><b class="c">${v(g.center)}</b><i>F</i><b>${v(g.front)}</b></div>${pl}</div>
+    return `<div class="gps"><div class="gpsr"><div class="act"><i class="hd">actual</i><div class="bcf"><i>B</i><b>${v(g.back)}</b><i class="c">C</i><b class="c">${v(g.center)}</b><i>F</i><b>${v(g.front)}</b></div></div>${pl}</div>
       <div class="gpsmeta">yds to green · ${ago?ago+' min ago':'just now'}${g.reused?' · same spot, no new call':''} · <button id="gpsbtn">update</button></div>
       <div class="gpsmeta">map data © OpenStreetMap contributors</div></div>`; }
   return `<div class="gps"><button class="gpsbtn" id="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<div class="gpserr">${esc(g.err)}</div>`:''}</div>`;
@@ -1602,6 +1633,7 @@ function renderEnter(el){
       <div class="hmid">
         <div class="hno">Hole <b>${selHole}</b></div>
         <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
+        ${pretendHtml(r)}
         ${gpsHtml(r)}
         ${slopeHtml(r)}
         ${popBig}
@@ -1641,6 +1673,7 @@ function renderEnter(el){
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
   el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; meOnGreen=null; render(); });
   const gb=el.querySelector('#gpsbtn'); if(gb) gb.onclick=()=>gpsFetch(r.id,selHole,!!gb.dataset.force);
+  el.querySelectorAll('button[data-pre]').forEach(b=>b.onclick=()=>setPretend(r,hh,b.dataset.pre));
   const gsb=el.querySelector('#gslope'); if(gsb) gsb.onclick=()=>{ greenMapOpen=!greenMapOpen; meOnGreen=null; render(); };
   const gme=el.querySelector('#gme'); if(gme) gme.onclick=async()=>{   // phone GPS only — free, no GolfKit
     gme.disabled=true; gme.textContent='📍 Locating…';
