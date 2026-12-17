@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Big Cedar 2027 — Live Scoring</title>
 <style>
@@ -1340,7 +1343,9 @@ async function init(){
         import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
         import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js'),
       ]);
-      F=fs; const app=initializeApp(cfg); db=fs.getFirestore(app);
+      F=fs; const app=initializeApp(cfg);
+      try{ db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})}); }
+      catch(e){ db=fs.getFirestore(app); }                         // private browsing etc.: no cache, still works
     }catch(e){ document.getElementById('boot').innerHTML='Could not load Firebase. Check your connection and config.<br><small>'+esc(e.message||e)+'</small>'; return; }
   }
 
@@ -1349,7 +1354,9 @@ async function init(){
     document.getElementById('tabs').hidden=false; document.getElementById('main').hidden=false;
     if(!ME && !GUEST) showLogin(); render();};
   let first=false;
-  const kick=()=>{ if(!first){first=true; onFirst(); } else render(); };
+  let pend=false;
+  const kick=()=>{ if(!first){first=true; onFirst(); return; } if(pend) return; pend=true;
+    requestAnimationFrame(()=>{ pend=false; render(); }); };
 
   const {collection,doc,onSnapshot}=F;
   onSnapshot(collection(db,col('scores')),s=>{SCORES={}; s.forEach(d=>SCORES[d.id]=d.data()); kick();}, err=>fail(err));
@@ -1377,12 +1384,14 @@ async function writeCup(rid,obj){
 }
 // ---- scenario seeding (test/e2e modes only) ----
 const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-async function seedRound(rid){
-  const r=ROUNDS.find(x=>x.id===rid);
-  for(const p of PLAYERS){ const holes=seedCard(p,r,META);
-    await F.setDoc(F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes,by:p.id,at:Date.now()}); }
+async function seedRounds(rids){                                   // one batched write (one trip to the server)
+  const docs=[]; for(const rid of rids){ const r=ROUNDS.find(x=>x.id===rid);
+    for(const p of PLAYERS) docs.push([F.doc(db,col('scores'),rid+'__'+p.id), {round:rid,player:p.id,holes:seedCard(p,r,META),by:p.id,at:Date.now()}]); }
+  if(F.writeBatch){ const b=F.writeBatch(db); docs.forEach(([ref,d])=>b.set(ref,d)); await b.commit(); }
+  else await Promise.all(docs.map(([ref,d])=>F.setDoc(ref,d)));
 }
-async function seedTrip(){ for(const r of ROUNDS) await seedRound(r.id); } // every round auto-scores now
+const seedRound=rid=>seedRounds([rid]);
+const seedTrip=()=>seedRounds(ROUNDS.map(r=>r.id));                // every round auto-scores now
 async function clearTest(){
   const dels=[];
   Object.keys(SCORES).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('scores'),k))));
