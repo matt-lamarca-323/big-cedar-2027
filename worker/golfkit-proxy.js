@@ -24,15 +24,15 @@ const COURSES = {                                  // round id -> names to try, 
 };
 let lastSearch = null;                             // raw search replies, returned in debug mode
 
+const cors = origin => ({
+  'access-control-allow-origin': origin || ORIGINS[0],
+  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+  'access-control-max-age': '86400',
+  'vary': 'Origin',
+});
 const json = (obj, status, origin) => new Response(JSON.stringify(obj), {
-  status: status || 200,
-  headers: {
-    'content-type': 'application/json',
-    'access-control-allow-origin': origin || ORIGINS[0],
-    'access-control-allow-methods': 'POST, OPTIONS',
-    'access-control-allow-headers': 'content-type',
-    'vary': 'Origin',
-  },
+  status: status || 200, headers: { 'content-type': 'application/json', ...cors(origin) },
 });
 const no = (code, message, status, origin) => json({ ok: false, code, message }, status || 400, origin);
 
@@ -108,7 +108,7 @@ export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
     const okOrigin = ORIGINS.includes(origin);
-    if (req.method === 'OPTIONS') return okOrigin ? json({}, 204, origin) : new Response(null, { status: 403 });
+    if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: okOrigin ? cors(origin) : {} });  // 204 must have no body
     if (!okOrigin) return no('origin', 'Not allowed', 403);
     if (req.method !== 'POST' || new URL(req.url).pathname !== '/yardage') return no('route', 'POST /yardage only', 404, origin);
     if (!env.GOLFKIT_API_KEY) return no('nokey', 'GolfKit key not set on the worker', 500, origin);
