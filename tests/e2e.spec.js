@@ -669,7 +669,8 @@ test('GPS yardages: switch off = no calls; on = one call per tap, same spot reus
   await page.locator('button[data-gps="on:true"]').click();
   await tab(page,'enter');
   await page.locator('#gpsbtn').click();
-  await expect(page.locator('#pane-enter .gpsr .c b')).toHaveText('151');
+  await expect(page.locator('#pane-enter .gpsr b.c')).toHaveText('151');
+  await expect(page.locator('#pane-enter .gpsr .bcf b')).toHaveText(['160','151','142']);   // B / C / F stacked
   await expect(page.locator('#pane-enter .gpsr .pl')).toHaveCount(0);   // plays-like off
   expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(1);
   const b0=await page.evaluate(()=>window.__gpsLog[0]);

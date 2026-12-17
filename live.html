@@ -369,10 +369,18 @@
   .gps{margin:8px 0 2px}
   .gpsbtn{border:1px solid var(--pine);background:var(--paper);color:var(--pine);font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px}
   .gpsbtn:disabled{opacity:.6}
-  .gpsr{display:inline-flex;gap:12px;align-items:baseline;font-family:var(--mono);font-size:13px;color:var(--muted)}
-  .gpsr b{font-size:20px;color:var(--ink)}
-  .gpsr .c b{font-size:26px;color:var(--pine)}
-  .gpsr .pl b{color:var(--brass)}
+  .gpsr{display:inline-flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+  .gpsr .bcf{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:8px;row-gap:0;padding:6px 14px 6px 12px;font-family:var(--mono)}
+  .gpsr .bcf i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-align:right}
+  .gpsr .bcf b{font-size:17px;line-height:1.15;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  .gpsr .bcf .c{font-size:30px;line-height:1.05;color:var(--pinet)}
+  .gpsr .bcf i.c{font-size:10px;color:var(--pinet)}
+  .gpsr .pl{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 14px;min-width:84px;
+    border-left:1px solid var(--line);background:color-mix(in srgb,var(--brass) 10%,var(--card))}
+  .gpsr .pl i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+  .gpsr .pl b{font-family:var(--mono);font-size:34px;line-height:1.05;color:var(--brass);font-variant-numeric:tabular-nums}
+  .gpsr .pl small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .gpsr .pl.na b{font-size:18px;color:var(--muted)}
   .gpsmeta{font-size:11px;color:var(--muted);margin-top:3px}
   .gpsmeta button{border:0;background:none;color:var(--pine);font-weight:700;font-size:11px;text-decoration:underline;padding:0 2px}
   .gpserr{font-size:12px;color:var(--bad,#b3261e)}
@@ -711,7 +719,10 @@ function gpsHtml(r){
   if(gpsBusy) return `<div class="gps"><button class="gpsbtn" disabled>📍 Getting yardage…</button></div>`;
   if(g&&g.ok){ const ago=Math.max(0,Math.round((Date.now()-g.at)/60000));
     const v=x=>x!=null?x:'–';
-    return `<div class="gps"><div class="gpsr"><span>F <b>${v(g.front)}</b></span><span class="c">C <b>${v(g.center)}</b></span><span>B <b>${v(g.back)}</b></span>${g.playsLike!=null?`<span class="pl">plays <b>${g.playsLike}</b></span>`:''}</div>
+    const el=g.elevFt, slope=el==null||Math.abs(el)<2?'level':`${el<0?'▼':'▲'} ${Math.abs(Math.round(el))} ft ${el<0?'down':'up'}`;
+    const pl = g.playsLike!=null ? `<div class="pl"><i>plays</i><b>${g.playsLike}</b><small>${slope}</small></div>`
+             : (META.gps&&META.gps.plays) ? `<div class="pl na"><i>plays</i><b>–</b><small>on the hole only</small></div>` : '';
+    return `<div class="gps"><div class="gpsr"><div class="bcf"><i>B</i><b>${v(g.back)}</b><i class="c">C</i><b class="c">${v(g.center)}</b><i>F</i><b>${v(g.front)}</b></div>${pl}</div>
       <div class="gpsmeta">yds to green · ${ago?ago+' min ago':'just now'}${g.reused?' · same spot, no new call':''} · <button id="gpsbtn">update</button></div>
       <div class="gpsmeta">map data © OpenStreetMap contributors</div></div>`; }
   return `<div class="gps"><button class="gpsbtn" id="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<div class="gpserr">${esc(g.err)}</div>`:''}</div>`;
