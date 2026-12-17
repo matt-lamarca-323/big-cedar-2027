@@ -816,6 +816,13 @@ test('free yardages + hole map: worked out on the phone, tap to check a layup, S
   await expect(page.locator('#hmi')).toHaveText(before);                    // a drag off the target pans, doesn't move the target
   await page.mouse.wheel(0, 300);                                           // scroll to zoom out
   await page.locator('#hmzo').click();
+  const actual = await page.locator('#hmi').innerText();
+  await page.locator('button[data-hmm="p"]').click();                       // plays-like numbers (free, lidar)
+  await expect(page.locator('#hmi')).toContainText('actual');
+  await expect(page.locator('#hmi')).not.toHaveText(actual);
+  await expect(page.locator('#hml')).toContainText('plays-like yards');
+  await page.locator('button[data-hmm="a"]').click();
+  await expect(page.locator('#hmi')).toHaveText(actual);
   await page.locator('#hmz').click();                                       // whole hole
   await expect(page.locator('#hmz')).toContainText('from me');
   await page.locator('button[data-pre="tee"]').click();

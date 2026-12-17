@@ -419,6 +419,11 @@
   .hmcw{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#22301f}
   .hmcw canvas{display:block;touch-action:none;cursor:crosshair}
   .hmz{position:absolute;right:8px;top:8px;border:0;border-radius:999px;background:rgba(16,24,18,.78);color:#fff;font-size:11.5px;font-weight:600;padding:4px 10px}
+  .hmmode{position:absolute;left:8px;top:8px;display:flex;background:rgba(16,24,18,.78);border-radius:999px;padding:2px}
+  .hmmode button{border:0;background:none;color:#fff;font-size:11.5px;font-weight:600;border-radius:999px;padding:4px 9px}
+  .hmmode button[aria-pressed="true"]{background:#fff;color:#111a14}
+  .hml .plh{border:0;color:var(--brass);font-weight:700;font-size:11px}
+  .hmi .ak{color:var(--muted);font-size:12px;white-space:nowrap}
   .hmzb{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
   .hmzb button{width:36px;height:36px;border:0;border-radius:10px;background:rgba(16,24,18,.78);color:#fff;font-size:20px;font-weight:700;line-height:1}
   .hmi{margin:8px 2px 4px;font-size:13.5px;text-align:center}
@@ -832,6 +837,7 @@ async function gpsFetch(rid,hole,force){
 // (OpenStreetMap), lidar heights (USGS). Everything is worked out on the phone: no calls, no cost.
 // Frame per hole: x = metres right of the back-tee->green line, y = metres from the back tee toward the green.
 const HV='20261218a', HDEG=Math.PI*6378137/180;
+let hmPlays=false;   // hole map numbers: actual (false) or plays like (true, from lidar heights)
 let HOLES=null, holeMapOpen=false, hmTarget=null, hmMe=null, hmFor=null, hmWhole=false, hmLocating=false, hmZ=1, hmPan=[0,0];
 const hmImgs={};
 const holeKey=rid=>rid==='r4'?'r2':rid;                         // Mountain Top twice
@@ -884,13 +890,13 @@ function hTee(H,yds){                                           // the group's t
 function hHazards(H,me){                                        // bunkers & water between you and the back of the green
   const dx=-me.x, dy=H.L-me.y, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, out=[];
   for(const q of H.s){ if(q[0]!=='b'&&q[0]!=='w') continue;
-    let reach=1e9, carry=0, lat=0, n=0, hit=false;
+    let reach=1e9, carry=0, lat=0, n=0, hit=false, rp=null;
     for(let i=1;i<q.length;i+=2){ const px=q[i]-me.x, py=q[i+1]-me.y, a=px*ux+py*uy, l=px*uy-py*ux;
       if(a>5&&a<d+12&&Math.abs(l)<45) hit=true;
-      const r=Math.hypot(px,py); if(a>0){ reach=Math.min(reach,r); carry=Math.max(carry,r); lat+=l; n++; } }
+      const r=Math.hypot(px,py); if(a>0){ if(r<reach){ reach=r; rp=[q[i],q[i+1]]; } carry=Math.max(carry,r); lat+=l; n++; } }
     if(!hit||!n) continue; lat/=n;
     const cx=(()=>{ let bx=0,by=0,bb=-1; for(let i=1;i<q.length;i+=2){ const r=Math.hypot(q[i]-me.x,q[i+1]-me.y); if(r>bb){bb=r;bx=q[i];by=q[i+1];} } return [bx,by]; })();
-    out.push({kind:q[0]==='w'?'Water':'Bunker', side: lat<-12?'left':lat>12?'right':'in line', reach:yd(reach), carry:yd(carry), at:cx}); }
+    out.push({kind:q[0]==='w'?'Water':'Bunker', side: lat<-12?'left':lat>12?'right':'in line', reach:yd(reach), carry:yd(carry), at:cx, rp}); }
   return out.sort((a,b)=>a.reach-b.reach).slice(0,6);
 }
 // ---------- score chips (card + full-screen map) ----------
@@ -950,6 +956,7 @@ function mapTabsHtml(r){                                        // Hole map | Gr
 function holeMapPanel(r){
   if(!holeMapOn()||!holeAvail(r.id,selHole)||!holeMapOpen) return '';
   return `<div class="hmap"><div class="hmcw"><canvas id="hmc"></canvas><button class="hmz" id="hmz">${hmWhole?'⤡ from me':'⤢ whole hole'}</button>
+      <div class="hmmode" role="group" aria-label="numbers"><button data-hmm="a" aria-pressed="${!hmPlays}">Actual</button><button data-hmm="p" aria-pressed="${hmPlays}">Plays like</button></div>
       <div class="hmzb"><button id="hmzi" aria-label="zoom in">+</button><button id="hmzo" aria-label="zoom out">−</button></div></div>
       <div class="hmi" id="hmi">Loading the map…</div><div class="hml" id="hml"></div>
       <div class="hmleg"><span class="k s">183</span> your shot <span class="k b">212</span> bunker carry <span class="k w">186</span> water carry <span class="k t">◎</span> target</div>
@@ -1014,12 +1021,18 @@ async function drawHoleMap(r,hh){
       ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); };
     seg([me.x,me.y],T); if(hmTarget) seg(T,G);
     taken=[];
+    const zM=hZ(H,me.x,me.y), zT=hZ(H,T[0],T[1]), zG=hZ(H,0,H.L);
+    const pf=(d,zTo,zFrom)=>zFrom!=null&&zTo!=null? Math.round(d+(zTo-zFrom)*1.0936) : d;          // 1 yd per yd of drop/climb
+    const show=(d,zTo,zFrom=zM)=>hmPlays? pf(d,zTo,zFrom) : d;
     const d1=yd(Math.hypot(T[0]-me.x,T[1]-me.y)), d2=yd(Math.hypot(T[0],H.L-T[1]));
+    const s1=show(d1,zT), s2=show(d2,zG,zT);
     const mid=(a,b)=>[(X(a[0])+X(b[0]))/2,(Y(a[1])+Y(b[1]))/2];
-    const main = hmTarget ? [[String(d1),...mid([me.x,me.y],T)],[String(d2),...mid(T,G)]] : [[String(d1),...mid([me.x,me.y],G)]];
+    const main = hmTarget ? [[String(s1),...mid([me.x,me.y],T)],[String(s2),...mid(T,G)]] : [[String(s1),...mid([me.x,me.y],G)]];
+    for(const h of hz){ h.c=show(h.carry,hZ(H,h.at[0],h.at[1])); h.r=h.rp?show(h.reach,hZ(H,h.rp[0],h.rp[1])):h.reach; }
+    taken.push([0,0,150,44],[cw-112,0,cw,44],[cw-54,ch-96,cw,ch]);   // keep labels off the map's buttons
     for(const [t,x,y] of main) taken.push(box(t,x,y,true));          // the shot distances win any clash
     for(const h of hz){ const x=X(h.at[0]); let y=Y(h.at[1])-11;
-      for(const dy of [0,-18,18,-36]){ const b=box(String(h.carry),x,y+dy); if(free(b)){ taken.push(b); pill(String(h.carry),x,y+dy,false,h.kind==='Water'?'w':'b'); break; } } }
+      for(const dy of [0,-18,18,-36]){ const b=box(String(h.c),x,y+dy); if(free(b)){ taken.push(b); pill(String(h.c),x,y+dy,false,h.kind==='Water'?'w':'b'); break; } } }
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(X(0),Y(H.L),3.5,0,7); ctx.fill();
     if(hmTarget){ ctx.strokeStyle='#fff'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(X(T[0]),Y(T[1]),11,0,7); ctx.stroke();
       ctx.beginPath(); ctx.arc(X(T[0]),Y(T[1]),2.5,0,7); ctx.fillStyle='#fff'; ctx.fill(); }
@@ -1027,14 +1040,16 @@ async function drawHoleMap(r,hh){
       ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),5.5,0,7); ctx.fillStyle='#1a73e8'; ctx.fill(); }
     else { ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),7,0,7); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#22301f'; ctx.lineWidth=2; ctx.stroke(); }
     for(const [t,x,y] of main) pill(t,x,y,true,'shot');
-    const zM=hZ(H,me.x,me.y), zT=hZ(H,T[0],T[1]), pl=zM!=null&&zT!=null? Math.round(d1+(zT-zM)*1.0936) : null;
+    const p1=pf(d1,zT,zM), p2=pf(d2,zG,zT);
     const from= me.src==='gps' ? 'from you' : 'from the tee';
+    const other=(a,p)=>Math.abs(p-a)<2?'':hmPlays?` <span class="ak">${a} actual</span>`:` <span class="pk">plays ${p}</span>`;   // the other number, small
+    const pw=hmPlays?' <span class="pk">plays</span>':'';
     const i=document.getElementById('hmi');
     if(i) i.innerHTML = hmTarget
-      ? `🎯 <b>${d1}</b> ${from}${pl!=null&&Math.abs(pl-d1)>=2?` <span class="pk">plays ${pl}</span>`:''} · then <b>${d2}</b> to the middle`
-      : `<b>${d1}</b> ${from} to the middle${pl!=null&&Math.abs(pl-d1)>=2?` <span class="pk">plays ${pl}</span>`:''} · tap the map to check a layup`;
+      ? `🎯 <b>${s1}</b>${pw} ${from}${other(d1,p1)} · then <b>${s2}</b>${pw} to the middle${other(d2,p2)}`
+      : `<b>${s1}</b>${pw} ${from} to the middle${other(d1,p1)} · tap the map to check a layup`;
     const l=document.getElementById('hml');
-    if(l) l.innerHTML = hz.length ? hz.map(h=>`<div><span class="hk ${h.kind==='Water'?'w':''}">${h.kind}</span> ${h.side} <b>${h.reach}</b> to reach · <b>${h.carry}</b> to carry</div>`).join('')
+    if(l) l.innerHTML = hz.length ? (hmPlays?'<div class="plh">plays-like yards (uphill longer, downhill shorter)</div>':'')+hz.map(h=>`<div><span class="hk ${h.kind==='Water'?'w':''}">${h.kind}</span> ${h.side} <b>${h.r}</b> to reach · <b>${h.c}</b> to carry</div>`).join('')
       : '<div class="none">No bunkers or water between you and the green</div>';
   }
   paint();
@@ -1056,6 +1071,8 @@ async function drawHoleMap(r,hh){
     if(!pts.size) mode=null; else if(mode==='pinch') mode='after'; };       // lifting one finger of a pinch doesn't drop a target
   cv.onpointercancel=e=>{ pts.delete(e.pointerId); if(!pts.size) mode=null; };
   cv.onwheel=e=>{ e.preventDefault(); const p=loc(e); zoomAt(Math.exp(-e.deltaY*0.002),p.x,p.y); };
+  document.querySelectorAll('button[data-hmm]').forEach(b=>b.onclick=()=>{ hmPlays=b.dataset.hmm==='p';
+    document.querySelectorAll('button[data-hmm]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.hmm==='p')===hmPlays))); paint(); });
   const zi=document.getElementById('hmzi'), zo=document.getElementById('hmzo');
   if(zi) zi.onclick=()=>zoomAt(1.6,cw/2,ch/2);
   if(zo) zo.onclick=()=>zoomAt(1/1.6,cw/2,ch/2);
