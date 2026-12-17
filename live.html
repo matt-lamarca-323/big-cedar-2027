@@ -366,6 +366,19 @@
   .bigpop{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--sbox);background:color-mix(in srgb,var(--sbox) 12%,var(--card));color:var(--stxt);border-radius:9px;padding:3px 12px 3px 9px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
   .bigpop .pop{font-size:32px;line-height:20px;color:var(--stroke);font-weight:900;letter-spacing:2px}
   .bigpop.give{border-color:var(--brass);color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--card))}
+  .gps{margin:8px 0 2px}
+  .gpsbtn{border:1px solid var(--pine);background:var(--paper);color:var(--pine);font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px}
+  .gpsbtn:disabled{opacity:.6}
+  .gpsr{display:inline-flex;gap:12px;align-items:baseline;font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .gpsr b{font-size:20px;color:var(--ink)}
+  .gpsr .c b{font-size:26px;color:var(--pine)}
+  .gpsr .pl b{color:var(--brass)}
+  .gpsmeta{font-size:11px;color:var(--muted);margin-top:3px}
+  .gpsmeta button{border:0;background:none;color:var(--pine);font-weight:700;font-size:11px;text-decoration:underline;padding:0 2px}
+  .gpserr{font-size:12px;color:var(--bad,#b3261e)}
+  .gpsset .tog{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .gpsset .tog button{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;border-radius:8px;padding:6px 14px}
+  .gpsset .tog button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#fff}
   .bigpop.none{border:1px dashed var(--line);background:none;color:var(--muted);font-weight:600;font-size:11.5px;padding:5px 10px}
   .hscore{margin-top:10px;font-family:var(--mono);font-size:34px;font-weight:700;min-height:48px;display:flex;justify-content:center;align-items:center}
   .hscore .mk{min-width:1.35em;height:1.35em;font-size:34px}
@@ -661,7 +674,47 @@ let cardMetric='net';      // hole-by-hole cards (Board + Cup): 'net' | 'gross' 
 let meRoundOpen=null;       // Me → Rounds: round id whose scorecard is open inline
 let meMoneyOpen=null;       // Me → Money: which line's detail is open ('rounds' | 'overall' | 'cup')
 let expandedMatch=null;    // "rid:idx" of the cup match expanded to hole-by-hole
-let expandedMoney=null;    // pid whose money breakdown is open
+let expandedMoney=null;
+// ---- GPS yardages (GolfKit via the worker in /worker). Every call costs credit, so:
+// no calls unless Setup's switch is on, only on a tap, and a repeat tap on the same hole
+// within ~10 yd / 3 min reuses the last answer.
+let gpsRes={}, gpsBusy=false;
+const GPS_REUSE_M=9, GPS_REUSE_MS=180000;
+const gpsOn=()=>!!(META.gps&&META.gps.on);
+const gpsUrl=()=>window.__GPS_STUB__?'stub':(window.GPS_PROXY||'');
+const gpsReady=()=>gpsOn()&&!!gpsUrl()&&!!ME;
+const metersBetween=(a,b)=>{ const R=6371000, r=x=>x*Math.PI/180, dLa=r(b.lat-a.lat), dLo=r(b.lon-a.lon);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+const gpsPos=()=> window.__GPS_POS__ ? Promise.resolve(window.__GPS_POS__) : new Promise((ok,bad)=>{
+  if(!navigator.geolocation) return bad(new Error('This phone can’t share location'));
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
+    e=>bad(new Error(e.code===1?'Location is blocked — allow it for this site in your phone’s settings':'Couldn’t get a GPS fix — try again')),
+    {enableHighAccuracy:true,timeout:15000,maximumAge:5000}); });
+let gpsCalls=0;                                   // calls this page has made (shown to admin; used by tests)
+async function gpsFetch(rid,hole,force){
+  if(!gpsReady()||gpsBusy) return;                // switch off -> never calls
+  const k=rid+':'+hole; gpsBusy=true; render();
+  try{
+    const pos=await gpsPos(), prev=gpsRes[k];
+    if(!force&&prev&&prev.ok&&Date.now()-prev.at<GPS_REUSE_MS&&metersBetween(prev,pos)<GPS_REUSE_M){ prev.reused=true; return; }
+    const body={mode:SANDBOX?'test':'prod',rid,hole,lat:pos.lat,lon:pos.lon,plays:!!(META.gps&&META.gps.plays)};
+    gpsCalls++;
+    const j = window.__GPS_STUB__ ? await window.__GPS_STUB__(body)
+      : await fetch(gpsUrl().replace(/\/$/,'')+'/yardage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+    gpsRes[k] = j&&j.ok ? {...j,lat:pos.lat,lon:pos.lon,at:Date.now()} : {ok:false,err:(j&&j.message)||'No yardage right now',at:Date.now()};
+  }catch(e){ gpsRes[k]={ok:false,err:e.message||String(e),at:Date.now()}; }
+  finally{ gpsBusy=false; render(); }
+}
+function gpsHtml(r){
+  if(!gpsReady()) return '';
+  const g=gpsRes[r.id+':'+selHole];
+  if(gpsBusy) return `<div class="gps"><button class="gpsbtn" disabled>📍 Getting yardage…</button></div>`;
+  if(g&&g.ok){ const ago=Math.max(0,Math.round((Date.now()-g.at)/60000));
+    const v=x=>x!=null?x:'–';
+    return `<div class="gps"><div class="gpsr"><span>F <b>${v(g.front)}</b></span><span class="c">C <b>${v(g.center)}</b></span><span>B <b>${v(g.back)}</b></span>${g.playsLike!=null?`<span class="pl">plays <b>${g.playsLike}</b></span>`:''}</div>
+      <div class="gpsmeta">yds to green · ${ago?ago+' min ago':'just now'}${g.reused?' · same spot, no new call':''} · <button id="gpsbtn">update</button></div></div>`; }
+  return `<div class="gps"><button class="gpsbtn" id="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<div class="gpserr">${esc(g.err)}</div>`:''}</div>`;
+}    // pid whose money breakdown is open
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
 // into test_* collections on the same Firebase; ?e2e=1 uses the in-memory mock.
 let PFX='', SANDBOX=false;
@@ -1399,6 +1452,7 @@ function renderEnter(el){
       <div class="hmid">
         <div class="hno">Hole <b>${selHole}</b></div>
         <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
+        ${gpsHtml(r)}
         ${popBig}
         <div class="hscore">${hasv?markHtml(+v,hh.par):'<span class="ph">–</span>'}</div>
         ${netLine}
@@ -1434,6 +1488,7 @@ function renderEnter(el){
   const tt=el.querySelector('#teetog'); if(tt) tt.onclick=()=>{ teeOpen=!(tt.getAttribute('aria-expanded')==='true'); render(); };
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
   el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; render(); });
+  const gb=el.querySelector('#gpsbtn'); if(gb) gb.onclick=()=>gpsFetch(r.id,selHole,!!gb.dataset.force);
   el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
   // swipe left/right on the hole card
   const hc=el.querySelector('#hcard'); let x0=null;
@@ -1520,6 +1575,7 @@ function renderSetup(el){
   let html=`<p class="hint">Everything here is live for everyone${SANDBOX?' (sandbox — separate from the real trip)':''}. Pick a round to see or set each man’s <b>tee</b> (rating/slope → course handicap → strokes) and the Ryder Cup <b>pairings</b>.</p>`;
   html+=indexCardHtml();
   html+=teamsCardHtml();
+  html+=gpsCardHtml();
   const sr=ROUNDS.find(x=>x.id===setupRid)||ROUNDS[0];
   html+=`<div class="pickrow" style="margin-top:4px">${ROUNDS.map((x,i)=>`<button class="chip" data-setr="${x.id}" aria-pressed="${x.id===sr.id}">R${i+1} ${esc(x.name.split(' ')[0])}</button>`).join('')}</div>`;
   [sr].forEach(r=>{
@@ -1547,6 +1603,13 @@ function renderSetup(el){
   if(isAdmin()) bindSetup(el);
   else { el.querySelectorAll('input,select,button:not([data-setr])').forEach(x=>{x.disabled=true;});
          el.querySelectorAll('button[data-setr]').forEach(b=>b.onclick=()=>{ setupRid=b.dataset.setr; render(); }); }
+}
+function gpsCardHtml(){
+  const g=META.gps||{}, on=!!g.on, pl=!!g.plays, url=gpsUrl();
+  return `<div class="setc gpsset"><div class="sh"><b>GPS yardages</b> <span class="sf">GolfKit · costs credit per tap</span></div>
+    <div class="tog"><span style="min-width:96px">GPS / caddie</span><button data-gps="on:true" aria-pressed="${on}">On</button><button data-gps="on:false" aria-pressed="${!on}">Off</button></div>
+    <div class="tog"><span style="min-width:96px">Plays-like</span><button data-gps="plays:true" aria-pressed="${pl}">On</button><button data-gps="plays:false" aria-pressed="${!pl}">Off</button></div>
+    <div class="idxnote">${!url?'⚠️ Not connected yet — the GPS server isn’t set up, so nothing can be called. ':''}Off = no calls and no cost. On: a <b>📍 Yardages</b> button on Enter; each tap ≈ $0.001 (front/center/back)${pl?' + $0.002 plays-like':''}. Whole trip ≈ ${pl?'$4–5':'$1.50'} if everyone taps twice a hole.${gpsCalls?` This phone: ${gpsCalls} call${gpsCalls>1?'s':''}.`:''}</div></div>`;
 }
 function indexCardHtml(){
   const ov=META.indexes||{};
@@ -1590,6 +1653,7 @@ function bindSetup(el){
     if(!ok){ inp.classList.add('bad'); return; }
     writeMeta({indexes:{[inp.dataset.idx]: v===''?'':String(S.parseIdx(v))}}).then(render);
   });
+  el.querySelectorAll('button[data-gps]').forEach(b=>b.onclick=()=>{ const [f,v]=b.dataset.gps.split(':'); writeMeta({gps:{[f]:v==='true'}}).then(render); });
   el.querySelectorAll('input[data-tname]').forEach(inp=>inp.onchange=()=>{ writeMeta({teamNames:{[inp.dataset.tname]:inp.value.trim()}}).then(render); });
   el.querySelectorAll('button[data-pairreset]').forEach(b=>b.onclick=()=>{ writeMeta({pairs:{[b.dataset.pairreset]:null}}).then(render); });
   el.querySelectorAll('input[data-ch]').forEach(inp=>inp.onchange=()=>{

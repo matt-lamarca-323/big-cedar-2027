@@ -1,0 +1,14 @@
+name = "big-cedar-gps"
+main = "golfkit-proxy.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+DAILY_CAP = "300"   # max GolfKit calls per day (~$0.30–$0.60/day worst case)
+
+# Daily cap + course-id cache. Create once with:  npx wrangler kv namespace create CAP
+# then paste the id it prints below.
+# [[kv_namespaces]]
+# binding = "CAP"
+# id = "PASTE_ID_HERE"
+
+# The key is a secret, never in this file:  npx wrangler secret put GOLFKIT_API_KEY

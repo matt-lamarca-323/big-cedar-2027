@@ -7,3 +7,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "656149587108",
   appId: "1:656149587108:web:d57c6cfd4d428d2c2e3231"
 };
+
+// GPS yardages: URL of the Cloudflare Worker in /worker (holds the GolfKit key). Empty = GPS unavailable.
+window.GPS_PROXY = "";

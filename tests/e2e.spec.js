@@ -655,3 +655,41 @@ test('a remembered player reopens the app on Me', async ({page})=>{
   await expect(page.locator('#tabs button[data-tab="me"]')).toHaveAttribute('aria-selected','true');
   await expect(page.locator('#pane-me .mehd h2')).toHaveText('Al');
 });
+
+test('GPS yardages: switch off = no calls; on = one call per tap, same spot reuses it', async ({page})=>{
+  await page.addInitScript(()=>{
+    window.__gpsLog=[]; window.__GPS_POS__={lat:36.58,lon:-93.27};
+    window.__GPS_STUB__=async b=>{ window.__gpsLog.push(b); return {ok:true,front:142,center:151,back:160,playsLike:b.plays?158:null}; };
+  });
+  await login(page,'ml');
+  await tab(page,'enter');
+  await expect(page.locator('#gpsbtn')).toHaveCount(0);                  // off by default: no button
+  await tab(page,'setup');
+  await expect(page.locator('.gpsset')).toContainText('Off = no calls');
+  await page.locator('button[data-gps="on:true"]').click();
+  await tab(page,'enter');
+  await page.locator('#gpsbtn').click();
+  await expect(page.locator('#pane-enter .gpsr .c b')).toHaveText('151');
+  await expect(page.locator('#pane-enter .gpsr .pl')).toHaveCount(0);   // plays-like off
+  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(1);
+  const b0=await page.evaluate(()=>window.__gpsLog[0]);
+  expect([b0.rid,b0.hole,b0.plays]).toEqual(['r1',1,false]);
+  await page.locator('#gpsbtn').click();                                  // update, haven't moved
+  await expect(page.locator('#pane-enter .gpsmeta')).toContainText('no new call');
+  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(1);
+  await page.evaluate(()=>{ window.__GPS_POS__={lat:36.5810,lon:-93.27}; }); // ~110 m on
+  await page.locator('#gpsbtn').click();
+  await expect.poll(()=>page.evaluate(()=>window.__gpsLog.length)).toBe(2);
+  await tab(page,'setup');
+  await page.locator('button[data-gps="plays:true"]').click();
+  await page.locator('button[data-gps="on:false"]').click();             // switch off
+  await tab(page,'enter');
+  await expect(page.locator('#pane-enter .gps')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(2);
+});
+
+test('GPS setup switch is admin-only', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'setup');
+  await expect(page.locator('button[data-gps="on:true"]')).toBeDisabled();
+});
