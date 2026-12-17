@@ -663,9 +663,11 @@ test('GPS yardages: switch off = no calls; on = one call per tap, same spot reus
   });
   await login(page,'ml');
   await tab(page,'enter');
-  await expect(page.locator('#gpsbtn')).toHaveCount(0);                  // off by default: no button
+  await page.locator('#gpsbtn').click();                                  // GolfKit off by default: free yardages, worked out on the phone
+  await expect(page.locator('#pane-enter .gpserr')).toContainText('not at the course');   // this spot is miles from Payne's
+  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(0);       // no GolfKit call
   await tab(page,'setup');
-  await expect(page.locator('.gpsset')).toContainText('Off = no calls');
+  await expect(page.locator('.gpsset')).toContainText('no GolfKit calls');
   await page.locator('button[data-gps="on:true"]').click();
   await tab(page,'enter');
   await page.locator('#gpsbtn').click();
@@ -689,7 +691,13 @@ test('GPS yardages: switch off = no calls; on = one call per tap, same spot reus
   await page.locator('#gpsbtn').click();
   await expect(page.locator('#pane-enter .gpsr .pl .bcf b')).toHaveText(['167','158','149']);   // B/C/F shifted by plays-centre (158-151)
   await tab(page,'setup');
-  await page.locator('button[data-gps="on:false"]').click();             // switch off
+  await page.locator('button[data-gps="on:false"]').click();             // GolfKit off -> back to free
+  await tab(page,'enter');
+  await page.evaluate(()=>{ window.__GPS_POS__={lat:36.5850,lon:-93.27}; });
+  await page.locator('#gpsbtn').click();
+  await expect(page.locator('#pane-enter .gpserr')).toContainText('not at the course');
+  await tab(page,'setup');
+  await page.locator('button[data-fyds="false"]').click();               // free off too -> no button at all
   await tab(page,'enter');
   await expect(page.locator('#pane-enter .gps')).toHaveCount(0);
   expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(3);
@@ -708,7 +716,6 @@ test('green slope shows on the hole card (free, pre-computed) and needs no GPS',
   await expect(gs).toContainText('Falls right');        // Payne's #1: 3.2%, falls right, tiered
   await expect(gs).toContainText('3.2%');
   await expect(gs.locator('.tier')).toHaveText('tiered');
-  await expect(page.locator('#gpsbtn')).toHaveCount(0);      // GPS still off: slope is independent of it
   await page.locator('#pane-enter button[data-r="r5"]').click(); // Cliffhangers: not in OpenStreetMap -> nothing shown
   await expect(gs).toHaveCount(0);
 });
@@ -772,4 +779,45 @@ test('test mode: "pretend I’m on this hole" drives yardages and Where-am-I wit
   await expect(page.locator('#gmi')).toContainText('That’s you');
   await page.locator('button[data-pre="off"]').click();
   await expect(page.locator('button[data-pre="off"]')).toHaveCount(0);
+});
+
+test('free yardages + hole map: worked out on the phone, tap to check a layup, Setup switches', async ({page})=>{
+  await page.addInitScript(()=>{ window.__gpsLog=[]; window.__GPS_STUB__=async b=>{ window.__gpsLog.push(b); return {ok:true,center:1}; }; });
+  await login(page,'ml');
+  await tab(page,'enter');
+  await page.locator('button[data-pre="out"]').click();                  // Payne's #1, 150 out (test mode only)
+  await page.locator('#gpsbtn').click();
+  const c = +(await page.locator('#pane-enter .gpsr .act b.c').textContent());
+  expect(Math.abs(c-150)).toBeLessThan(4);
+  const [bk,,fr] = (await page.locator('#pane-enter .gpsr .act .bcf b').allTextContents()).map(Number);
+  expect(bk).toBeGreaterThan(c); expect(fr).toBeLessThan(c); expect(bk-fr).toBeLessThan(60);
+  const pl = +(await page.locator('#pane-enter .gpsr .pl .bcf b.c').textContent());
+  expect(pl).toBeLessThan(c);                                              // green sits below the fairway on #1
+  await expect(page.locator('#pane-enter .gpsmeta').last()).toContainText('free');
+  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(0);         // never called GolfKit
+
+  await page.locator('#hmtog').click();
+  const cv = page.locator('#hmc');
+  await expect(cv).toBeVisible();
+  await expect(page.locator('#hmi')).toContainText('from you');
+  await expect(page.locator('#hmi')).toContainText('to the middle');
+  await cv.scrollIntoViewIfNeeded();
+  const box = await cv.boundingBox();
+  await page.mouse.click(box.x+box.width/2, box.y+box.height*0.55);        // drop a target between you and the green
+  await expect(page.locator('#hmi')).toContainText('🎯');
+  await expect(page.locator('#hmi')).toContainText('then');
+  await page.locator('#hmz').click();                                       // whole hole
+  await expect(page.locator('#hmz')).toContainText('from me');
+  await page.locator('button[data-pre="tee"]').click();
+  await expect(page.locator('#hmi')).toContainText('from you');
+  await expect(page.locator('#hml')).toContainText('Bunker');               // bunkers ahead from the tee
+  await page.locator('#hmtog').click();
+  await expect(cv).toHaveCount(0);
+
+  await tab(page,'setup');
+  await page.locator('button[data-hmap="false"]').click();
+  await tab(page,'enter');
+  await expect(page.locator('#hmtog')).toHaveCount(0);
+  await page.locator('#pane-enter button[data-r="r5"]').click();          // Cliffhangers: no map data -> no free yardage button
+  await expect(page.locator('#gpsbtn')).toHaveCount(0);
 });

@@ -376,6 +376,24 @@
   .pretend b{color:var(--brass)}
   .pretend button{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px}
   .pretend button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
+  .hmw{display:block;margin:2px 0 6px;min-width:0}
+  #hcard .hmid{min-width:0}
+  .hmbtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:600;font-size:12.5px;border-radius:999px;padding:5px 12px}
+  .hmbtn.on{background:transparent}
+  .hmap{margin:0 0 10px;text-align:left;min-width:0}
+  .hmcw{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#22301f}
+  .hmcw canvas{display:block;touch-action:none;cursor:crosshair}
+  .hmz{position:absolute;right:8px;top:8px;border:0;border-radius:999px;background:rgba(16,24,18,.78);color:#fff;font-size:11.5px;font-weight:600;padding:4px 10px}
+  .hmi{margin:8px 2px 4px;font-size:13.5px;text-align:center}
+  .hmi b{font-family:var(--mono);font-size:17px}
+  .hmi .pk{color:var(--brass);font-weight:700;white-space:nowrap}
+  .hml{font-size:12.5px;color:var(--muted);margin:2px 4px}
+  .hml div{padding:3px 0;border-top:1px solid var(--line)}
+  .hml b{font-family:var(--mono);color:var(--ink)}
+  .hml .hk{display:inline-block;min-width:52px;font-weight:700;color:#a8873a}
+  .hml .hk.w{color:#2f73c6}
+  .hml .none{border:0;text-align:center}
+  .hmsrc{font-size:10px;color:var(--muted);text-align:center;margin-top:6px}
   .gslw{display:block}                     /* own line: never shares a row with the stroke box */
   .gmap{margin:4px auto 10px;max-width:320px;text-align:center}
   .gmap canvas{display:block;margin:0 auto;touch-action:manipulation}
@@ -722,7 +740,9 @@ let greenMapOpen=false, GMAPS=null, meOnGreen=null;   // green height map (free,
 const GPS_REUSE_M=9, GPS_REUSE_MS=180000;
 const gpsOn=()=>!!(META.gps&&META.gps.on);
 const gpsUrl=()=>window.__GPS_STUB__?'stub':(window.GPS_PROXY||'');
-const gpsReady=()=>gpsOn()&&!!gpsUrl()&&!!ME;
+const freeOn=()=>!(META.freeYds&&META.freeYds.on===false);        // free, on-phone yardages (default on)
+const holeMapOn=()=>!(META.holeMap&&META.holeMap.on===false);      // free hole map (default on)
+const gpsReady=()=>!!ME&&((gpsOn()&&!!gpsUrl())||freeOn());
 const metersBetween=(a,b)=>{ const R=6371000, r=x=>x*Math.PI/180, dLa=r(b.lat-a.lat), dLo=r(b.lon-a.lon);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 // Test mode only: a pretend spot on the selected hole (so yardages and "Where am I" can be tried from home).
@@ -741,6 +761,7 @@ async function gpsFetch(rid,hole,force){
   const k=rid+':'+hole; gpsBusy=true; render();
   try{
     const pos=await gpsPos(), prev=gpsRes[k];
+    if(!gpsOn()){ const H=await holeData(rid,hole); gpsRes[k]={...freeYards(H,pos,hole),lat:pos.lat,lon:pos.lon,at:Date.now()}; hmMe=null; return; }
     if(!force&&prev&&prev.ok&&Date.now()-prev.at<GPS_REUSE_MS&&metersBetween(prev,pos)<GPS_REUSE_M){ prev.reused=true; return; }
     const body={mode:SANDBOX?'test':'prod',rid,hole,lat:pos.lat,lon:pos.lon,plays:!!(META.gps&&META.gps.plays)};
     gpsCalls++;
@@ -749,6 +770,165 @@ async function gpsFetch(rid,hole,force){
     gpsRes[k] = j&&j.ok ? {...j,lat:pos.lat,lon:pos.lon,at:Date.now()} : {ok:false,err:(j&&j.message)||'No yardage right now',at:Date.now()};
   }catch(e){ gpsRes[k]={ok:false,err:e.message||String(e),at:Date.now()}; }
   finally{ gpsBusy=false; render(); }
+}
+// ---------- Hole map + free yardages ----------
+// Pre-built by tools/build_holes.py: aerial photo (USDA NAIP, public domain), bunker/water/green outlines
+// (OpenStreetMap), lidar heights (USGS). Everything is worked out on the phone: no calls, no cost.
+// Frame per hole: x = metres right of the back-tee->green line, y = metres from the back tee toward the green.
+const HV='20261218a', HDEG=Math.PI*6378137/180;
+let HOLES=null, holeMapOpen=false, hmTarget=null, hmMe=null, hmFor=null, hmWhole=false, hmLocating=false;
+const hmImgs={};
+const holeKey=rid=>rid==='r4'?'r2':rid;                         // Mountain Top twice
+const holeAvail=(rid,h)=>!!(GREENS[rid]&&GREENS[rid][h]);
+async function holeData(rid,h){
+  if(!HOLES) HOLES=(await import('./holes.js?v='+HV)).HOLES;
+  const H=HOLES[holeKey(rid)]&&HOLES[holeKey(rid)][h]; if(!H) throw new Error('No map for this hole yet');
+  if(!H._z){ H._z=H.z.split(',').map(v=>v===''?null:+v/10);
+    H._g=(H.s.find(q=>q[0]==='g')||[]).slice(1); H._ln=[]; for(let i=0;i<H.ln.length;i+=2) H._ln.push([H.ln[i],H.ln[i+1]]); }
+  return H;
+}
+function hXY(H,lat,lon){ const kx=HDEG*Math.cos(H.lat*Math.PI/180), e=(lon-H.lon)*kx, n=(lat-H.lat)*HDEG,
+  b=H.brg*Math.PI/180, ue=Math.sin(b), un=Math.cos(b); return {x:e*un-n*ue, y:e*ue+n*un}; }
+function hZ(H,x,y){                                             // ground height (m) by bilinear blend of the 10 m grid
+  const gx=(x+H.w)/H.zs, gy=(y-H.y0)/H.zs; if(gx<0||gy<0||gx>H.nx-1||gy>H.ny-1) return null;
+  const i=Math.min(H.nx-2,Math.floor(gx)), j=Math.min(H.ny-2,Math.floor(gy)), fx=gx-i, fy=gy-j;
+  const c=[[i,j,(1-fx)*(1-fy)],[i+1,j,fx*(1-fy)],[i,j+1,(1-fx)*fy],[i+1,j+1,fx*fy]];
+  let v=0,wt=0; for(const [a,b2,w] of c){ const z=H._z[b2*H.nx+a]; if(z!=null){ v+=z*w; wt+=w; } }
+  return wt>0? H.zb+v/wt : null;
+}
+const yd=m=>Math.round(m/0.9144);
+function hFB(H,px,py){                                          // front/back of the green along your line to its middle
+  const dx=-px, dy=H.L-py, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, g=H._g, ts=[];
+  for(let i=0;i+3<g.length+2;i+=2){ const ax=g[i],ay=g[i+1],bx=g[(i+2)%g.length],by=g[(i+3)%g.length];
+    const ex=bx-ax, ey=by-ay, den=ux*ey-uy*ex; if(Math.abs(den)<1e-9) continue;
+    const t=((ax-px)*ey-(ay-py)*ex)/den, u=((ax-px)*uy-(ay-py)*ux)/den; if(u>=0&&u<=1&&t>0) ts.push(t); }
+  return ts.length? {f:Math.min(...ts), b:Math.max(...ts)} : null;
+}
+function freeYards(H,pos,hole){
+  const {x,y}=hXY(H,pos.lat,pos.lon), dg=Math.hypot(x,H.L-y);
+  if(dg>1800) return {ok:false,err:'You’re not at the course — yardages work once you’re on the hole.'};
+  if(Math.abs(x)>H.w+120||y<H.y0-150||y>H.y1+150) return {ok:false,err:`You don’t look like you’re on hole ${hole} — check the hole number.`};
+  const fb=hFB(H,x,y), zP=hZ(H,x,y), zG=hZ(H,0,H.L), el=zP!=null&&zG!=null? zG-zP : null;
+  return {ok:true, free:true, center:yd(dg), front:fb?yd(fb.f):null, back:fb?yd(fb.b):null,
+          playsLike: el!=null? Math.round(yd(dg)+el*1.0936) : null, elevFt: el!=null? el*3.28084 : null};
+}
+function hAlong(H,x,y,meters){                                  // walk `meters` from (x,y) toward the green along the hole line
+  const L=[...H._ln.slice(0,-1),[0,H.L]];
+  let best=0,bd=1e9,bp=null; for(let i=0;i<L.length-1;i++){ const [ax,ay]=L[i],[bx,by]=L[i+1], ex=bx-ax, ey=by-ay, l2=ex*ex+ey*ey||1;
+    const t=Math.max(0,Math.min(1,((x-ax)*ex+(y-ay)*ey)/l2)), qx=ax+ex*t, qy=ay+ey*t, d=Math.hypot(x-qx,y-qy); if(d<bd){bd=d;best=i;bp=[qx,qy];} }
+  let [cx,cy]=bp, left=meters;
+  for(let i=best+1;i<L.length;i++){ const [nx,ny]=L[i], seg=Math.hypot(nx-cx,ny-cy); if(seg>=left){ const t=left/seg; return [cx+(nx-cx)*t, cy+(ny-cy)*t]; } left-=seg; cx=nx; cy=ny; }
+  return [0,H.L];
+}
+function hTee(H,yds){                                           // the group's tees: walk back from the green along the line
+  const L=[[0,H.L],...H._ln.slice(0,-1).reverse()]; let left=(yds||300)*0.9144;
+  for(let i=0;i<L.length-1;i++){ const [ax,ay]=L[i],[bx,by]=L[i+1], seg=Math.hypot(bx-ax,by-ay); if(seg>=left){ const t=left/seg; return [ax+(bx-ax)*t, ay+(by-ay)*t]; } left-=seg; }
+  return L[L.length-1];
+}
+function hHazards(H,me){                                        // bunkers & water between you and the back of the green
+  const dx=-me.x, dy=H.L-me.y, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, out=[];
+  for(const q of H.s){ if(q[0]!=='b'&&q[0]!=='w') continue;
+    let reach=1e9, carry=0, lat=0, n=0, hit=false;
+    for(let i=1;i<q.length;i+=2){ const px=q[i]-me.x, py=q[i+1]-me.y, a=px*ux+py*uy, l=px*uy-py*ux;
+      if(a>5&&a<d+12&&Math.abs(l)<45) hit=true;
+      const r=Math.hypot(px,py); if(a>0){ reach=Math.min(reach,r); carry=Math.max(carry,r); lat+=l; n++; } }
+    if(!hit||!n) continue; lat/=n;
+    const cx=(()=>{ let bx=0,by=0,bb=-1; for(let i=1;i<q.length;i+=2){ const r=Math.hypot(q[i]-me.x,q[i+1]-me.y); if(r>bb){bb=r;bx=q[i];by=q[i+1];} } return [bx,by]; })();
+    out.push({kind:q[0]==='w'?'Water':'Bunker', side: lat<-12?'left':lat>12?'right':'in line', reach:yd(reach), carry:yd(carry), at:cx}); }
+  return out.sort((a,b)=>a.reach-b.reach).slice(0,6);
+}
+function holeMapHtml(r){
+  if(!holeMapOn()||!holeAvail(r.id,selHole)) return '';
+  if(!holeMapOpen) return `<div class="hmw"><button class="hmbtn" id="hmtog">🗺 Hole map · layups &amp; carries</button></div>`;
+  return `<div class="hmw"><button class="hmbtn on" id="hmtog">🗺 Hide hole map ↓</button></div>`;
+}
+function holeMapPanel(r){
+  if(!holeMapOn()||!holeAvail(r.id,selHole)||!holeMapOpen) return '';
+  return `<div class="hmap"><div class="hmcw"><canvas id="hmc"></canvas><button class="hmz" id="hmz">${hmWhole?'⤡ from me':'⤢ whole hole'}</button></div>
+      <div class="hmi" id="hmi">Loading the map…</div><div class="hml" id="hml"></div>
+      <div class="hmsrc">Tap or drag the map to move the target ◎ · aerial photo USDA NAIP · outlines © OpenStreetMap contributors · heights USGS lidar</div></div>`;
+}
+async function drawHoleMap(r,hh){
+  const cv=document.getElementById('hmc'); if(!cv) return;
+  const k=r.id+':'+selHole; let H;
+  try{ H=await holeData(r.id,selHole); }catch(e){ const i=document.getElementById('hmi'); if(i) i.textContent=e.message; return; }
+  if(hmFor!==k){ hmFor=k; hmTarget=null; hmMe=null; }
+  if(!hmMe){                                                    // start at the group's tee; move to you if your GPS puts you on this hole
+    const [tx,ty]=hTee(H,hh.yds); hmMe={x:tx,y:ty,src:'tee'};
+    if(!hmLocating){ hmLocating=true; gpsPos().then(pos=>{ const p=hXY(H,pos.lat,pos.lon);
+        if(Math.abs(p.x)<H.w+40&&p.y>H.y0-40&&p.y<H.y1+20&&hmFor===k){ hmMe={x:p.x,y:p.y,src:'gps',acc:pos.acc}; hmTarget=null; paint(); } })
+      .catch(()=>{}).finally(()=>{ hmLocating=false; }); }
+  }
+  const key=holeKey(r.id)+'_'+selHole;
+  let img=hmImgs[key]; if(!img){ img=hmImgs[key]=new Image(); img.src=`holes/${key}.jpg?v=${HV}`; }
+  if(!img.complete) img.onload=()=>paint();
+  const dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.style.width='100%'; const cw=Math.round(cv.getBoundingClientRect().width)||300, ch=Math.round(Math.min(460,Math.max(300,window.innerHeight*0.56)));
+  cv.width=cw*dpr; cv.height=ch*dpr; cv.style.height=ch+'px';
+  const ctx=cv.getContext('2d');
+  let view;
+  function setView(){
+    const me=hmMe, top=H.y1-8, bot= hmWhole? H.y0 : Math.max(H.y0, me.y-28);
+    let s=Math.min(4, ch/(top-bot)), span=ch/s, mid=(top+bot)/2;
+    const vy1=Math.min(H.y1, mid+span/2), vy0=vy1-span;
+    const vis=cw/s; let cx=(me.x+0)/2;
+    for(const [lx,ly] of H._ln) if(ly>vy0&&ly<vy1) cx=cx;   // keep the line in view: centre between you and the green
+    if(vis<2*H.w) cx=Math.max(-H.w+vis/2,Math.min(H.w-vis/2,cx)); else cx=0;
+    view={s,vy1,cx};
+  }
+  const X=x=>(x-view.cx)*view.s+cw/2, Y=y=>(view.vy1-y)*view.s;
+  const inv=(px,py)=>({x:(px-cw/2)/view.s+view.cx, y:view.vy1-py/view.s});
+  let taken=[];                                                  // label boxes already placed (no overlaps)
+  const box=(txt,x,y,big)=>{ ctx.font=`700 ${big?13:11}px system-ui,sans-serif`; const w=ctx.measureText(txt).width+(big?12:9), h=big?20:16; return [x-w/2-1,y-h/2-1,x+w/2+1,y+h/2+1]; };
+  const free=b=>!taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1]);
+  function pill(txt,x,y,big){ ctx.font=`700 ${big?13:11}px system-ui,sans-serif`; const w=ctx.measureText(txt).width+(big?12:9), h=big?20:16;
+    ctx.fillStyle='rgba(16,24,18,.82)'; ctx.beginPath(); ctx.roundRect(x-w/2,y-h/2,w,h,h/2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,x,y+0.5); }
+  function paint(){
+    if(!document.body.contains(cv)) return;
+    setView(); ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='#22301f'; ctx.fillRect(0,0,cw,ch);
+    if(img.complete&&img.naturalWidth) ctx.drawImage(img, X(-H.w), Y(H.y1), H.W*H.res*view.s, H.H*H.res*view.s);
+    const me=hmMe, G=[0,H.L], T=hmTarget||G, hz=hHazards(H,me);
+    if(H._g.length){ ctx.beginPath(); for(let i=0;i<H._g.length;i+=2) ctx[i?'lineTo':'moveTo'](X(H._g[i]),Y(H._g[i+1])); ctx.closePath();
+      ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=1.5; ctx.stroke(); }
+    ctx.lineCap='round';
+    const seg=(a,b)=>{ ctx.beginPath(); ctx.moveTo(X(a[0]),Y(a[1])); ctx.lineTo(X(b[0]),Y(b[1]));
+      ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); };
+    seg([me.x,me.y],T); if(hmTarget) seg(T,G);
+    taken=[];
+    const d1=yd(Math.hypot(T[0]-me.x,T[1]-me.y)), d2=yd(Math.hypot(T[0],H.L-T[1]));
+    const mid=(a,b)=>[(X(a[0])+X(b[0]))/2,(Y(a[1])+Y(b[1]))/2];
+    const main = hmTarget ? [[String(d1),...mid([me.x,me.y],T)],[String(d2),...mid(T,G)]] : [[String(d1),...mid([me.x,me.y],G)]];
+    for(const [t,x,y] of main) taken.push(box(t,x,y,true));          // the shot distances win any clash
+    for(const h of hz){ const x=X(h.at[0]); let y=Y(h.at[1])-11;
+      for(const dy of [0,-18,18,-36]){ const b=box(String(h.carry),x,y+dy); if(free(b)){ taken.push(b); pill(String(h.carry),x,y+dy); break; } } }
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(X(0),Y(H.L),3.5,0,7); ctx.fill();
+    if(hmTarget){ ctx.strokeStyle='#fff'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(X(T[0]),Y(T[1]),11,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(T[0]),Y(T[1]),2.5,0,7); ctx.fillStyle='#fff'; ctx.fill(); }
+    if(me.src==='gps'){ ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),8,0,7); ctx.fillStyle='#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),5.5,0,7); ctx.fillStyle='#1a73e8'; ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(X(me.x),Y(me.y),7,0,7); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#22301f'; ctx.lineWidth=2; ctx.stroke(); }
+    for(const [t,x,y] of main) pill(t,x,y,true);
+    const zM=hZ(H,me.x,me.y), zT=hZ(H,T[0],T[1]), pl=zM!=null&&zT!=null? Math.round(d1+(zT-zM)*1.0936) : null;
+    const from= me.src==='gps' ? 'from you' : 'from the tee';
+    const i=document.getElementById('hmi');
+    if(i) i.innerHTML = hmTarget
+      ? `🎯 <b>${d1}</b> ${from}${pl!=null&&Math.abs(pl-d1)>=2?` <span class="pk">plays ${pl}</span>`:''} · then <b>${d2}</b> to the middle`
+      : `<b>${d1}</b> ${from} to the middle${pl!=null&&Math.abs(pl-d1)>=2?` <span class="pk">plays ${pl}</span>`:''} · tap the map to check a layup`;
+    const l=document.getElementById('hml');
+    if(l) l.innerHTML = hz.length ? hz.map(h=>`<div><span class="hk ${h.kind==='Water'?'w':''}">${h.kind}</span> ${h.side} <b>${h.reach}</b> to reach · <b>${h.carry}</b> to carry</div>`).join('')
+      : '<div class="none">No bunkers or water between you and the green</div>';
+  }
+  paint();
+  const at=e=>{ const b=cv.getBoundingClientRect(); const p=inv(e.clientX-b.left,e.clientY-b.top);
+    hmTarget=[Math.max(-H.w,Math.min(H.w,p.x)), Math.max(H.y0,Math.min(H.y1,p.y))]; paint(); };
+  let down=false;
+  cv.onpointerdown=e=>{ down=true; cv.setPointerCapture(e.pointerId); at(e); };
+  cv.onpointermove=e=>{ if(down) at(e); };
+  cv.onpointerup=cv.onpointercancel=()=>{ down=false; };
+  const stop=e=>e.stopPropagation();                             // don't let a drag on the map swipe to the next hole
+  cv.addEventListener('touchstart',stop,{passive:true}); cv.addEventListener('touchend',stop,{passive:true});
 }
 // Green slope: free, pre-computed (OSM outlines + USGS lidar). Arrow points the way the green falls,
 // drawn as if you're looking at the green from the fairway (back = up the screen).
@@ -863,7 +1043,7 @@ function drawGreenMap(r){
     i.textContent=`${(v/30.48).toFixed(1)} ft above the low point · ${sl.toFixed(1)}% here${dir?`, falls ${dir}`:''}`; };
 }
 async function setPretend(r,hh,where){
-  if(where==='off'){ pretend=null; meOnGreen=null; render(); return; }
+  if(where==='off'){ pretend=null; meOnGreen=null; hmMe=null; render(); return; }
   if(!GMAPS){ try{ GMAPS=(await import('./greenmaps.js?v=20261217d')).GREENMAPS; }catch(e){} }
   const m=GMAPS&&GMAPS[r.id]&&GMAPS[r.id][selHole];
   if(!m){ pretend={rid:r.id,hole:selHole,lat:null,lon:null,label:'no map data for this hole'}; render(); return; }
@@ -880,7 +1060,7 @@ async function setPretend(r,hh,where){
   if(where==='tee'){ [lat,lon]=back(hh.yds||300); label='on the tee'; }               // the tees this group plays (scorecard yards)
   else if(where==='green'){ lat=m.lat; lon=m.lon; label='on the green'; }
   else { const yds=Math.min(150, Math.round((hh.yds||200)*0.6)); [lat,lon]=back(yds); label=`${yds} yds out`; }
-  pretend={rid:r.id, hole:selHole, lat, lon, label};
+  pretend={rid:r.id, hole:selHole, lat, lon, label}; hmMe=null;
   meOnGreen=null; render();
 }
 function pretendHtml(r){
@@ -894,6 +1074,7 @@ function pretendHtml(r){
 }
 function gpsHtml(r){
   if(!gpsReady()) return '';
+  if(!gpsOn()&&!holeAvail(r.id,selHole)) return '';              // free yardages need the hole's map data
   const g=gpsRes[r.id+':'+selHole];
   if(gpsBusy) return `<div class="gps"><button class="gpsbtn" disabled>📍 Getting yardage…</button></div>`;
   if(g&&g.ok){ const ago=Math.max(0,Math.round((Date.now()-g.at)/60000));
@@ -902,10 +1083,10 @@ function gpsHtml(r){
     // plays-like for front/back: same elevation adjustment as the centre (the green is within a foot or two of level), no extra calls
     const adj = g.playsLike!=null&&g.center!=null ? g.playsLike-g.center : null, pv=x=>x!=null&&adj!=null?x+adj:'–';
     const pl = g.playsLike!=null ? `<div class="pl"><i>plays like</i><div class="bcf"><i>B</i><b>${pv(g.back)}</b><i class="c">C</i><b class="c">${g.playsLike}</b><i>F</i><b>${pv(g.front)}</b></div><small>${slope}</small></div>`
-             : (META.gps&&META.gps.plays) ? `<div class="pl na"><i>plays</i><b>–</b><small>on the hole only</small></div>` : '';
+             : (g.free||(META.gps&&META.gps.plays)) ? `<div class="pl na"><i>plays</i><b>–</b><small>on the hole only</small></div>` : '';
     return `<div class="gps"><div class="gpsr"><div class="act"><i class="hd">actual</i><div class="bcf"><i>B</i><b>${v(g.back)}</b><i class="c">C</i><b class="c">${v(g.center)}</b><i>F</i><b>${v(g.front)}</b></div></div>${pl}</div>
       <div class="gpsmeta">yds to green · ${ago?ago+' min ago':'just now'}${g.reused?' · same spot, no new call':''} · <button id="gpsbtn">update</button></div>
-      <div class="gpsmeta">map data © OpenStreetMap contributors</div></div>`; }
+      <div class="gpsmeta">${g.free?'free · your phone’s GPS · map © OpenStreetMap contributors · heights USGS':'map data © OpenStreetMap contributors'}</div></div>`; }
   return `<div class="gps"><button class="gpsbtn" id="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<div class="gpserr">${esc(g.err)}</div>`:''}</div>`;
 }    // pid whose money breakdown is open
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes
@@ -1647,6 +1828,7 @@ function renderEnter(el){
         <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
         ${pretendHtml(r)}
         ${gpsHtml(r)}
+        ${holeMapHtml(r)}
         ${slopeHtml(r)}
         ${popBig}
         <div class="hscore">${hasv?markHtml(+v,hh.par):'<span class="ph">–</span>'}</div>
@@ -1654,9 +1836,10 @@ function renderEnter(el){
       </div>
       <button class="nav" data-nav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
     </div>
+    ${holeMapPanel(r)}
     <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}" class="${k===hh.par?'par':''}">${k}</button>`).join('')}
       <button data-k="back" class="sm">⌫ clear</button><button data-k="10">10</button><button data-k="next" class="sm">next ›</button></div></section>
-    ${GREENS[r.id]?`<p class="hint" style="text-align:center;font-size:10.5px;margin:14px 0 0">Green slopes: USGS 3D Elevation Program lidar · green outlines © OpenStreetMap contributors</p>`:''}
+    ${GREENS[r.id]?`<p class="hint" style="text-align:center;font-size:10.5px;margin:14px 0 0">Green slopes &amp; heights: USGS 3D Elevation Program lidar · hole photos: USDA NAIP via USGS · outlines © OpenStreetMap contributors</p>`:''}
 `;
   el.innerHTML=html;
   el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ enterFor=b.dataset.for===ME?null:b.dataset.for; selHole=1; teeOpen=null; render(); });
@@ -1696,6 +1879,9 @@ function renderEnter(el){
     }catch(e){ meOnGreen={msg:e.message||'Couldn’t get your location'}; }
     render(); };
   if(greenMapOpen) drawGreenMap(r);
+  const hmt=el.querySelector('#hmtog'); if(hmt) hmt.onclick=()=>{ holeMapOpen=!holeMapOpen; render(); };
+  const hmz=el.querySelector('#hmz'); if(hmz) hmz.onclick=()=>{ hmWhole=!hmWhole; render(); };
+  if(holeMapOpen) drawHoleMap(r,hh);
   el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
   // swipe left/right on the hole card
   const hc=el.querySelector('#hcard'); let x0=null;
@@ -1813,11 +1999,14 @@ function renderSetup(el){
 }
 function gpsCardHtml(){
   const g=META.gps||{}, on=!!g.on, pl=!!g.plays, url=gpsUrl();
-  return `<div class="setc gpsset"><div class="sh"><b>GPS yardages</b> <span class="sf">GolfKit · costs credit per tap</span></div>
-    <div class="tog"><span style="min-width:96px">GPS / caddie</span><button data-gps="on:true" aria-pressed="${on}">On</button><button data-gps="on:false" aria-pressed="${!on}">Off</button></div>
-    <div class="tog"><span style="min-width:96px">Plays-like</span><button data-gps="plays:true" aria-pressed="${pl}">On</button><button data-gps="plays:false" aria-pressed="${!pl}">Off</button></div>
+  const fy=freeOn(), hm=holeMapOn();
+  return `<div class="setc gpsset"><div class="sh"><b>GPS yardages &amp; maps</b> <span class="sf">free on each phone · GolfKit optional</span></div>
+    <div class="tog"><span style="min-width:96px">Free yardages</span><button data-fyds="true" aria-pressed="${fy}">On</button><button data-fyds="false" aria-pressed="${!fy}">Off</button><small style="color:var(--muted)">free · phone GPS + course maps</small></div>
+    <div class="tog"><span style="min-width:96px">Hole map</span><button data-hmap="true" aria-pressed="${hm}">On</button><button data-hmap="false" aria-pressed="${!hm}">Off</button><small style="color:var(--muted)">free · layups &amp; carries</small></div>
+    <div class="tog"><span style="min-width:96px">GolfKit</span><button data-gps="on:true" aria-pressed="${on}">On</button><button data-gps="on:false" aria-pressed="${!on}">Off</button><small style="color:var(--muted)">$ · replaces free yardages</small></div>
+    <div class="tog"><span style="min-width:96px">GolfKit plays</span><button data-gps="plays:true" aria-pressed="${pl}">On</button><button data-gps="plays:false" aria-pressed="${!pl}">Off</button></div>
     <div class="tog"><span style="min-width:96px">Green map</span><button data-gmap="true" aria-pressed="${greenMapOn()}">On</button><button data-gmap="false" aria-pressed="${!greenMapOn()}">Off</button><small style="color:var(--muted)">free · slope + heat map</small></div>
-    <div class="idxnote">${!url?'⚠️ Not connected yet — the GPS server isn’t set up, so nothing can be called. ':''}Off = no calls and no cost. On: a <b>📍 Yardages</b> button on Enter; each tap ≈ $0.001 (front/center/back)${pl?' + $0.002 plays-like':''}. Whole trip ≈ ${pl?'$4–5':'$1.50'} if everyone taps twice a hole.${gpsCalls?` This phone: ${gpsCalls} call${gpsCalls>1?'s':''}.`:''}</div></div>`;
+    <div class="idxnote">Free yardages, plays-like and the hole map are worked out on each phone from public map data (OpenStreetMap, USDA aerial photos, USGS lidar) — no calls, no cost. ${!url?'⚠️ GolfKit isn’t connected. ':''}GolfKit Off = no GolfKit calls and no cost. GolfKit On: <b>📍 Yardages</b> asks GolfKit instead; each tap ≈ $0.001${pl?' + $0.002 plays-like':''}. Whole trip ≈ ${pl?'$4–5':'$1.50'} if everyone taps twice a hole.${gpsCalls?` This phone: ${gpsCalls} call${gpsCalls>1?'s':''}.`:''}</div></div>`;
 }
 function indexCardHtml(){
   const ov=META.indexes||{};
@@ -1862,6 +2051,8 @@ function bindSetup(el){
     writeMeta({indexes:{[inp.dataset.idx]: v===''?'':String(S.parseIdx(v))}}).then(render);
   });
   el.querySelectorAll('button[data-gmap]').forEach(b=>b.onclick=()=>{ writeMeta({greenMap:{on:b.dataset.gmap==='true'}}).then(render); });
+  el.querySelectorAll('button[data-fyds]').forEach(b=>b.onclick=()=>writeMeta({freeYds:{on:b.dataset.fyds==='true'}}).then(render));
+  el.querySelectorAll('button[data-hmap]').forEach(b=>b.onclick=()=>writeMeta({holeMap:{on:b.dataset.hmap==='true'}}).then(render));
   el.querySelectorAll('button[data-gps]').forEach(b=>b.onclick=()=>{ const [f,v]=b.dataset.gps.split(':'); writeMeta({gps:{[f]:v==='true'}}).then(render); });
   el.querySelectorAll('input[data-tname]').forEach(inp=>inp.onchange=()=>{ writeMeta({teamNames:{[inp.dataset.tname]:inp.value.trim()}}).then(render); });
   el.querySelectorAll('button[data-pairreset]').forEach(b=>b.onclick=()=>{ writeMeta({pairs:{[b.dataset.pairreset]:null}}).then(render); });
