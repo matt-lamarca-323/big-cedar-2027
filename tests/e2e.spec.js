@@ -717,7 +717,7 @@ test('green height map: opens from the slope line, tap shows height, "where am I
   const box = await cv.boundingBox(); expect(box.width).toBeGreaterThan(120);
   await cv.click({position:{x:box.width/2, y:box.height/2}});
   await expect(page.locator('#gmi')).toContainText('ft above the low point');
-  const c = await page.evaluate(async()=>{ const m=(await import('./greenmaps.js?v=20261217b')).GREENMAPS.r1[1]; return {lat:m.lat,lon:m.lon}; });
+  const c = await page.evaluate(async()=>{ const m=(await import('./greenmaps.js?v=20261217c')).GREENMAPS.r1[1]; return {lat:m.lat,lon:m.lon}; });
   await page.evaluate(c=>{ window.__GPS_POS__={...c, acc:5}; }, c);
   await page.locator('#gme').click();
   await expect(page.locator('#gmi')).toContainText('That’s you');
@@ -726,4 +726,18 @@ test('green height map: opens from the slope line, tap shows height, "where am I
   await expect(page.locator('#gmi')).toContainText('yds from the middle of this green');
   await page.locator('#gslope').click();                 // hide
   await expect(cv).toHaveCount(0);
+});
+
+test('Setup switch hides the green slope and map for everyone', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'enter');
+  await expect(page.locator('#gslope')).toBeVisible();          // on by default (free)
+  await tab(page,'setup');
+  await page.locator('button[data-gmap="false"]').click();
+  await tab(page,'enter');
+  await expect(page.locator('#gslope')).toHaveCount(0);
+  await tab(page,'setup');
+  await page.locator('button[data-gmap="true"]').click();
+  await tab(page,'enter');
+  await expect(page.locator('#gslope')).toBeVisible();
 });

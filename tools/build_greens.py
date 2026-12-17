@@ -179,8 +179,33 @@ def heat(poly, approach_from, step=1.5):
   zs = iter(elev_many(ll)); Z = [next(zs) if ins else None for ins in cells]
   lo = min(z for z in Z if z is not None)
   enc = ''.join('--' if z is None else (lambda n: B36[n//36] + B36[n%36])(min(1295, int(round((z-lo)*100)))) for z in Z)
-  return dict(lat=round(lat0, 7), lon=round(lon0, 7), brg=round(math.degrees(ap) % 360, 1),
-              s=step, u0=round(umin, 2), v0=round(vmax, 2), w=W, h=H, z=enc)
+  m = dict(lat=round(lat0, 7), lon=round(lon0, 7), brg=round(math.degrees(ap) % 360, 1),
+           s=step, u0=round(umin, 2), v0=round(vmax, 2), w=W, h=H, z=enc)
+  m['o'] = outline(poly, m)
+  return m
+
+def outline(poly, m):
+  """Green outline in grid units (col, row), for a smooth edge on the map."""
+  ky, kx = 111320, 111320 * math.cos(math.radians(m['lat'])); a = math.radians(m['brg'])
+  out = []
+  for lat, lon in poly:
+    x, y = (lon-m['lon'])*kx, (lat-m['lat'])*ky
+    u, v = x*math.cos(a) - y*math.sin(a), x*math.sin(a) + y*math.cos(a)
+    out += [round((u-m['u0'])/m['s'], 2), round((m['v0']-v)/m['s'], 2)]
+  return out
+
+def outlines_only():
+  """Add outlines to an existing greenmaps.js from the cached OSM reply (no elevation calls)."""
+  path = OUT.replace('greens.js', 'greenmaps.js'); txt = open(path, encoding='utf-8').read()
+  head, body = txt.split('export const GREENMAPS = ', 1); maps = json.loads(body.rstrip().rstrip(';'))
+  greens = [[(p['lat'], p['lon']) for p in w['geometry']] for w in overpass()['elements'] if w.get('tags', {}).get('golf') == 'green' and len(w.get('geometry', [])) >= 4]
+  n = 0
+  for rid, holes in maps.items():
+    for hole, m in holes.items():
+      g = min(greens, key=lambda g: M((sum(p[0] for p in g)/len(g), sum(p[1] for p in g)/len(g)), (m['lat'], m['lon'])))
+      if M((sum(p[0] for p in g)/len(g), sum(p[1] for p in g)/len(g)), (m['lat'], m['lon'])) < 1: m['o'] = outline(g, m); n += 1
+  open(path, 'w', encoding='utf-8', newline='\n').write(head + 'export const GREENMAPS = ' + json.dumps(maps, separators=(',', ':')) + ';\n')
+  print('outlines added:', n)
 
 def main():
   d = overpass()
@@ -221,4 +246,6 @@ def main():
   open(OUT.replace('greens.js', 'greenmaps.js'), 'w', encoding='utf-8', newline='\n').write(mhdr + 'export const GREENMAPS = ' + json.dumps(maps, separators=(',', ':')) + ';\n')
   print('wrote', OUT, {k: len(v) for k, v in out.items()})
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+  if '--outlines-only' in sys.argv: sys.argv.remove('--outlines-only'); CACHE = sys.argv[1] if len(sys.argv) > 1 else '.'; outlines_only()
+  else: main()
