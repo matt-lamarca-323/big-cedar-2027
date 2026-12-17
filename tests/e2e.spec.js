@@ -736,7 +736,7 @@ test('green height map: opens from the slope line, tap shows height, "where am I
   await page.evaluate(()=>{ window.__GPS_POS__={lat:36.5612,lon:-93.1968}; });   // course centre, ~200 yds away
   await page.locator('#gme').click();
   await expect(page.locator('#gmi')).toContainText('yds from the middle of this green');
-  await page.locator('#gslope').click();                 // hide
+  await page.locator('#fsclose').click();                // close the full-screen map
   await expect(cv).toHaveCount(0);
 });
 
@@ -821,7 +821,7 @@ test('free yardages + hole map: worked out on the phone, tap to check a layup, S
   await page.locator('button[data-pre="tee"]').click();
   await expect(page.locator('#hmi')).toContainText('from you');
   await expect(page.locator('#hml')).toContainText('Bunker');               // bunkers ahead from the tee
-  await page.locator('#hmtog').click();
+  await page.locator('#fsclose').click();
   await expect(cv).toHaveCount(0);
 
   await tab(page,'setup');
@@ -845,4 +845,39 @@ test('pretend tee and free yardages follow a tee change', async ({page})=>{
   await expect.poll(async()=>Math.abs(+(await c.textContent())-blue)).toBeLessThan(8);    // moved back with the tees
   await page.locator('#hmtog').click();
   await expect(page.locator('#hmi')).toContainText(String(+(await c.textContent())));      // map measures from the same spot
+});
+
+test('score chips: par highlighted but not saved until tapped; full-screen map: one view at a time, score strip, back/✕ close', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'enter');
+  const pad = page.locator('#pad');
+  await expect(pad.locator('.chips button')).toHaveText(['2Eagle','3Birdie','4Par','5Bogey','6Double','7Triple']);   // Payne's #1 is a par 4
+  await expect(pad.locator('button.sug')).toHaveText('4Par');                 // suggested...
+  await expect(page.locator('#pane-enter .hcell[data-h="1"]')).not.toHaveClass(/done/);   // ...but nothing saved yet
+  await pad.locator('button[data-k="more"]').click();                          // the rest of the numbers
+  await expect(pad.locator('.more button')).toHaveText(['1','8','9','10','11','12']);
+  await pad.locator('.more button[data-k="9"]').click();
+  await expect(page.locator('#pane-enter .hmid .hno b')).toHaveText('2');        // saved and moved on
+  await page.locator('#pane-enter .hcell[data-h="1"]').click();
+  await expect(page.locator('#pane-enter .hscore')).toContainText('9');
+  await expect(pad.locator('.more')).toHaveCount(0);                            // folds away after a score
+
+  await page.locator('#hmtog').click();                                        // full screen, hole view
+  const fs = page.locator('#mapfs');
+  await expect(fs).toBeVisible();
+  await expect(page.locator('#hmc')).toBeVisible();
+  await expect(page.locator('#gmc')).toHaveCount(0);
+  await page.locator('#fs-green').click();                                     // one view at a time
+  await expect(page.locator('#gmc')).toBeVisible();
+  await expect(page.locator('#hmc')).toHaveCount(0);
+  await page.locator('#fspad button[data-k="4"]').click();                     // score from the map -> next hole, map follows
+  await expect(fs.locator('.fst b')).toHaveText('Hole 2');
+  await page.locator('#mapfs button[data-fsnav="-1"]').click();
+  await expect(fs.locator('.fsl b')).toHaveText('4');
+  await page.goBack();                                                          // phone back gesture closes it
+  await expect(fs).toHaveCount(0);
+  await expect(page.locator('#pane-enter .hcell[data-h="1"]')).toHaveClass(/done/);
+  await page.locator('#hmtog').click();
+  await page.keyboard.press('Escape');                                          // Esc on a computer
+  await expect(fs).toHaveCount(0);
 });

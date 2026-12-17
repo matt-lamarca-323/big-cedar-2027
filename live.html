@@ -376,6 +376,37 @@
   .pretend b{color:var(--brass)}
   .pretend button{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px}
   .pretend button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
+  body.fsopen{overflow:hidden}
+  .mapfs{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;flex-direction:column;
+    padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+  .fsh{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+  .fsh .fsn{border:1px solid var(--line);background:var(--paper);color:var(--ink);width:34px;height:34px;border-radius:10px;font-size:20px;line-height:1}
+  .fsh .fsn:disabled{opacity:.35}
+  .fsh .fst{display:flex;flex-direction:column;align-items:center;min-width:62px;line-height:1.1}
+  .fsh .fst b{font-family:var(--serif,inherit);font-size:16px}.fsh .fst small{font-size:10.5px;color:var(--muted)}
+  .fsh .mtabs{margin:0 0 0 auto}
+  .fsh .fsx{border:0;background:var(--ink);color:var(--paper);width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:700;margin-left:6px}
+  .mapfs .pretend{margin:6px auto 0}
+  .fsy{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:6px 10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .fsy b{font-family:var(--mono);font-size:17px;color:var(--ink)}.fsy .c b{font-size:22px;color:var(--pinet)}.fsy .pl b{color:var(--brass)}
+  .fsy button:not(.gpsbtn){border:0;background:none;color:var(--pinet);text-decoration:underline;font-weight:700;font-size:12px}
+  .fsy .err{color:var(--bad);font-size:12px}
+  .fsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0 8px}
+  .mapfs .hmap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin:0}
+  .mapfs .hmcw{flex:1 1 auto;min-height:200px}
+  .mapfs .hmcw canvas{position:absolute;inset:0}
+  .mapfs .hmi{margin:6px 2px 2px}
+  .mapfs .hml{max-height:10vh;overflow:auto;font-size:12px}
+  .mapfs .hml div{padding:2px 0}
+  .mapfs .hmi{font-size:13px}
+  .mapfs .hmsrc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px}
+  .mapfs .padhint{display:none}
+  .mapfs .pad .chips button{height:50px}
+  .mapfs .hmsrc{margin:4px 0}
+  .mapfs .gmap.mpanel{border:0;background:none;margin:0 auto;padding:4px 0;overflow:auto}
+  .fsscore{border-top:1px solid var(--line);background:var(--card);padding:4px 10px 6px}
+  .fsscore .fsl{font-size:11.5px;color:var(--muted);text-align:center;margin-bottom:4px}
+  .fsscore .fsl b{font-family:var(--mono);color:var(--ink);font-size:14px}
   .mtabs{display:flex;justify-content:center;gap:0;margin:4px auto 6px;width:max-content;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--paper)}
   .mtabs button{border:0;background:transparent;color:var(--ink);font-weight:600;font-size:12.5px;border-radius:999px;padding:5px 14px}
   .mtabs button[aria-selected="true"]{background:var(--pinet);color:var(--paper)}
@@ -448,8 +479,19 @@
   .hnetl{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
   .hnetl.u{color:var(--under);font-weight:700}.hnetl.o{color:var(--ink)}
   #pane-enter .pad{position:static;padding:0;margin-bottom:10px}
-  #pane-enter .pad button{height:52px;font-size:22px}
-  #pane-enter .pad button.par{border-color:var(--pine);border-width:2px}
+  #pane-enter .pad, .mapfs .pad{position:static;display:block;padding:6px 0 2px;background:none}
+  .pad .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  .pad .chips button{height:54px;padding:4px 0 0;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+  .pad .chips button small{font-family:var(--sans);font-size:8.5px;font-weight:600;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+  .pad .chips button.par{border-color:var(--pinet);border-width:2px}
+  .pad .chips button.sug{background:color-mix(in srgb,var(--pinet) 16%,var(--card))}
+  .pad .chips button.on{background:var(--pinet);border-color:var(--pinet);color:var(--paper)}
+  .pad .chips button.on small{color:var(--paper)}
+  .pad .more{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:5px}
+  .pad .more button{height:40px;padding:0;font-size:17px}
+  .pad .acts{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:5px;margin-top:5px}
+  .pad .acts button{height:36px;padding:0}
+  .pad .padhint{font-size:10.5px;color:var(--muted);text-align:center;margin-top:4px}
   #pane-enter .pad button.sm{font-size:13px}
   .strip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:8px}
   .srw{display:grid;grid-template-columns:repeat(9,1fr) 34px;gap:3px;margin-bottom:3px}
@@ -846,6 +888,55 @@ function hHazards(H,me){                                        // bunkers & wat
     out.push({kind:q[0]==='w'?'Water':'Bunker', side: lat<-12?'left':lat>12?'right':'in line', reach:yd(reach), carry:yd(carry), at:cx}); }
   return out.sort((a,b)=>a.reach-b.reach).slice(0,6);
 }
+// ---------- score chips (card + full-screen map) ----------
+let padMore=false;
+const SCN={'-3':'Albatross','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Double','3':'Triple'};
+function scorePadHtml(id,hh,v){
+  const par=hh.par, lo=Math.max(1,par-2), ks=[...Array(6)].map((_,i)=>lo+i), has=v!=null&&v!=='';
+  const chip=k=>{ const d=k-par, nm=k===1?'Ace':(SCN[d]||`+${d}`), on=has&&+v===k, sug=!has&&k===par;
+    return `<button data-k="${k}" class="ch${k===par?' par':''}${on?' on':''}${sug?' sug':''}" aria-pressed="${on}">${k}<small>${nm}</small></button>`; };
+  const rest=[]; for(let k=1;k<=12;k++) if(k<lo||k>=lo+6) rest.push(k);
+  return `<div class="pad" id="${id}"><div class="chips">${ks.map(chip).join('')}</div>
+    ${padMore?`<div class="more">${rest.map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>`:''}
+    <div class="acts"><button data-k="back" class="sm">⌫ clear</button><button data-k="more" class="sm">${padMore?'fewer':'other score…'}</button><button data-k="next" class="sm">next ›</button></div>
+    ${has?'':`<div class="padhint">Par is highlighted — tap a score to save it</div>`}</div>`;
+}
+// ---------- full-screen map (Hole | Green), with yardages on top and the score strip at the bottom ----------
+const fsOpen=()=>holeMapOpen||greenMapOpen;
+let fsWasOpen=false;
+function fsSync(){
+  const open=fsOpen(); document.body.classList.toggle('fsopen',open);
+  if(open&&!fsWasOpen){ try{ history.pushState({bcfs:1},''); }catch(_){} }    // phone back gesture closes the map
+  fsWasOpen=open;
+}
+function closeFs(){ if(history.state&&history.state.bcfs) history.back(); else { holeMapOpen=greenMapOpen=false; render(); } }
+window.addEventListener('popstate',()=>{ if(fsOpen()||fsWasOpen){ holeMapOpen=greenMapOpen=false; fsWasOpen=false; render(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&fsOpen()) closeFs(); });
+function fsYdsHtml(r){
+  if(!gpsReady()||(!gpsOn()&&!holeAvail(r.id,selHole))) return '';
+  const g=gpsRes[r.id+':'+selHole];
+  if(gpsBusy) return `<div class="fsy"><span>📍 Getting yardage…</span></div>`;
+  if(g&&g.ok) return `<div class="fsy"><span>F <b>${g.front??'–'}</b></span><span class="c">C <b>${g.center??'–'}</b></span><span>B <b>${g.back??'–'}</b></span>${g.playsLike!=null?`<span class="pl">plays <b>${g.playsLike}</b></span>`:''}<button id="fsgps">update</button></div>`;
+  return `<div class="fsy"><button id="fsgps" class="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<span class="err">${esc(g.err)}</span>`:''}</div>`;
+}
+function fsHtml(r,hh,v,hasv){
+  if(!fsOpen()) return '';
+  const hole=holeMapOn()&&holeAvail(r.id,selHole), green=greenMapOn()&&!!(GREENS[r.id]&&GREENS[r.id][selHole]);
+  if(holeMapOpen&&!hole){ holeMapOpen=false; greenMapOpen=green; }          // moved to a hole without that view
+  if(greenMapOpen&&!green){ greenMapOpen=false; holeMapOpen=hole; }
+  if(!fsOpen()) return '';
+  return `<div class="mapfs" id="mapfs" role="dialog" aria-modal="true" aria-label="Hole ${selHole} map">
+    <div class="fsh"><button class="fsn" data-fsnav="-1" ${selHole<=1?'disabled':''} aria-label="previous hole">‹</button>
+      <div class="fst"><b>Hole ${selHole}</b><small>Par ${hh.par}${hh.yds?` · ${hh.yds}`:''}</small></div>
+      <button class="fsn" data-fsnav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
+      <div class="mtabs">${hole?`<button id="fs-hole" role="tab" aria-selected="${holeMapOpen}">🗺 Hole</button>`:''}${green?`<button id="fs-green" role="tab" aria-selected="${greenMapOpen}">⛳ Green</button>`:''}</div>
+      <button class="fsx" id="fsclose" aria-label="Close map">✕</button></div>
+    ${pretendHtml(r)}
+    ${fsYdsHtml(r)}
+    <div class="fsbody">${holeMapOpen?holeMapPanel(r):greenMapPanel(r)}</div>
+    <div class="fsscore"><div class="fsl">Hole ${selHole} score ${hasv?`<b>${v}</b>`:'<i>not entered</i>'}</div>${scorePadHtml('fspad',hh,v)}</div>
+  </div>`;
+}
 function mapTabsHtml(r){                                        // Hole map | Green: one open at a time, tap again to close
   const hole=holeMapOn()&&holeAvail(r.id,selHole), green=greenMapOn()&&!!(GREENS[r.id]&&GREENS[r.id][selHole]);
   if(!hole&&!green) return '';
@@ -874,7 +965,8 @@ async function drawHoleMap(r,hh){
   let img=hmImgs[key]; if(!img){ img=hmImgs[key]=new Image(); img.src=`holes/${key}.jpg?v=${HV}`; }
   if(!img.complete) img.onload=()=>paint();
   const dpr=Math.min(3,window.devicePixelRatio||1);
-  cv.style.width='100%'; const cw=Math.round(cv.getBoundingClientRect().width)||300, ch=Math.round(Math.min(460,Math.max(300,window.innerHeight*0.56)));
+  cv.style.width='100%'; const fsb=cv.closest('.mapfs')&&cv.parentElement.getBoundingClientRect();
+  const cw=Math.round(fsb?fsb.width:cv.getBoundingClientRect().width)||300, ch=Math.round(fsb?Math.max(200,fsb.height):Math.min(460,Math.max(300,window.innerHeight*0.56)));
   cv.width=cw*dpr; cv.height=ch*dpr; cv.style.height=ch+'px';
   const ctx=cv.getContext('2d');
   let view;
@@ -1022,7 +1114,8 @@ function drawGreenMap(r){
   if(!GMAPS){ import('./greenmaps.js?v=20261217d').then(mod=>{ GMAPS=mod.GREENMAPS; drawGreenMap(r); }).catch(()=>{ const i=document.getElementById('gmi'); if(i) i.textContent='Map didn’t load — check your connection.'; }); return; }
   const m=GMAPS[r.id]&&GMAPS[r.id][selHole]; if(!m) return;
   const fld=gmField(m), {W,H,max,at}=fld, o=m.o||[];
-  const cs=Math.max(5,Math.min(12,Math.floor(280/W),Math.floor(210/H))), dpr=window.devicePixelRatio||1;   // fits ~280×210 so the keypad stays in view
+  const fb=cv.closest('.fsbody'), aw=fb?fb.clientWidth-28:280, ah=fb?fb.clientHeight-190:210;    // full screen: as big as fits
+  const cs=Math.max(5,Math.min(fb?26:12,Math.floor(aw/W),Math.floor(ah/H))), dpr=window.devicePixelRatio||1;
   const PW=Math.round(W*cs*dpr), PH=Math.round(H*cs*dpr);
   cv.width=PW; cv.height=PH; cv.style.width=W*cs+'px'; cv.style.height=H*cs+'px';
   const x=cv.getContext('2d'), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(), dark=gmDark();
@@ -1863,19 +1956,19 @@ function renderEnter(el){
       <div class="hmid">
         <div class="hno">Hole <b>${selHole}</b></div>
         <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
-        ${pretendHtml(r)}
+        ${popBig}
+        ${hasv?`<div class="hscore">${markHtml(+v,hh.par)}</div>`:''}
+        ${netLine}
+        ${scorePadHtml('pad',hh,v)}
+        ${fsOpen()?'':pretendHtml(r)}
         ${gpsHtml(r)}
         ${slopeHtml(r)}
         ${mapTabsHtml(r)}
-        ${popBig}
-        <div class="hscore">${hasv?markHtml(+v,hh.par):'<span class="ph">–</span>'}</div>
-        ${netLine}
       </div>
       <button class="nav" data-nav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
     </div>
-    ${holeMapPanel(r)}${greenMapPanel(r)}
-    <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}" class="${k===hh.par?'par':''}">${k}</button>`).join('')}
-      <button data-k="back" class="sm">⌫ clear</button><button data-k="10">10</button><button data-k="next" class="sm">next ›</button></div></section>
+    </section>
+    ${fsHtml(r,hh,v,hasv)}
     ${GREENS[r.id]?`<p class="hint" style="text-align:center;font-size:10.5px;margin:14px 0 0">Green slopes &amp; heights: USGS 3D Elevation Program lidar · hole photos: USDA NAIP via USGS · outlines © OpenStreetMap contributors</p>`:''}
 `;
   el.innerHTML=html;
@@ -1908,7 +2001,7 @@ function renderEnter(el){
   if(pretendHere()&&pretend.where&&pretend.where!=='green'&&pretend.yds!==hh.yds&&!pretendBusy)   // tees changed: move the pretend spot
     pretendBusy=setPretend(r,hh,pretend.where).finally(()=>{ pretendBusy=null; });
   el.querySelectorAll('button[data-pre]').forEach(b=>b.onclick=()=>{ pretendBusy=setPretend(r,hh,b.dataset.pre).finally(()=>{ pretendBusy=null; }); });
-  const openGreen=()=>{ greenMapOpen=!greenMapOpen; if(greenMapOpen) holeMapOpen=false; meOnGreen=null; render(); };
+  const openGreen=()=>{ greenMapOpen=true; holeMapOpen=false; meOnGreen=null; render(); };
   const gsb=el.querySelector('#gslope'); if(gsb) gsb.onclick=openGreen;
   const gmt=el.querySelector('#gmtog'); if(gmt) gmt.onclick=openGreen;
   const gme=el.querySelector('#gme'); if(gme) gme.onclick=async()=>{   // phone GPS only — free, no GolfKit
@@ -1920,7 +2013,7 @@ function renderEnter(el){
     }catch(e){ meOnGreen={msg:e.message||'Couldn’t get your location'}; }
     render(); };
   if(greenMapOpen) drawGreenMap(r);
-  const hmt=el.querySelector('#hmtog'); if(hmt) hmt.onclick=()=>{ holeMapOpen=!holeMapOpen; if(holeMapOpen) greenMapOpen=false; render(); };
+  const hmt=el.querySelector('#hmtog'); if(hmt) hmt.onclick=()=>{ holeMapOpen=true; greenMapOpen=false; render(); };
   const hmz=el.querySelector('#hmz'); if(hmz) hmz.onclick=()=>{ hmWhole=!hmWhole; hmZ=1; hmPan=[0,0]; render(); };
   if(holeMapOpen) drawHoleMap(r,hh);
   el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
@@ -1929,7 +2022,9 @@ function renderEnter(el){
   hc.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
   hc.addEventListener('touchend',e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null;
     if(Math.abs(dx)>45){ selHole=Math.max(1,Math.min(r.holes,selHole+(dx<0?1:-1))); render(); } });
-  el.querySelector('#pad').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const k=b.dataset.k;
+  const padKey=e=>{const b=e.target.closest('button[data-k]'); if(!b)return; const k=b.dataset.k;
+    if(k==='more'){ padMore=!padMore; render(); return; }
+    padMore=false;
     const key=r.id+'__'+P; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
     const H=SCORES[key].holes;
     if(k==='back'){ H[selHole]=''; }
@@ -1938,6 +2033,15 @@ function renderEnter(el){
     if(teeOpen==null) teeOpen=false;
     saveHoles(r.id, P); render();
   };
+  el.querySelector('#pad').onclick=padKey;
+  const fsp=document.getElementById('fspad'); if(fsp) fsp.onclick=padKey;
+  // full-screen map: hole arrows, Hole | Green, close
+  document.querySelectorAll('#mapfs button[data-fsnav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.fsnav))); meOnGreen=null; render(); });
+  const fh=document.getElementById('fs-hole'); if(fh) fh.onclick=()=>{ holeMapOpen=true; greenMapOpen=false; render(); };
+  const fg=document.getElementById('fs-green'); if(fg) fg.onclick=()=>{ greenMapOpen=true; holeMapOpen=false; meOnGreen=null; render(); };
+  const fx=document.getElementById('fsclose'); if(fx) fx.onclick=closeFs;
+  const fgp=document.getElementById('fsgps'); if(fgp) fgp.onclick=()=>gpsFetch(r.id,selHole,true);
+  fsSync();
 }
 
 function teeTableHtml(r){
