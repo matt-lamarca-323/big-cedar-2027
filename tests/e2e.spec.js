@@ -684,10 +684,15 @@ test('GPS yardages: switch off = no calls; on = one call per tap, same spot reus
   await expect.poll(()=>page.evaluate(()=>window.__gpsLog.length)).toBe(2);
   await tab(page,'setup');
   await page.locator('button[data-gps="plays:true"]').click();
+  await tab(page,'enter');
+  await page.evaluate(()=>{ window.__GPS_POS__={lat:36.5830,lon:-93.27}; });  // move again -> fresh call with plays-like
+  await page.locator('#gpsbtn').click();
+  await expect(page.locator('#pane-enter .gpsr .pl .bcf b')).toHaveText(['167','158','149']);   // B/C/F shifted by plays-centre (158-151)
+  await tab(page,'setup');
   await page.locator('button[data-gps="on:false"]').click();             // switch off
   await tab(page,'enter');
   await expect(page.locator('#pane-enter .gps')).toHaveCount(0);
-  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(2);
+  expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(3);
 });
 
 test('GPS setup switch is admin-only', async ({page})=>{
