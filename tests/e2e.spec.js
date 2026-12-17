@@ -911,6 +911,12 @@ test('hole sheet: the scorer saves the whole group in one tap; par is only saved
   await expect(sheet.locator('.srow')).toHaveCount(4);
   await expect(sheet.locator('.srow.ghost')).toHaveCount(4);                 // all at par, dimmed, nothing saved
   await expect(sheet.locator('.srow[data-pid="jw"] .pop')).toHaveCount(1);   // stroke dots per player
+  await expect(sheet.locator('.ssave')).toContainText('4 at par');
+  await sheet.locator('.srow[data-pid="ml"] .sv').click();                    // Matty holed out: tap his number = par, saved now
+  await expect(sheet.locator('.srow[data-pid="ml"]')).not.toHaveClass(/ghost/);
+  await expect(sheet.locator('.srow[data-pid="ml"] .st')).toHaveText('✓');
+  await expect(page.locator('#pane-enter .hno b')).toHaveText('1');           // stays on the hole
+  await expect(sheet.locator('.ssave')).toContainText('3 at par');
   await sheet.locator('.srow[data-pid="al"] button[data-sd="1"]').click();   // Al made 5
   await expect(sheet.locator('.srow[data-pid="al"] .sv')).toHaveText('5');
   await sheet.locator('.ssave').click();

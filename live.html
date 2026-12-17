@@ -517,9 +517,12 @@
   .srow .nm{font-weight:700;font-size:14.5px;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .srow .nm .pop{font-style:normal;color:var(--brass);margin-left:4px;letter-spacing:-1px}
   .srow button{height:42px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-size:22px;font-weight:700;line-height:1}
-  .srow .sv{font-family:var(--mono);font-size:26px;text-align:center}
+  .srow .sv{font-family:var(--mono);font-size:26px;text-align:center;border:0!important;background:none!important;padding:0;height:42px;border-radius:8px}
+  .srow.ghost .sv{outline:1.5px dashed var(--line);outline-offset:-3px}
+  .shint{font-size:10.5px;color:var(--muted);text-align:center}
+  .sheet.compact .shint{display:none}
   .srow .st{font-size:11px;color:var(--muted);text-align:left}
-  .srow.ghost .sv{color:var(--muted);opacity:.55}
+  .srow.ghost .sv{color:var(--muted)}
   .srow.edited{border-color:var(--brass)}
   .srow:not(.ghost):not(.edited) .st{color:var(--good);font-weight:700}
   .ssave{margin-top:4px;height:48px;border:0;border-radius:12px;background:var(--pinet);color:var(--paper);font-weight:800;font-size:16px}
@@ -968,19 +971,21 @@ function sheetHtml(r,hh,pids,compact){
       const pop=S.popsFor(idx(x.pid),r,META)[hh.hole]||0, d=x.v-hh.par;
       const dots=pop>0?`<i class="pop">${'•'.repeat(Math.min(pop,3))}</i>`:pop<0?'<i class="pop give">–</i>':'';
       return `<div class="srow${x.ghost?' ghost':''}${x.edited?' edited':''}" data-pid="${x.pid}"><span class="nm">${esc(idx(x.pid).name.split(' ')[0])}${dots}</span>
-        <button data-sd="-1" aria-label="one less for ${esc(idx(x.pid).name)}">−</button><b class="sv">${x.v}</b><button data-sd="1" aria-label="one more for ${esc(idx(x.pid).name)}">+</button>
+        <button data-sd="-1" aria-label="one less for ${esc(idx(x.pid).name)}">−</button><button class="sv" data-sv="1" aria-label="save ${x.v} for ${esc(idx(x.pid).name)}">${x.v}</button><button data-sd="1" aria-label="one more for ${esc(idx(x.pid).name)}">+</button>
         <span class="st">${x.saved&&!x.edited?'✓':x.ghost?'par':d===0?'par':d>0?'+'+d:d}</span></div>`; }).join('')}
-    <button class="ssave">${done?(hh.hole<r.holes?'✓ All in · next hole ›':'✓ All in'):`✓ Save hole ${hh.hole}${hh.hole<r.holes?' ›':''}`}</button></div>`;
+    ${done?'':`<div class="shint">Tap a number to save just that player</div>`}
+    <button class="ssave">${done?(hh.hole<r.holes?'✓ All in · next hole ›':'✓ All in'):`✓ Save hole ${hh.hole}${(n=>n?` · ${n} at par`:'')(rows.filter(x=>x.ghost).length)}${hh.hole<r.holes?' ›':''}`}</button></div>`;
 }
 function bindSheets(r,hh,pids){
   document.querySelectorAll('.sheet').forEach(sh=>sh.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
     const rows=sheetRows(r,hh.hole,pids,hh.par);
+    const put=x=>{ const key=r.id+'__'+x.pid; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
+      SCORES[key].holes[hh.hole]=x.v; saveHoles(r.id,x.pid); delete sheetDraft.v[x.pid]; };
+    if(b.dataset.sv){ put(rows.find(x=>x.pid===b.closest('.srow').dataset.pid)); render(); return; }   // just this player
     if(b.dataset.sd){ const pid=b.closest('.srow').dataset.pid, cur=rows.find(x=>x.pid===pid).v;
       sheetDraft.v[pid]=Math.max(1,Math.min(15,cur+(+b.dataset.sd))); render(); return; }
     if(b.classList.contains('ssave')){
-      rows.forEach(x=>{ if(x.saved&&!x.edited) return; const key=r.id+'__'+x.pid;
-        if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
-        SCORES[key].holes[hh.hole]=x.v; saveHoles(r.id,x.pid); });
+      rows.forEach(x=>{ if(!(x.saved&&!x.edited)) put(x); });
       sheetDraft={k:null,v:{}}; if(selHole<r.holes) selHole++; meOnGreen=null; render(); } });
 }
 function keptScoreHtml(r,hh,v,hasv,kb){
