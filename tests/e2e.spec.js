@@ -317,7 +317,7 @@ test('a player can keep score for his group once they agree', async ({page})=>{
   await page.locator('#gagree').check();
   await page.locator('#gsave').click();
   await expect(page.locator('.forpick .lbl')).toHaveText('Keeping score');
-  await expect(page.locator('.forpick button[data-for]')).toHaveCount(3); // me + 2
+  await expect(page.locator('.forpick button[data-for]')).toHaveCount(4); // hole sheet + me + 2
   await page.locator('.forpick button[data-for="jw"]').click();
   await expect(page.locator('.forwarn')).toContainText('Johnny W');
   for(const k of ['5','6']) await page.locator('#pad button[data-k="'+k+'"]').click();
@@ -899,4 +899,48 @@ test('Score tab comes first and a floating button reaches it from any tab (playe
   await expect(fab).toBeHidden();                                              // already there
   await tab(page,'cup');
   await expect(fab).toBeVisible();
+});
+
+test('hole sheet: the scorer saves the whole group in one tap; par is only saved when he taps Save', async ({page})=>{
+  await login(page,'ms');
+  await tab(page,'enter');
+  await page.locator('#gstart').click();
+  for(const id of ['jw','ml','al']) await page.locator(`#gpick button[data-gp="${id}"]`).click();
+  await page.locator('#gagree').check(); await page.locator('#gsave').click();
+  const sheet = page.locator('#pane-enter .sheet');
+  await expect(sheet.locator('.srow')).toHaveCount(4);
+  await expect(sheet.locator('.srow.ghost')).toHaveCount(4);                 // all at par, dimmed, nothing saved
+  await expect(sheet.locator('.srow[data-pid="jw"] .pop')).toHaveCount(1);   // stroke dots per player
+  await sheet.locator('.srow[data-pid="al"] button[data-sd="1"]').click();   // Al made 5
+  await expect(sheet.locator('.srow[data-pid="al"] .sv')).toHaveText('5');
+  await sheet.locator('.ssave').click();
+  await expect(page.locator('#pane-enter .hno b')).toHaveText('2');           // on to the next hole
+  await expect(page.locator('#pane-enter .hcell[data-h="1"]')).toHaveClass(/done/);
+  await tab(page,'lb');
+  for(const id of ['ms','jw','ml','al']) await expect(page.locator('#lbr-'+id)).toContainText('thru 1');
+  await tab(page,'enter');
+  await page.locator('#pane-enter .hcell[data-h="1"]').click();
+  await expect(sheet.locator('.srow[data-pid="al"] .sv')).toHaveText('5');   // saved values come back
+  await expect(sheet.locator('.ssave')).toContainText('All in');
+  await page.locator('.forpick button[data-for="ms"]').click();             // own card is one tap away
+  await expect(page.locator('#pad')).toBeVisible();
+  await page.locator('.forpick button[data-for="__sheet"]').click();
+  await expect(sheet).toBeVisible();
+  await page.locator('#hmtog').click();                                       // the sheet rides along in the full-screen map
+  await expect(page.locator('#mapfs .sheet .srow')).toHaveCount(4);
+  await page.locator('#fsclose').click();
+
+  // Johnny, whose card Su keeps: simple view, follows the group, can still fix his score
+  await page.locator('#lo').click();
+  await page.locator('#ng button[data-p="jw"]').click();
+  for(const n of ['1','2','3','4']) await page.locator(`#np button[data-n="${n}"]`).click();
+  await tab(page,'enter');
+  await expect(page.locator('#pane-enter .esh').last()).toContainText('Your hole');
+  await expect(page.locator('#pane-enter .hno b')).toHaveText('2');           // next hole he hasn't got a score on
+  await expect(page.locator('#pad')).toHaveCount(0);                          // no entry pad...
+  await expect(page.locator('.mytee')).toHaveCount(0);                        // ...and the tee picker folded
+  await page.locator('#pane-enter .hcell[data-h="1"]').click();
+  await expect(page.locator('.kscore')).toContainText('entered by');
+  await page.locator('#kfix').click();                                        // ...but a fix is one tap away
+  await expect(page.locator('#pad')).toBeVisible();
 });

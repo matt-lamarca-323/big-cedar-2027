@@ -512,6 +512,24 @@
   .hnetl.u{color:var(--under);font-weight:700}.hnetl.o{color:var(--ink)}
   #pane-enter .pad{position:static;padding:0;margin-bottom:10px}
   #pane-enter .pad, .mapfs .pad{position:static;display:block;padding:6px 0 2px;background:none}
+  .sheet{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
+  .srow{min-width:0;display:grid;grid-template-columns:1fr 38px 36px 38px 26px;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 6px}
+  .srow .nm{font-weight:700;font-size:14.5px;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .nm .pop{font-style:normal;color:var(--brass);margin-left:4px;letter-spacing:-1px}
+  .srow button{height:42px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-size:22px;font-weight:700;line-height:1}
+  .srow .sv{font-family:var(--mono);font-size:26px;text-align:center}
+  .srow .st{font-size:11px;color:var(--muted);text-align:left}
+  .srow.ghost .sv{color:var(--muted);opacity:.55}
+  .srow.edited{border-color:var(--brass)}
+  .srow:not(.ghost):not(.edited) .st{color:var(--good);font-weight:700}
+  .ssave{margin-top:4px;height:48px;border:0;border-radius:12px;background:var(--pinet);color:var(--paper);font-weight:800;font-size:16px}
+  .sheet.compact{gap:4px;margin:0}
+  .sheet.compact .srow{padding:2px 6px;grid-template-columns:1fr 38px 40px 38px 30px}
+  .sheet.compact .srow button{height:34px;font-size:19px}.sheet.compact .srow .sv{font-size:21px}
+  .sheet.compact .ssave{height:40px;font-size:14px;margin-top:2px}
+  .kscore{margin:8px 0 4px;font-size:15px}.kscore b{font-family:var(--mono);font-size:24px}.kscore small{color:var(--muted)}
+  .kfix{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:12px;margin-bottom:4px}
+  .kline{text-align:center;font-size:14px;padding:6px 0}.kline b{font-family:var(--mono);font-size:20px}
   .pad .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
   .pad .chips button{height:54px;padding:4px 0 0;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
   .pad .chips button small{font-family:var(--sans);font-size:8.5px;font-weight:600;color:var(--muted);margin-top:3px;letter-spacing:.02em}
@@ -937,6 +955,39 @@ function scorePadHtml(id,hh,v,mini){
     <div class="acts"><button data-k="back" class="sm">⌫ clear</button><button data-k="more" class="sm">${padMore?'fewer':'other score…'}</button><button data-k="next" class="sm">next ›</button></div>
     ${has?'':`<div class="padhint">Par is highlighted — tap a score to save it</div>`}</div>`;
 }
+// ---------- group scorekeeping: hole sheet (scorer) and simple view (players being scored for) ----------
+let sheetDraft={k:null,v:{}}, autoHole=true, keptFix=false;
+function sheetRows(r,hole,pids,par){
+  const k=r.id+':'+hole; if(sheetDraft.k!==k) sheetDraft={k,v:{}};
+  return pids.map(pid=>{ const q=holesOf(r.id,pid)[hole], saved=q!=null&&q!=='', d=sheetDraft.v[pid];
+    const v=d!=null?d:saved?+q:par; return {pid,v,saved,edited:d!=null&&(!saved||d!==+q),ghost:!saved&&d==null}; });
+}
+function sheetHtml(r,hh,pids,compact){
+  const rows=sheetRows(r,hh.hole,pids,hh.par), done=rows.every(x=>x.saved&&!x.edited);
+  return `<div class="sheet${compact?' compact':''}">${rows.map(x=>{
+      const pop=S.popsFor(idx(x.pid),r,META)[hh.hole]||0, d=x.v-hh.par;
+      const dots=pop>0?`<i class="pop">${'•'.repeat(Math.min(pop,3))}</i>`:pop<0?'<i class="pop give">–</i>':'';
+      return `<div class="srow${x.ghost?' ghost':''}${x.edited?' edited':''}" data-pid="${x.pid}"><span class="nm">${esc(idx(x.pid).name.split(' ')[0])}${dots}</span>
+        <button data-sd="-1" aria-label="one less for ${esc(idx(x.pid).name)}">−</button><b class="sv">${x.v}</b><button data-sd="1" aria-label="one more for ${esc(idx(x.pid).name)}">+</button>
+        <span class="st">${x.saved&&!x.edited?'✓':x.ghost?'par':d===0?'par':d>0?'+'+d:d}</span></div>`; }).join('')}
+    <button class="ssave">${done?(hh.hole<r.holes?'✓ All in · next hole ›':'✓ All in'):`✓ Save hole ${hh.hole}${hh.hole<r.holes?' ›':''}`}</button></div>`;
+}
+function bindSheets(r,hh,pids){
+  document.querySelectorAll('.sheet').forEach(sh=>sh.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+    const rows=sheetRows(r,hh.hole,pids,hh.par);
+    if(b.dataset.sd){ const pid=b.closest('.srow').dataset.pid, cur=rows.find(x=>x.pid===pid).v;
+      sheetDraft.v[pid]=Math.max(1,Math.min(15,cur+(+b.dataset.sd))); render(); return; }
+    if(b.classList.contains('ssave')){
+      rows.forEach(x=>{ if(x.saved&&!x.edited) return; const key=r.id+'__'+x.pid;
+        if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
+        SCORES[key].holes[hh.hole]=x.v; saveHoles(r.id,x.pid); });
+      sheetDraft={k:null,v:{}}; if(selHole<r.holes) selHole++; meOnGreen=null; render(); } });
+}
+function keptScoreHtml(r,hh,v,hasv,kb){
+  const who=esc(idx(kb).name.split(' ')[0]);
+  return `<div class="kscore">${hasv?`Your score <b>${v}</b> <small>· entered by ${who}</small>`:`<i>${who} will enter your score</i>`}</div>
+    ${keptFix?scorePadHtml('pad',hh,v):`<button class="kfix" id="kfix">fix my score</button>`}`;
+}
 // ---------- full-screen map (Hole | Green), with yardages on top and the score strip at the bottom ----------
 const fsOpen=()=>holeMapOpen||greenMapOpen;
 let fsWasOpen=false;
@@ -955,7 +1006,7 @@ function fsYdsHtml(r){
   if(g&&g.ok) return `<div class="fsy"><span>F <b>${g.front??'–'}</b></span><span class="c">C <b>${g.center??'–'}</b></span><span>B <b>${g.back??'–'}</b></span>${g.playsLike!=null?`<span class="pl">plays <b>${g.playsLike}</b></span>`:''}<button id="fsgps">update</button></div>`;
   return `<div class="fsy"><button id="fsgps" class="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<span class="err">${esc(g.err)}</span>`:''}</div>`;
 }
-function fsHtml(r,hh,v,hasv){
+function fsHtml(r,hh,v,hasv,sheetPids,kept){
   if(!fsOpen()) return '';
   const hole=holeMapOn()&&holeAvail(r.id,selHole), green=greenMapOn()&&!!(GREENS[r.id]&&GREENS[r.id][selHole]);
   if(holeMapOpen&&!hole){ holeMapOpen=false; greenMapOpen=green; }          // moved to a hole without that view
@@ -970,7 +1021,7 @@ function fsHtml(r,hh,v,hasv){
     ${pretendHtml(r)}
     ${fsYdsHtml(r)}
     <div class="fsbody">${holeMapOpen?holeMapPanel(r):greenMapPanel(r)}</div>
-    <div class="fsscore">${scorePadHtml('fspad',hh,v,true)}</div>
+    <div class="fsscore">${sheetPids ? sheetHtml(r,hh,sheetPids,true) : kept&&!keptFix ? `<div class="kline">Your score: ${hasv?`<b>${v}</b>`:'<i>not entered yet</i>'}</div>` : scorePadHtml('fspad',hh,v,true)}</div>
   </div>`;
 }
 function mapTabsHtml(r){                                        // Hole map | Green: one open at a time, tap again to close
@@ -1359,7 +1410,9 @@ async function init(){
     requestAnimationFrame(()=>{ pend=false; render(); }); };
 
   const {collection,doc,onSnapshot}=F;
-  onSnapshot(collection(db,col('scores')),s=>{SCORES={}; s.forEach(d=>SCORES[d.id]=d.data()); kick();}, err=>fail(err));
+  onSnapshot(collection(db,col('scores')),s=>{SCORES={}; s.forEach(d=>SCORES[d.id]=d.data());
+    for(const k in PENDING){ const [round,player]=k.split('__'); SCORES[k]={...(SCORES[k]||{round,player}), holes:{...PENDING[k]}}; }   // unsent edits win
+    kick();}, err=>fail(err));
   onSnapshot(collection(db,col('players')),s=>{PLAYERDOCS={}; s.forEach(d=>PLAYERDOCS[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(collection(db,col('cup')),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; S.applyIndexes(META); kick();}, err=>fail(err));
@@ -1369,11 +1422,17 @@ function fail(err){ const b=document.getElementById('boot'); if(b){b.hidden=fals
 
 // ---------- writes ----------
 const timers={};
+// Edits wait ~0.45 s (quick taps = one write). Until written they live in PENDING, so an update arriving
+// from the database in the meantime (another phone, or the group's other cards) can't wipe them.
+const PENDING={};
 function saveHoles(rid, pid=ME){
   const key=rid+'__'+pid; clearTimeout(timers[key]);
+  PENDING[key]={...((SCORES[key]&&SCORES[key].holes)||{})};
   timers[key]=setTimeout(async()=>{
-    try{ await F.setDoc(F.doc(db,col('scores'),key), {round:rid,player:pid,holes:(SCORES[key]&&SCORES[key].holes)||{},by:ME,at:Date.now()}); }
+    const holes=PENDING[key];
+    try{ await F.setDoc(F.doc(db,col('scores'),key), {round:rid,player:pid,holes,by:ME,at:Date.now()}); }
     catch(e){ console.warn('save failed',e); }
+    finally{ if(PENDING[key]===holes) delete PENDING[key]; }
   },450);
 }
 async function writeMeta(patch){
@@ -1449,7 +1508,7 @@ async function tryPin(){
   }
 }
 function enterGuest(){ GUEST=true; try{localStorage.setItem('bc-guest','1');}catch(e){} document.getElementById('overlay').innerHTML=''; render(); }
-function finishLogin(){ ME=loginSel; GUEST=false; try{localStorage.setItem('bc-me',ME); localStorage.removeItem('bc-guest');}catch(e){} document.getElementById('overlay').innerHTML=''; enterRound=currentRound(); active='me'; render(); }
+function finishLogin(){ ME=loginSel; GUEST=false; try{localStorage.setItem('bc-me',ME); localStorage.removeItem('bc-guest');}catch(e){} document.getElementById('overlay').innerHTML=''; enterRound=currentRound(); active='me'; enterFor=null; autoHole=true; keptFix=false; selHole=1; render(); }
 function logout(){ ME=null; GUEST=false; active='lb'; try{localStorage.removeItem('bc-me'); localStorage.removeItem('bc-guest');}catch(e){} showLogin(); render(); }
 function currentRound(){ for(const r of ROUNDS){ let any=false; for(const p of PLAYERS){const s=roundStats(p,r); if(s.complete){any=false;} } }
   // pick first round that isn't fully complete for everyone, else last
@@ -1952,7 +2011,7 @@ function forPickerHtml(P, r){
   }
   const g=groupOf(r.id);
   let html = g.length
-    ? `<div class="forpick"><span class="lbl">Keeping score</span>${[ME,...g].map(id=>`<button data-for="${id}" aria-pressed="${id===P}">${fn(id)}${id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="gedit">edit group</button></div>`
+    ? `<div class="forpick"><span class="lbl">Keeping score</span><button data-for="__sheet" aria-pressed="${!enterFor}">📋 Hole sheet</button>${[ME,...g].map(id=>`<button data-for="${id}" aria-pressed="${enterFor===id}">${fn(id)}${id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="gedit">edit group</button></div>`
     : keptNote+`<button class="gstart" id="gstart">👥 Keep score for my group</button>`;
   if(isAdmin()){
     const open=adminAll||(P!==ME&&!g.includes(P));
@@ -1960,7 +2019,7 @@ function forPickerHtml(P, r){
       ? `<div class="forpick adm"><span class="lbl">Admin · any card</span>${PLAYERS.map(p=>`<button data-for="${p.id}" aria-pressed="${p.id===P}">${esc(p.name.split(' ')[0])}${p.id===ME?' (me)':''}</button>`).join('')}<button class="gedit" id="admall">close</button></div>`
       : `<button class="gstart adm" id="admall">🔑 Admin: enter for anyone ▾</button>`;
   }
-  if(P!==ME) html+=`<div class="forwarn">${g.includes(P)?'You’re entering':'Admin: you’re editing'} <b>${esc(idx(P).name)}</b>’s ${g.includes(P)?'score':'card'}.</div>`;
+  if(P!==ME||(enterFor===ME&&g.length)) html+=P===ME?`<div class="forwarn">Your own card — <b>📋 Hole sheet</b> enters the whole group at once.</div>`:`<div class="forwarn">${g.includes(P)?'You’re entering':'Admin: you’re editing'} <b>${esc(idx(P).name)}</b>’s ${g.includes(P)?'score':'card'}.</div>`;
   return html;
 }
 const r1d = v => isNaN(+v) ? v : (+v).toFixed(1);   // ratings always show one decimal (64.0)
@@ -1983,7 +2042,10 @@ function renderEnter(el){
     el.querySelector('#loginbtn').onclick=showLogin; return; }
   const r=ROUNDS.find(x=>x.id===enterRound)||ROUNDS[0];
   const P=(enterFor&&canEnterFor(r.id,enterFor))?enterFor:ME;
+  const grp=groupOf(r.id), sheet=grp.length>0&&!enterFor;           // keeping score: one sheet for the whole group
+  const kb=keptBy(r.id,ME), kept=!sheet&&P===ME&&!grp.length&&!!kb;   // someone else keeps my card: simple view
   const h=holesOf(r.id,P);
+  if(kept&&autoHole){ const nx=[...Array(r.holes)].map((_,i)=>i+1).find(x=>h[x]==null||h[x]===''); selHole=nx||r.holes; }  // follow the group
   const hd=S.holeData(r,META,P), pops=S.popsFor(idx(P),r,META);
   if(selHole>r.holes) selHole=1;
   let gross=0,n=0,parThru=0,popThru=0;
@@ -1997,7 +2059,8 @@ function renderEnter(el){
   if(hasv){ const nv=(+v)-pop, mk=S.scoreMark(nv,hh.par), d=nv-hh.par;
     netLine=`<div class="hnetl ${d<0?'u':d>0?'o':''}">net ${nv} · ${pop?'net ':''}${MARK_WORD[mk]||fmtPar(d)}</div>`; }
   // 18-hole strip
-  const cellOf=x=>{const g=h[x.hole], p=pops[x.hole]||0, has=g!=null&&g!=='';
+  const allIn=hole=>[ME,...grp].every(id=>{ const q=holesOf(r.id,id)[hole]; return q!=null&&q!==''; });
+  const cellOf=x=>{const g=h[x.hole], p=pops[x.hole]||0, has=sheet?allIn(x.hole):(g!=null&&g!=='');
     const d=p>0?`<span class="pop">${'•'.repeat(Math.min(p,2))}</span>`:p<0?'<span class="pop give">–</span>':'';
     return `<button class="hcell ${x.hole===selHole?'sel':''} ${has?'done':''} ${p?'hp':''}" data-h="${x.hole}"><i class="hn">${x.hole}</i>${d}<em>par ${x.par}</em><b>${has?markHtml(+g,x.par):''}</b>${x.yds?`<s>${x.yds}</s>`:''}</button>`;};
   const sumG=a=>a.reduce((s,x)=>s+((h[x.hole]!=null&&h[x.hole]!=='')?+h[x.hole]:0),0);
@@ -2005,23 +2068,23 @@ function renderEnter(el){
   let html=`<div class="pickrow scrollx">${ROUNDS.map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
     <div class="rtot"><b>${esc(r.name)}</b> · thru ${n}/${r.holes} · gross ${gross||'–'} · <span class="${netToPar<0?'u':''}">net ${n?fmtPar(netToPar):'–'}</span></div>
     ${forPickerHtml(P,r)}
-    <section class="esec"><div class="esh"><span class="no">1</span>${P===ME?'Your tee':esc(idx(P).name.split(' ')[0])+'’s tee'}</div>${myTeeHtml(r,n,P)}</section>
+    <section class="esec"><div class="esh"><span class="no">1</span>${P===ME?'Your tee':esc(idx(P).name.split(' ')[0])+'’s tee'}</div>${myTeeHtml(r,kept?1:n,P)}</section>
     <section class="esec"><div class="esh"><span class="no">2</span>Pick a hole<small>thru ${n} of ${r.holes}</small></div>
     <div class="strip">
       <div class="srw">${front.map(cellOf).join('')}<span class="stot">${sumG(front)||''}<i>out</i></span></div>
       ${back.length?`<div class="srw">${back.map(cellOf).join('')}${back.length<9?'<span></span>'.repeat(9-back.length):''}<span class="stot">${sumG(back)||''}<i>in</i></span></div>`:''}
       <div class="slegend">tap a hole · <u class="sp">4</u> = hole · <i>par</i> · yards for your tee · <b class="sdot">•</b> = your stroke</div>
     </div></section>
-    <section class="esec score"><div class="esh"><span class="no">3</span>Enter score<small>hole ${selHole} · par ${hh.par}</small></div>
+    <section class="esec score"><div class="esh"><span class="no">3</span>${sheet?'Hole sheet':kept?'Your hole':'Enter score'}<small>hole ${selHole} · par ${hh.par}${sheet?' · whole group':''}</small></div>
     <div class="hcard" id="hcard">
       <button class="nav" data-nav="-1" ${selHole<=1?'disabled':''} aria-label="previous hole">‹</button>
       <div class="hmid">
         <div class="hno">Hole <b>${selHole}</b></div>
         <div class="hmeta">Par <b>${hh.par}</b>${hh.yds?` · ${hh.ydsApprox?'≈':''}${hh.yds} yds`:''} · SI ${hh.si}</div>
-        ${popBig}
+        ${sheet ? sheetHtml(r,hh,[ME,...grp]) : `${popBig}
         ${hasv?`<div class="hscore">${markHtml(+v,hh.par)}</div>`:''}
         ${netLine}
-        ${scorePadHtml('pad',hh,v)}
+        ${kept ? keptScoreHtml(r,hh,v,hasv,kb) : scorePadHtml('pad',hh,v)}`}
         ${fsOpen()?'':pretendHtml(r)}
         ${gpsHtml(r)}
         ${slopeHtml(r)}
@@ -2030,12 +2093,13 @@ function renderEnter(el){
       <button class="nav" data-nav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
     </div>
     </section>
-    ${fsHtml(r,hh,v,hasv)}
+    ${fsHtml(r,hh,v,hasv,sheet?[ME,...grp]:null,kept)}
     ${GREENS[r.id]?`<p class="hint" style="text-align:center;font-size:10.5px;margin:14px 0 0">Green slopes &amp; heights: USGS 3D Elevation Program lidar · hole photos: USDA NAIP via USGS · outlines © OpenStreetMap contributors</p>`:''}
 `;
   el.innerHTML=html;
-  el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ enterFor=b.dataset.for===ME?null:b.dataset.for; selHole=1; teeOpen=null; render(); });
-  el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; teeOpen=null; groupDraft=null; render();};
+  el.querySelectorAll('button[data-for]').forEach(b=>b.onclick=()=>{ const f=b.dataset.for;
+    enterFor = f==='__sheet' ? null : (f===ME&&!groupOf(r.id).length ? null : f); teeOpen=null; render(); });
+  el.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('button[data-r]'); if(!b)return; enterRound=b.dataset.r; selHole=1; autoHole=true; keptFix=false; teeOpen=null; groupDraft=null; render();};
   // group scorekeeping
   const aa=el.querySelector('#admall'); if(aa) aa.onclick=()=>{ const closing=aa.tagName==='BUTTON'&&aa.classList.contains('gedit'); adminAll=!closing; if(closing&&!groupOf(r.id).includes(P)) enterFor=null; render(); };
   const gs=el.querySelector('#gstart'); if(gs) gs.onclick=()=>{ groupDraft=[]; render(); };
@@ -2058,7 +2122,7 @@ function renderEnter(el){
     writeMeta({keepers:{[r.id]:{[k]:groupOf(r.id,k).filter(x=>x!==ME)}}}).then(render); };
   const tt=el.querySelector('#teetog'); if(tt) tt.onclick=()=>{ teeOpen=!(tt.getAttribute('aria-expanded')==='true'); render(); };
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
-  el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; meOnGreen=null; render(); });
+  el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; autoHole=false; meOnGreen=null; render(); });
   const gb=el.querySelector('#gpsbtn'); if(gb) gb.onclick=()=>gpsFetch(r.id,selHole,!!gb.dataset.force);
   if(pretendHere()&&pretend.where&&pretend.where!=='green'&&pretend.yds!==hh.yds&&!pretendBusy)   // tees changed: move the pretend spot
     pretendBusy=setPretend(r,hh,pretend.where).finally(()=>{ pretendBusy=null; });
@@ -2078,7 +2142,7 @@ function renderEnter(el){
   const hmt=el.querySelector('#hmtog'); if(hmt) hmt.onclick=()=>{ holeMapOpen=true; greenMapOpen=false; render(); };
   const hmz=el.querySelector('#hmz'); if(hmz) hmz.onclick=()=>{ hmWhole=!hmWhole; hmZ=1; hmPan=[0,0]; render(); };
   if(holeMapOpen) drawHoleMap(r,hh);
-  el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
+  el.querySelectorAll('button[data-nav]').forEach(b=>b.onclick=()=>{ autoHole=false; selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.nav))); render(); });
   // swipe left/right on the hole card
   const hc=el.querySelector('#hcard'); let x0=null;
   hc.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
@@ -2095,10 +2159,12 @@ function renderEnter(el){
     if(teeOpen==null) teeOpen=false;
     saveHoles(r.id, P); render();
   };
-  el.querySelector('#pad').onclick=padKey;
+  const pd=el.querySelector('#pad'); if(pd) pd.onclick=padKey;
+  if(sheet) bindSheets(r,hh,[ME,...grp]);
+  const kf=el.querySelector('#kfix'); if(kf) kf.onclick=()=>{ keptFix=true; render(); };
   const fsp=document.getElementById('fspad'); if(fsp) fsp.onclick=padKey;
   // full-screen map: hole arrows, Hole | Green, close
-  document.querySelectorAll('#mapfs button[data-fsnav]').forEach(b=>b.onclick=()=>{ selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.fsnav))); meOnGreen=null; render(); });
+  document.querySelectorAll('#mapfs button[data-fsnav]').forEach(b=>b.onclick=()=>{ autoHole=false; selHole=Math.max(1,Math.min(r.holes,selHole+(+b.dataset.fsnav))); meOnGreen=null; render(); });
   const fh=document.getElementById('fs-hole'); if(fh) fh.onclick=()=>{ holeMapOpen=true; greenMapOpen=false; render(); };
   const fg=document.getElementById('fs-green'); if(fg) fg.onclick=()=>{ greenMapOpen=true; holeMapOpen=false; meOnGreen=null; render(); };
   const fx=document.getElementById('fsclose'); if(fx) fx.onclick=closeFs;
