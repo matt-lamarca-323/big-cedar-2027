@@ -726,9 +726,10 @@ const gpsReady=()=>gpsOn()&&!!gpsUrl()&&!!ME;
 const metersBetween=(a,b)=>{ const R=6371000, r=x=>x*Math.PI/180, dLa=r(b.lat-a.lat), dLo=r(b.lon-a.lon);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 // Test mode only: a pretend spot on the selected hole (so yardages and "Where am I" can be tried from home).
-let pretend=null;   // {rid, hole, lat, lon, label}
+let pretend=null, pretendBusy=null;   // {rid, hole, lat, lon, label}; pretendBusy = a spot still being set up
 const pretendHere=()=>SANDBOX&&pretend&&pretend.rid===enterRound&&pretend.hole===selHole;
-const gpsPos=()=> pretendHere() ? Promise.resolve({lat:pretend.lat,lon:pretend.lon,acc:3})
+const gpsPos=async()=>{ if(pretendBusy) await pretendBusy; return gpsPos0(); };   // a tap right after "pretend" waits for the spot
+const gpsPos0=()=> pretendHere()&&pretend.lat!=null ? Promise.resolve({lat:pretend.lat,lon:pretend.lon,acc:3})
   : window.__GPS_POS__ ? Promise.resolve(window.__GPS_POS__) : new Promise((ok,bad)=>{
   if(!navigator.geolocation) return bad(new Error('This phone can’t share location'));
   navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
@@ -1673,7 +1674,7 @@ function renderEnter(el){
   el.querySelectorAll('button[data-mytee]').forEach(b=>b.onclick=()=>{ teeOpen=false; writeMeta({roundTee:{[r.id]:{[P]:b.dataset.mytee}}}).then(render); });
   el.querySelectorAll('.hcell').forEach(c=>c.onclick=()=>{ selHole=+c.dataset.h; meOnGreen=null; render(); });
   const gb=el.querySelector('#gpsbtn'); if(gb) gb.onclick=()=>gpsFetch(r.id,selHole,!!gb.dataset.force);
-  el.querySelectorAll('button[data-pre]').forEach(b=>b.onclick=()=>setPretend(r,hh,b.dataset.pre));
+  el.querySelectorAll('button[data-pre]').forEach(b=>b.onclick=()=>{ pretendBusy=setPretend(r,hh,b.dataset.pre).finally(()=>{ pretendBusy=null; }); });
   const gsb=el.querySelector('#gslope'); if(gsb) gsb.onclick=()=>{ greenMapOpen=!greenMapOpen; meOnGreen=null; render(); };
   const gme=el.querySelector('#gme'); if(gme) gme.onclick=async()=>{   // phone GPS only — free, no GolfKit
     gme.disabled=true; gme.textContent='📍 Locating…';

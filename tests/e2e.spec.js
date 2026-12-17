@@ -753,8 +753,8 @@ test('test mode: "pretend I’m on this hole" drives yardages and Where-am-I wit
   await tab(page,'setup'); await page.locator('button[data-gps="on:true"]').click();
   await tab(page,'enter');
   await page.locator('button[data-pre="out"]').click();
+  await page.locator('#gpsbtn').click();                                                 // straight away: must wait for the spot, not use real GPS
   await expect(page.locator('button[data-pre="out"]')).toHaveText('150 yds out');       // Payne's #1, 393 yds -> 150 out
-  await page.locator('#gpsbtn').click();
   await expect(page.locator('#pane-enter .gpsr b.c')).toHaveText('150');
   const b = await page.evaluate(()=>window.__gpsLog[0]);
   const m = await page.evaluate(async()=>(await import('./greenmaps.js?v=20261217c')).GREENMAPS.r1[1]);
