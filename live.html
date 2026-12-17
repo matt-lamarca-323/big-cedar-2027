@@ -386,8 +386,11 @@
   .fsh .fst b{font-family:var(--serif,inherit);font-size:16px}.fsh .fst small{font-size:10.5px;color:var(--muted)}
   .fsh .mtabs{margin:0 0 0 auto}
   .fsh .fsx{border:0;background:var(--ink);color:var(--paper);width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:700;margin-left:6px}
-  .mapfs .pretend{margin:6px auto 0}
-  .fsy{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:6px 10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .mapfs .pretend{margin:4px auto 0;padding:2px 6px;border:0;gap:3px;font-size:0;flex-wrap:nowrap}
+  .mapfs .pretend b{display:none}
+  .mapfs .pretend button{font-size:10.5px;padding:1px 7px;white-space:nowrap}
+  .mapfs .pretend::before{content:'🧪';font-size:12px}
+  .fsy{display:flex;align-items:baseline;justify-content:center;gap:12px;padding:3px 10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
   .fsy b{font-family:var(--mono);font-size:17px;color:var(--ink)}.fsy .c b{font-size:22px;color:var(--pinet)}.fsy .pl b{color:var(--brass)}
   .fsy button:not(.gpsbtn){border:0;background:none;color:var(--pinet);text-decoration:underline;font-weight:700;font-size:12px}
   .fsy .err{color:var(--bad);font-size:12px}
@@ -395,8 +398,12 @@
   .mapfs .hmap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin:0}
   .mapfs .hmcw{flex:1 1 auto;min-height:200px}
   .mapfs .hmcw canvas{position:absolute;inset:0}
-  .mapfs .hmi{margin:6px 2px 2px}
-  .mapfs .hml{max-height:10vh;overflow:auto;font-size:12px}
+  .mapfs .hmi{margin:5px 2px 3px}
+  .mapfs .hml, .mapfs .hmleg, .mapfs .hmsrc{display:none}
+  .mapfs.list .hml{display:block;max-height:24vh}.mapfs.list .hmleg{display:flex}.mapfs.list .hmsrc{display:block;white-space:normal}
+  .hmlist{position:absolute;left:8px;bottom:8px;border:0;border-radius:999px;background:rgba(16,24,18,.78);color:#fff;font-size:11.5px;font-weight:600;padding:5px 10px}
+  .hmattr{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:8.5px;color:rgba(255,255,255,.75);text-shadow:0 0 2px #000;pointer-events:none}
+  .mapfs .hml{overflow:auto;font-size:12px}
   .mapfs .hml div{padding:2px 0}
   .mapfs .hmi{font-size:13px}
   .mapfs .hmsrc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px}
@@ -404,7 +411,13 @@
   .mapfs .pad .chips button{height:50px}
   .mapfs .hmsrc{margin:4px 0}
   .mapfs .gmap.mpanel{border:0;background:none;margin:0 auto;padding:4px 0;overflow:auto}
-  .fsscore{border-top:1px solid var(--line);background:var(--card);padding:4px 10px 6px}
+  .fsscore{border-top:1px solid var(--line);background:var(--card);padding:6px 8px 8px}
+  .pad.mini .chips{grid-template-columns:repeat(6,1fr) 34px}
+  .mapfs .pad.mini .chips button{height:44px;font-size:19px}
+  .mapfs .pad.mini .chips button small{font-size:8px}
+  .pad.mini .dots{font-size:18px!important;font-family:var(--sans)}
+  .pad.mini .more{grid-template-columns:repeat(7,1fr)}
+  .pad.mini .more button.sm{grid-column:span 2;font-size:11px}
   .fsscore .fsl{font-size:11.5px;color:var(--muted);text-align:center;margin-bottom:4px}
   .fsscore .fsl b{font-family:var(--mono);color:var(--ink);font-size:14px}
   .mtabs{display:flex;justify-content:center;gap:0;margin:4px auto 6px;width:max-content;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--paper)}
@@ -837,7 +850,7 @@ async function gpsFetch(rid,hole,force){
 // (OpenStreetMap), lidar heights (USGS). Everything is worked out on the phone: no calls, no cost.
 // Frame per hole: x = metres right of the back-tee->green line, y = metres from the back tee toward the green.
 const HV='20261218a', HDEG=Math.PI*6378137/180;
-let hmPlays=false;   // hole map numbers: actual (false) or plays like (true, from lidar heights)
+let hmPlays=false, hmListOpen=false;   // hole map numbers: actual (false) or plays like (true, from lidar heights)
 let HOLES=null, holeMapOpen=false, hmTarget=null, hmMe=null, hmFor=null, hmWhole=false, hmLocating=false, hmZ=1, hmPan=[0,0];
 const hmImgs={};
 const holeKey=rid=>rid==='r4'?'r2':rid;                         // Mountain Top twice
@@ -902,11 +915,13 @@ function hHazards(H,me){                                        // bunkers & wat
 // ---------- score chips (card + full-screen map) ----------
 let padMore=false;
 const SCN={'-3':'Albatross','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Double','3':'Triple'};
-function scorePadHtml(id,hh,v){
+function scorePadHtml(id,hh,v,mini){
   const par=hh.par, lo=Math.max(1,par-2), ks=[...Array(6)].map((_,i)=>lo+i), has=v!=null&&v!=='';
   const chip=k=>{ const d=k-par, nm=k===1?'Ace':(SCN[d]||`+${d}`), on=has&&+v===k, sug=!has&&k===par;
     return `<button data-k="${k}" class="ch${k===par?' par':''}${on?' on':''}${sug?' sug':''}" aria-pressed="${on}">${k}<small>${nm}</small></button>`; };
   const rest=[]; for(let k=1;k<=12;k++) if(k<lo||k>=lo+6) rest.push(k);
+  if(mini) return `<div class="pad mini" id="${id}"><div class="chips">${ks.map(chip).join('')}<button data-k="more" class="sm dots" aria-label="other score or clear">${padMore?'×':'⋯'}</button></div>
+    ${padMore?`<div class="more">${rest.map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button data-k="back" class="sm">⌫ clear</button></div>`:''}</div>`;
   return `<div class="pad" id="${id}"><div class="chips">${ks.map(chip).join('')}</div>
     ${padMore?`<div class="more">${rest.map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>`:''}
     <div class="acts"><button data-k="back" class="sm">⌫ clear</button><button data-k="more" class="sm">${padMore?'fewer':'other score…'}</button><button data-k="next" class="sm">next ›</button></div>
@@ -936,7 +951,7 @@ function fsHtml(r,hh,v,hasv){
   if(holeMapOpen&&!hole){ holeMapOpen=false; greenMapOpen=green; }          // moved to a hole without that view
   if(greenMapOpen&&!green){ greenMapOpen=false; holeMapOpen=hole; }
   if(!fsOpen()) return '';
-  return `<div class="mapfs" id="mapfs" role="dialog" aria-modal="true" aria-label="Hole ${selHole} map">
+  return `<div class="mapfs${hmListOpen?' list':''}" id="mapfs" role="dialog" aria-modal="true" aria-label="Hole ${selHole} map">
     <div class="fsh"><button class="fsn" data-fsnav="-1" ${selHole<=1?'disabled':''} aria-label="previous hole">‹</button>
       <div class="fst"><b>Hole ${selHole}</b><small>Par ${hh.par}${hh.yds?` · ${hh.yds}`:''}</small></div>
       <button class="fsn" data-fsnav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
@@ -945,7 +960,7 @@ function fsHtml(r,hh,v,hasv){
     ${pretendHtml(r)}
     ${fsYdsHtml(r)}
     <div class="fsbody">${holeMapOpen?holeMapPanel(r):greenMapPanel(r)}</div>
-    <div class="fsscore"><div class="fsl">Hole ${selHole} score ${hasv?`<b>${v}</b>`:'<i>not entered</i>'}</div>${scorePadHtml('fspad',hh,v)}</div>
+    <div class="fsscore">${scorePadHtml('fspad',hh,v,true)}</div>
   </div>`;
 }
 function mapTabsHtml(r){                                        // Hole map | Green: one open at a time, tap again to close
@@ -957,7 +972,9 @@ function holeMapPanel(r){
   if(!holeMapOn()||!holeAvail(r.id,selHole)||!holeMapOpen) return '';
   return `<div class="hmap"><div class="hmcw"><canvas id="hmc"></canvas><button class="hmz" id="hmz">${hmWhole?'⤡ from me':'⤢ whole hole'}</button>
       <div class="hmmode" role="group" aria-label="numbers"><button data-hmm="a" aria-pressed="${!hmPlays}">Actual</button><button data-hmm="p" aria-pressed="${hmPlays}">Plays like</button></div>
-      <div class="hmzb"><button id="hmzi" aria-label="zoom in">+</button><button id="hmzo" aria-label="zoom out">−</button></div></div>
+      <div class="hmzb"><button id="hmzi" aria-label="zoom in">+</button><button id="hmzo" aria-label="zoom out">−</button></div>
+      <button class="hmlist" id="hmlist" aria-expanded="${hmListOpen}">${hmListOpen?'× close':'≡ Key &amp; hazards'}</button>
+      <div class="hmattr">© OpenStreetMap · USDA NAIP · USGS</div></div>
       <div class="hmi" id="hmi">Loading the map…</div><div class="hml" id="hml"></div>
       <div class="hmleg"><span class="k s">183</span> your shot <span class="k b">212</span> bunker carry <span class="k w">186</span> water carry <span class="k t">◎</span> target</div>
       <div class="hmsrc">Tap to drop a target ◎, drag it to move · pinch, scroll or +/− to zoom · drag to look around · aerial photo USDA NAIP · outlines © OpenStreetMap contributors · heights USGS lidar</div></div>`;
@@ -1047,7 +1064,7 @@ async function drawHoleMap(r,hh){
     const i=document.getElementById('hmi');
     if(i) i.innerHTML = hmTarget
       ? `🎯 <b>${s1}</b>${pw} ${from}${other(d1,p1)} · then <b>${s2}</b>${pw} to the middle${other(d2,p2)}`
-      : `<b>${s1}</b>${pw} ${from} to the middle${other(d1,p1)} · tap the map to check a layup`;
+      : `<b>${s1}</b>${pw} ${from} to the middle${other(d1,p1)} · tap the map for a layup`;
     const l=document.getElementById('hml');
     if(l) l.innerHTML = hz.length ? (hmPlays?'<div class="plh">plays-like yards (uphill longer, downhill shorter)</div>':'')+hz.map(h=>`<div><span class="hk ${h.kind==='Water'?'w':''}">${h.kind}</span> ${h.side} <b>${h.r}</b> to reach · <b>${h.c}</b> to carry</div>`).join('')
       : '<div class="none">No bunkers or water between you and the green</div>';
@@ -1071,6 +1088,7 @@ async function drawHoleMap(r,hh){
     if(!pts.size) mode=null; else if(mode==='pinch') mode='after'; };       // lifting one finger of a pinch doesn't drop a target
   cv.onpointercancel=e=>{ pts.delete(e.pointerId); if(!pts.size) mode=null; };
   cv.onwheel=e=>{ e.preventDefault(); const p=loc(e); zoomAt(Math.exp(-e.deltaY*0.002),p.x,p.y); };
+  const hl=document.getElementById('hmlist'); if(hl) hl.onclick=()=>{ hmListOpen=!hmListOpen; render(); };
   document.querySelectorAll('button[data-hmm]').forEach(b=>b.onclick=()=>{ hmPlays=b.dataset.hmm==='p';
     document.querySelectorAll('button[data-hmm]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.hmm==='p')===hmPlays))); paint(); });
   const zi=document.getElementById('hmzi'), zo=document.getElementById('hmzo');

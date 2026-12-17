@@ -880,7 +880,7 @@ test('score chips: par highlighted but not saved until tapped; full-screen map: 
   await page.locator('#fspad button[data-k="4"]').click();                     // score from the map -> next hole, map follows
   await expect(fs.locator('.fst b')).toHaveText('Hole 2');
   await page.locator('#mapfs button[data-fsnav="-1"]').click();
-  await expect(fs.locator('.fsl b')).toHaveText('4');
+  await expect(page.locator('#fspad button.on')).toHaveText('4Par');           // the saved score is lit
   await page.goBack();                                                          // phone back gesture closes it
   await expect(fs).toHaveCount(0);
   await expect(page.locator('#pane-enter .hcell[data-h="1"]')).toHaveClass(/done/);
