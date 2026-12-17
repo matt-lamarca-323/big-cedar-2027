@@ -933,7 +933,12 @@ test('hole sheet: the scorer saves the whole group in one tap; par is only saved
   await page.locator('.forpick button[data-for="__sheet"]').click();
   await expect(sheet).toBeVisible();
   await page.locator('#hmtog').click();                                       // the sheet rides along in the full-screen map
+  await expect(page.locator('#mapfs .sheet.bar')).toBeVisible();              // folded to one bar so the map keeps its room
+  await expect(page.locator('#mapfs .sheet .srow')).toHaveCount(0);
+  await page.locator('#fssopen').click();                                     // edit opens the rows
   await expect(page.locator('#mapfs .sheet .srow')).toHaveCount(4);
+  await page.locator('#fssopen').click();
+  await expect(page.locator('#mapfs .sheet .srow')).toHaveCount(0);
   await page.locator('#fsclose').click();
 
   // Johnny, whose card Su keeps: simple view, follows the group, can still fix his score

@@ -527,6 +527,14 @@
   .srow:not(.ghost):not(.edited) .st{color:var(--good);font-weight:700}
   .ssave{margin-top:4px;height:48px;border:0;border-radius:12px;background:var(--pinet);color:var(--paper);font-weight:800;font-size:16px}
   .sheet.compact{gap:4px;margin:0}
+  .sheet.bar{flex-direction:row;align-items:center;gap:6px}
+  .sbar{flex:1;display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12.5px;min-width:0}
+  .sbar span{white-space:nowrap}.sbar b{font-family:var(--mono);font-size:15px}
+  .sbar .g{color:var(--muted)}.sbar .e b{color:var(--brass)}.sbar .s b{color:var(--good)}
+  .sbtn{display:flex;gap:5px}
+  .sheet.bar .ssave{margin:0;height:40px;padding:0 14px;font-size:14px}
+  .sopen{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-weight:600;font-size:12px;padding:0 10px;height:40px}
+  .sheet.compact:not(.bar) .sopen{height:30px;align-self:center}
   .sheet.compact .srow{padding:2px 6px;grid-template-columns:1fr 38px 40px 38px 30px}
   .sheet.compact .srow button{height:34px;font-size:19px}.sheet.compact .srow .sv{font-size:21px}
   .sheet.compact .ssave{height:40px;font-size:14px;margin-top:2px}
@@ -959,7 +967,7 @@ function scorePadHtml(id,hh,v,mini){
     ${has?'':`<div class="padhint">Par is highlighted — tap a score to save it</div>`}</div>`;
 }
 // ---------- group scorekeeping: hole sheet (scorer) and simple view (players being scored for) ----------
-let sheetDraft={k:null,v:{}}, autoHole=true, keptFix=false;
+let sheetDraft={k:null,v:{}}, autoHole=true, keptFix=false, fsSheetOpen=false;
 function sheetRows(r,hole,pids,par){
   const k=r.id+':'+hole; if(sheetDraft.k!==k) sheetDraft={k,v:{}};
   return pids.map(pid=>{ const q=holesOf(r.id,pid)[hole], saved=q!=null&&q!=='', d=sheetDraft.v[pid];
@@ -967,6 +975,9 @@ function sheetRows(r,hole,pids,par){
 }
 function sheetHtml(r,hh,pids,compact){
   const rows=sheetRows(r,hh.hole,pids,hh.par), done=rows.every(x=>x.saved&&!x.edited);
+  if(compact&&!fsSheetOpen)                                        // full-screen map: one slim bar so the map keeps its room
+    return `<div class="sheet compact bar"><div class="sbar">${rows.map(x=>`<span class="${x.ghost?'g':x.edited?'e':'s'}">${esc(idx(x.pid).name.split(' ')[0])} <b>${x.v}</b></span>`).join('')}</div>
+      <div class="sbtn"><button class="ssave">${done?(hh.hole<r.holes?'✓ All in ›':'✓ All in'):'✓ Save'}</button><button class="sopen" id="fssopen">edit ▴</button></div></div>`;
   return `<div class="sheet${compact?' compact':''}">${rows.map(x=>{
       const pop=S.popsFor(idx(x.pid),r,META)[hh.hole]||0, d=x.v-hh.par;
       const dots=pop>0?`<i class="pop">${'•'.repeat(Math.min(pop,3))}</i>`:pop<0?'<i class="pop give">–</i>':'';
@@ -974,6 +985,7 @@ function sheetHtml(r,hh,pids,compact){
         <button data-sd="-1" aria-label="one less for ${esc(idx(x.pid).name)}">−</button><button class="sv" data-sv="1" aria-label="save ${x.v} for ${esc(idx(x.pid).name)}">${x.v}</button><button data-sd="1" aria-label="one more for ${esc(idx(x.pid).name)}">+</button>
         <span class="st">${x.saved&&!x.edited?'✓':x.ghost?'par':d===0?'par':d>0?'+'+d:d}</span></div>`; }).join('')}
     ${done?'':`<div class="shint">Tap a number to save just that player</div>`}
+    ${compact?'<button class="sopen" id="fssopen">▾ hide</button>':''}
     <button class="ssave">${done?(hh.hole<r.holes?'✓ All in · next hole ›':'✓ All in'):`✓ Save hole ${hh.hole}${(n=>n?` · ${n} at par`:'')(rows.filter(x=>x.ghost).length)}${hh.hole<r.holes?' ›':''}`}</button></div>`;
 }
 function bindSheets(r,hh,pids){
@@ -981,12 +993,13 @@ function bindSheets(r,hh,pids){
     const rows=sheetRows(r,hh.hole,pids,hh.par);
     const put=x=>{ const key=r.id+'__'+x.pid; if(!SCORES[key]) SCORES[key]={holes:{}}; if(!SCORES[key].holes) SCORES[key].holes={};
       SCORES[key].holes[hh.hole]=x.v; saveHoles(r.id,x.pid); delete sheetDraft.v[x.pid]; };
+    if(b.classList.contains('sopen')){ fsSheetOpen=!fsSheetOpen; render(); return; }
     if(b.dataset.sv){ put(rows.find(x=>x.pid===b.closest('.srow').dataset.pid)); render(); return; }   // just this player
     if(b.dataset.sd){ const pid=b.closest('.srow').dataset.pid, cur=rows.find(x=>x.pid===pid).v;
       sheetDraft.v[pid]=Math.max(1,Math.min(15,cur+(+b.dataset.sd))); render(); return; }
     if(b.classList.contains('ssave')){
       rows.forEach(x=>{ if(!(x.saved&&!x.edited)) put(x); });
-      sheetDraft={k:null,v:{}}; if(selHole<r.holes) selHole++; meOnGreen=null; render(); } });
+      sheetDraft={k:null,v:{}}; fsSheetOpen=false; if(selHole<r.holes) selHole++; meOnGreen=null; render(); } });
 }
 function keptScoreHtml(r,hh,v,hasv,kb){
   const who=esc(idx(kb).name.split(' ')[0]);
