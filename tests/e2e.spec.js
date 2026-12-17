@@ -675,7 +675,8 @@ test('GPS yardages: switch off = no calls; on = one call per tap, same spot reus
   const b0=await page.evaluate(()=>window.__gpsLog[0]);
   expect([b0.rid,b0.hole,b0.plays]).toEqual(['r1',1,false]);
   await page.locator('#gpsbtn').click();                                  // update, haven't moved
-  await expect(page.locator('#pane-enter .gpsmeta')).toContainText('no new call');
+  await expect(page.locator('#pane-enter .gpsmeta').first()).toContainText('no new call');
+  await expect(page.locator('#pane-enter .gps')).toContainText('OpenStreetMap');
   expect(await page.evaluate(()=>window.__gpsLog.length)).toBe(1);
   await page.evaluate(()=>{ window.__GPS_POS__={lat:36.5810,lon:-93.27}; }); // ~110 m on
   await page.locator('#gpsbtn').click();

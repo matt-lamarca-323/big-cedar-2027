@@ -9,4 +9,4 @@ window.FIREBASE_CONFIG = {
 };
 
 // GPS yardages: URL of the Cloudflare Worker in /worker (holds the GolfKit key). Empty = GPS unavailable.
-window.GPS_PROXY = "";
+window.GPS_PROXY = "https://big-cedar-gps.rkfd-bigcedar27.workers.dev";

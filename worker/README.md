@@ -21,6 +21,7 @@ npx wrangler kv namespace create CAP     # paste the printed id into wrangler.to
 npx wrangler secret put GOLFKIT_API_KEY  # paste the key when prompted (never commit it)
 npx wrangler deploy                      # prints https://big-cedar-gps.<you>.workers.dev
 ```
+Deployed: https://big-cedar-gps.rkfd-bigcedar27.workers.dev (set in firebase-config.js).
 Put that URL in `firebase-config.js` as `window.GPS_PROXY`, push, then flip the switch in Setup.
 
 ## Course ids

@@ -712,7 +712,8 @@ function gpsHtml(r){
   if(g&&g.ok){ const ago=Math.max(0,Math.round((Date.now()-g.at)/60000));
     const v=x=>x!=null?x:'–';
     return `<div class="gps"><div class="gpsr"><span>F <b>${v(g.front)}</b></span><span class="c">C <b>${v(g.center)}</b></span><span>B <b>${v(g.back)}</b></span>${g.playsLike!=null?`<span class="pl">plays <b>${g.playsLike}</b></span>`:''}</div>
-      <div class="gpsmeta">yds to green · ${ago?ago+' min ago':'just now'}${g.reused?' · same spot, no new call':''} · <button id="gpsbtn">update</button></div></div>`; }
+      <div class="gpsmeta">yds to green · ${ago?ago+' min ago':'just now'}${g.reused?' · same spot, no new call':''} · <button id="gpsbtn">update</button></div>
+      <div class="gpsmeta">map data © OpenStreetMap contributors</div></div>`; }
   return `<div class="gps"><button class="gpsbtn" id="gpsbtn">📍 Yardages</button>${g&&!g.ok?`<div class="gpserr">${esc(g.err)}</div>`:''}</div>`;
 }    // pid whose money breakdown is open
 // mode: production (default) uses scores/players/cup/meta; ?mode=test sandboxes

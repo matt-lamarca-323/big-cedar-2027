@@ -17,10 +17,12 @@ const API = 'https://api.golfkit.dev/v1/tools/';
 const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/big-cedar-2027/databases/(default)/documents/';
 const ORIGINS = ['https://matt-lamarca-323.github.io', 'http://localhost:8099', 'http://127.0.0.1:8099'];
 const BIG_CEDAR = { lat: 36.585, lon: -93.270 };   // search centre for course lookups
-const COURSES = {                                  // round id -> course name to search for
-  r1: "Payne's Valley", r2: 'Mountain Top', r3: 'Ozarks National',
-  r4: 'Mountain Top', r5: 'Cliffhangers', r6: 'Buffalo Ridge',
+const COURSES = {                                  // round id -> names to try, best first
+  r1: ["Payne's Valley", 'Paynes Valley', 'Payne Valley'],
+  r2: ['Mountain Top', 'Top of the Rock'], r4: ['Mountain Top', 'Top of the Rock'],
+  r3: ['Ozarks National'], r5: ['Cliffhangers', 'Cliff Hangers'], r6: ['Buffalo Ridge'],
 };
+let lastSearch = null;                             // raw search replies, returned in debug mode
 
 const json = (obj, status, origin) => new Response(JSON.stringify(obj), {
   status: status || 200,
@@ -79,11 +81,17 @@ async function courseId(env, rid, override) {
   if (override && override[rid]) return override[rid];
   const key = 'course:' + rid;
   if (env.CAP) { const hit = await env.CAP.get(key); if (hit) return Number(hit); }
-  const r = await gk(env, 'search_courses', { query: COURSES[rid], latitude: BIG_CEDAR.lat, longitude: BIG_CEDAR.lon, radiusKm: 40, limit: 1 });
-  const first = r.body && r.body.data && r.body.data.results && r.body.data.results[0];
-  if (!first || first.courseId == null) return null;
-  if (env.CAP) await env.CAP.put(key, String(first.courseId));   // an id only, not course data
-  return Number(first.courseId);
+  let first = null; lastSearch = [];
+  for (const q of COURSES[rid]) {
+    const r = await gk(env, 'search_courses', { query: q, latitude: BIG_CEDAR.lat, longitude: BIG_CEDAR.lon, radiusKm: 40, limit: 3 });
+    lastSearch.push({ q, status: r.status, body: r.body });
+    const hit = r.body && r.body.data && r.body.data.results && r.body.data.results[0];
+    first = hit ? (hit.id ?? hit.courseId) : null;           // GolfKit returns it as "id"
+    if (first != null) break;
+  }
+  if (first == null) return null;
+  if (env.CAP) await env.CAP.put(key, String(first));   // ids may be stored (GolfKit terms); no course data
+  return Number(first);
 }
 
 async function underCap(env, calls) {
@@ -116,7 +124,7 @@ export default {
     if (!(await underCap(env, wantPlays ? 2 : 1))) return no('cap', 'Daily GPS limit reached', 429, origin);
 
     const cid = await courseId(env, b.rid, s.ids);
-    if (cid == null) return no('course', 'Course not found in GolfKit', 502, origin);
+    if (cid == null) return b.debug ? json({ ok: false, code: 'course', search: lastSearch }, 502, origin) : no('course', 'Course not found in GolfKit', 502, origin);
 
     const at = { courseId: cid, hole, latitude: lat, longitude: lon };
     const [gd, pl] = await Promise.all([
