@@ -111,7 +111,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: okOrigin ? cors(origin) : {} });  // 204 must have no body
     if (!okOrigin) return no('origin', 'Not allowed', 403);
     const path = new URL(req.url).pathname;
-    if (req.method !== 'POST' || (path !== '/yardage' && path !== '/hole')) return no('route', 'POST /yardage or /hole only', 404, origin);
+    if (req.method !== 'POST' || (path !== '/yardage' && path !== '/hole' && path !== '/greenslope')) return no('route', 'POST /yardage or /hole only', 404, origin);
     if (!env.GOLFKIT_API_KEY) return no('nokey', 'GolfKit key not set on the worker', 500, origin);
 
     let b; try { b = await req.json(); } catch (e) { return no('body', 'Bad JSON', 400, origin); }
@@ -127,6 +127,11 @@ export default {
     const cid = await courseId(env, b.rid, s.ids);
     if (cid == null) return b.debug ? json({ ok: false, code: 'course', search: lastSearch }, 502, origin) : no('course', 'Course not found in GolfKit', 502, origin);
 
+    if (path === '/greenslope') {                 // test mode only for now: does GolfKit have a green survey here?
+      if (mode !== 'test') return no('testonly', 'Only in test mode', 403, origin);
+      const h = await gk(env, 'get_green_slope', { courseId: cid, hole });
+      return json({ ok: h.status === 200, status: h.status, raw: h.body }, 200, origin);
+    }
     if (path === '/hole') {                       // test mode helper: where is this hole's tee / green?
       if (mode !== 'test') return no('testonly', 'Only in test mode', 403, origin);
       const h = await gk(env, 'get_hole', { courseId: cid, hole });
