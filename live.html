@@ -2042,7 +2042,7 @@ function forPickerHtml(P, r){
 }
 const r1d = v => isNaN(+v) ? v : (+v).toFixed(1);   // ratings always show one decimal (64.0)
 function myTeeHtml(r, n, P){
-  if(S.COURSE_DATA[r.id].even) return `<div class="teebar even">Tees: <b>par-3 course · everyone plays even</b> — no tee choice, no strokes</div>`;
+  if(S.COURSE_DATA[r.id].even) return `<div class="teebar even">Tees: <b>par-3 course · no handicap strokes</b>. Everyone plays straight up, lowest actual score wins</div>`;
   const cur=S.teeFor(P,r.id,META), t=S.teeInfo(P,r,META), ch=chFor(idx(P),r);
   const open = teeOpen!=null ? teeOpen : n===0;
   const ysc=S.teeYardScale(r,META,P);
@@ -2191,7 +2191,7 @@ function renderEnter(el){
 }
 
 function teeTableHtml(r){
-  const cd=S.COURSE_DATA[r.id]; if(cd&&cd.even) return `<p class="hint" style="margin:8px 0 0">Par-3 course — everyone plays even (no strokes).</p>`;
+  const cd=S.COURSE_DATA[r.id]; if(cd&&cd.even) return `<p class="hint" style="margin:8px 0 0">Par-3 course: nobody gets handicap strokes. Everyone plays straight up.</p>`;
   const td=(META.teeData&&META.teeData[r.id])||{};
   const val=(o,f,b)=>o[f]!=null&&o[f]!==''?o[f]:b[f];
   return `<div class="subh">Tees · rating / slope <span class="sf">(par ${r.par} · edit if the card differs)</span></div>
@@ -2233,7 +2233,7 @@ function renderStrokes(el){
   const front=hd.slice(0,Math.min(9,r.holes)), back=r.holes>9?hd.slice(9):[];
   let html=`<div class="pickrow">${ROUNDS.map(x=>`<button class="chip" data-sr="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}</button>`).join('')}</div>
     <div class="sess"><div class="h"><b>${esc(r.name)}</b> <span class="sf">${SESSION_LABEL[S.sessionOf(r,META)]}</span></div></div>`;
-  if(even){ el.innerHTML=html+`<p class="hint">Par-3 course — everyone plays even, so nobody gets strokes here.</p>`; bindSR(el); return; }
+  if(even){ el.innerHTML=html+`<p class="hint">Par-3 course: nobody gets handicap strokes here. Everyone plays straight up.</p>`; bindSR(el); return; }
   html+=`<p class="hint">Strokes from each man’s full course handicap off his tee. <b>•</b> = 1 stroke, <b>••</b> = 2, <b>–</b> = gives one back. Hardest holes (lowest SI) get them first.</p>`;
   const cnt=(pops,a)=>a.reduce((x,h)=>x+(pops[h.hole]||0),0);
   const cell=v=>`<td>${v>0?`<span class="sk">${'•'.repeat(Math.min(v,2))}</span>`:v<0?'<span class="sk give">–</span>':''}</td>`;
@@ -2264,7 +2264,7 @@ function renderSetup(el){
   html+=`<div class="pickrow" style="margin-top:4px">${ROUNDS.map((x,i)=>`<button class="chip" data-setr="${x.id}" aria-pressed="${x.id===sr.id}">R${i+1} ${esc(x.name.split(' ')[0])}</button>`).join('')}</div>`;
   [sr].forEach(r=>{
     const c=(META.courses&&META.courses[r.id])||{}, dt=S.COURSE_DATA[r.id].defTee;
-    html+=`<div class="setc"><div class="sh"><b>${esc(r.name)}</b> <span class="sf">${r.day} · ${SESSION_LABEL[(META.sessions&&META.sessions[r.id])||r.session]}${dt?'':' · plays even'}</span></div>
+    html+=`<div class="setc"><div class="sh"><b>${esc(r.name)}</b> <span class="sf">${r.day} · ${SESSION_LABEL[(META.sessions&&META.sessions[r.id])||r.session]}${dt?'':' · no strokes'}</span></div>
       <div class="ins">
         <label>Session<select data-r="${r.id}" data-f="session">${Object.keys(SESSION_LABEL).map(k=>`<option value="${k}" ${(META.sessions&&META.sessions[r.id]||r.session)===k?'selected':''}>${SESSION_LABEL[k]}</option>`).join('')}</select></label>
         <label>Par<input value="${r.par}" disabled></label>

@@ -146,7 +146,7 @@ test('strokes grid shows every player and follows a tee change', async ({page})=
   await page.locator('#pane-strokes button[data-sr="r3"]').click();
   await expect(jw.locator('td.tot')).not.toHaveText('20');
   await page.locator('#pane-strokes button[data-sr="r2"]').click();
-  await expect(page.locator('#pane-strokes')).toContainText('plays even');
+  await expect(page.locator('#pane-strokes')).toContainText('nobody gets handicap strokes');
 });
 
 test('Ryder Cup pairings can be changed per round and reset', async ({page})=>{
@@ -216,7 +216,7 @@ test('player picks his own tee on the Enter screen; CH and stroke badges follow'
   await page.locator('.mytee button[data-mytee="White"]').click();
   await expect(page.locator('#teetog .tch')).toHaveText('CH 15');
   await page.locator('#pane-enter button[data-r="r2"]').click();
-  await expect(page.locator('#pane-enter .teebar.even')).toContainText('plays even');
+  await expect(page.locator('#pane-enter .teebar.even')).toContainText('no handicap strokes');
   await page.locator('#pane-enter button[data-r="r1"]').click();
   await page.locator('#teetog').click();
   await page.locator('.mytee button[data-mytee="Blue"]').click();
