@@ -112,6 +112,21 @@
   .rtable td.pts{font-family:var(--mono);font-weight:600;text-align:center;white-space:nowrap}
   .rtable td small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
   .rtable tr.tot td{border-bottom:0;font-weight:700}
+  .ng{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:2px;border:1px solid var(--pine);color:var(--pine)}
+  .ng.g{border-color:var(--brass);color:var(--brass)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ng:not(.g){border-color:var(--good);color:var(--good)}}
+  :root[data-theme="dark"] .ng:not(.g){border-color:var(--good);color:var(--good)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .netgross .def:not(.g){border-left-color:var(--good)}}
+  :root[data-theme="dark"] .netgross .def:not(.g){border-left-color:var(--good)}
+  .netgross{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .netgross h3{font-family:var(--serif);font-size:20px;margin:2px 0 10px}
+  .netgross .defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+  .netgross .def{border-left:3px solid var(--pine);padding:2px 0 2px 12px;font-size:13.5px;color:var(--muted)}
+  .netgross .def.g{border-left-color:var(--brass)}
+  .netgross .def b{color:var(--ink);display:block;font-size:14.5px}
+  .netgross .ex{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--paper);border-radius:8px;padding:8px 10px;margin:0 0 12px}
+  .netgross ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);display:grid;gap:5px}
+  .netgross ul b{color:var(--ink)}
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
   .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
   .step .n{font-family:var(--mono);font-size:11px;color:var(--brass);font-weight:600;letter-spacing:.1em}
@@ -450,15 +465,31 @@
         <div class="k">The lineup · 14 points</div>
         <table class="rtable">
           <tr><th>Round</th><th>Format</th><th style="text-align:center">Pts</th></tr>
-          <tr><td>Payne’s Valley</td><td><b>Four-ball</b><small>2 two-man matches · low net ball of each pair wins the hole</small></td><td class="pts">2</td></tr>
-          <tr><td>Mountain Top · Thu</td><td><b>Best 2 of 4</b><small>whole side vs whole side · two lowest scores per side each hole</small></td><td class="pts">2</td></tr>
-          <tr><td>Ozarks National</td><td><b>2-man aggregate</b><small>2 two-man matches · both partners’ net scores added each hole</small></td><td class="pts">2</td></tr>
-          <tr><td>Mountain Top · Fri</td><td><b>Best 2 of 4</b><small>same as Thursday</small></td><td class="pts">2</td></tr>
-          <tr><td>Cliffhangers</td><td><b>Best 2 of 4</b><small>18-hole par 3 · side vs side</small></td><td class="pts">2</td></tr>
-          <tr><td>Buffalo Ridge</td><td><b>Singles</b><small>4 one-on-one matches · 1 pt each</small></td><td class="pts">4</td></tr>
+          <tr><td>Payne’s Valley</td><td><b>Four-ball</b><span class="ng">NET</span><small>2 two-man matches · low net ball of each pair wins the hole</small></td><td class="pts">2</td></tr>
+          <tr><td>Mountain Top · Thu</td><td><b>Best 2 of 4</b><span class="ng g">NO STROKES</span><small>whole side vs whole side · two lowest scores per side each hole · par-3 course, so net = gross</small></td><td class="pts">2</td></tr>
+          <tr><td>Ozarks National</td><td><b>2-man aggregate</b><span class="ng">NET</span><small>2 two-man matches · both partners’ net scores added each hole</small></td><td class="pts">2</td></tr>
+          <tr><td>Mountain Top · Fri</td><td><b>Best 2 of 4</b><span class="ng g">NO STROKES</span><small>same as Thursday</small></td><td class="pts">2</td></tr>
+          <tr><td>Cliffhangers</td><td><b>Best 2 of 4</b><span class="ng g">NO STROKES</span><small>18-hole par 3 · side vs side · net = gross</small></td><td class="pts">2</td></tr>
+          <tr><td>Buffalo Ridge</td><td><b>Singles</b><span class="ng">NET</span><small>4 one-on-one matches · 1 pt each · each man gets his full strokes</small></td><td class="pts">4</td></tr>
           <tr class="tot"><td>Total</td><td>First to 7.5</td><td class="pts">14</td></tr>
         </table>
         <p style="margin-top:10px">Team matches are worth 1 point each (½ for a halve); a best-2-of-4 round is all 2 points on one match. Match status reads like <strong>“Team name 3 UP”</strong>, or <strong>4&amp;3</strong> when it ends early.</p>
+      </div>
+
+      <div class="netgross" id="netgross">
+        <div class="k">Net vs gross</div>
+        <h3>Everything that pays is net</h3>
+        <div class="defs">
+          <div class="def g"><b>Gross</b>The strokes you actually took on the hole.</div>
+          <div class="def"><b>Net</b>Gross minus your handicap strokes on that hole. Every match, the overall and the round prizes are decided on net.</div>
+        </div>
+        <p class="ex">Par 4, you make 5, you get a stroke there (●) → net 4, a net par.</p>
+        <ul>
+          <li><b>Full strokes, everyone.</b> Each man gets all of his course-handicap strokes, in every format. Nobody plays “off the low man”, singles included.</li>
+          <li><b>Par-3 courses play even</b> (Mountain Top both days, and Cliffhangers): no strokes for anyone, so net and gross are the same there.</li>
+          <li><b>Strokes depend on your tee.</b> Your course handicap comes from the tee you pick that round (formula below). The ● dots in the app show which holes you get strokes on.</li>
+          <li><b>Gross is just for bragging.</b> The live Board and scorecards can flip to Gross, but no money or Cup points ride on it.</li>
+        </ul>
       </div>
 
       <div class="formula">
