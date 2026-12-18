@@ -118,6 +118,19 @@
   .step h4{font-family:var(--serif);font-size:16.5px;margin:4px 0 6px}
   .step p{margin:0;font-size:13px;color:var(--muted)}
   .step p b{color:var(--ink)}
+  .oncourse{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .oncourse h3{font-family:var(--serif);font-size:20px;margin:0 0 4px}
+  .oncourse .sub{margin:0 0 10px;font-size:13px;color:var(--muted)}
+  .oncourse ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  .oncourse li{font-size:13.5px;color:var(--muted);display:grid;grid-template-columns:26px 1fr}
+  .oncourse li b{color:var(--ink)}
+  .shots{display:flex;gap:10px;align-items:flex-start}
+  .shots figure{margin:0;text-align:center}
+  .shots img{display:block;width:170px;height:auto;border-radius:18px;border:4px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .shots figcaption{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:6px}
+  .tips{margin-top:12px;padding:0 4px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
+  .tips b{color:var(--ink)}
+  @media (max-width:720px){.oncourse{grid-template-columns:minmax(0,1fr);padding:16px 14px}.shots{justify-content:center}.shots figure{flex:1 1 0;min-width:0;max-width:170px}.shots img{width:100%;border-width:3px;border-radius:14px}}
   .guest{margin-top:14px;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
   .guest .gt{flex:1 1 240px;font-size:13.5px;color:var(--muted)}
   .guest .gt b{color:var(--ink)}
@@ -475,9 +488,27 @@
     <div class="steps">
       <div class="step"><div class="n">01 · LOG IN</div><h4>Tap your name</h4><p>Set a 4-digit PIN the first time; the phone remembers you.</p></div>
       <div class="step"><div class="n">02 · PICK YOUR TEE</div><h4>Before the first hole</h4><p>Any of six tees (combos too), with yardage and rating &amp; slope — your <b>course handicap</b> and <b>strokes</b> set from it.</p></div>
-      <div class="step"><div class="n">03 · ENTER EACH HOLE</div><h4>One hole at a time</h4><p>Big hole card with par, yards, stroke index and <b>● your strokes</b>; tap the number, it jumps to the next hole.</p></div>
-      <div class="step"><div class="n">04 · WATCH IT MOVE</div><h4>Everything updates live</h4><p><b>Board</b> (R1–R6 + total), <b>Cup</b> (every match hole-by-hole), <b>Money</b>, and a <b>Strokes</b> grid for who gets what on every hole.</p></div>
+      <div class="step"><div class="n">03 · ENTER EACH HOLE</div><h4>Starts at par</h4><p>Hit the <b>✏️ Score</b> button (it’s always there). Tap <b>Birdie · Par · Bogey…</b> and it moves to the next hole. <b>●</b> dots show where you get strokes.</p></div>
+      <div class="step"><div class="n">04 · OR ONE KEEPS SCORE</div><h4>Whole group, one tap</h4><p>One man runs the <b>hole sheet</b>: everyone starts at par, − / + for anyone who isn’t, then <b>Save hole</b>. The others just see <b>“Matt is keeping your card”</b>.</p></div>
+      <div class="step"><div class="n">05 · WATCH IT MOVE</div><h4>Everything updates live</h4><p><b>Board</b> (R1–R6 + total), <b>Cup</b> (every match hole-by-hole), <b>Money</b>, and a <b>Strokes</b> grid for who gets what on every hole.</p></div>
     </div>
+    <div class="oncourse">
+      <div>
+        <h3>On the course: free yardages</h3>
+        <p class="sub">Built in, from your phone’s GPS. No app to download and no subscription.</p>
+        <ul>
+          <li><span>📍</span><span><b>Front · center · back</b> to the green, from wherever you’re standing</span></li>
+          <li><span>⛰️</span><span><b>Plays-like</b> numbers from real elevation data, so you know how much uphill and downhill shots change</span></li>
+          <li><span>🗺</span><span><b>Aerial hole map:</b> tap anywhere for a layup number, with every bunker and water carry marked</span></li>
+          <li><span>⛳</span><span><b>Green map</b> showing which way it falls and how much</span></li>
+        </ul>
+      </div>
+      <div class="shots">
+        <figure><img src="img/app-map.jpg" width="390" height="844" loading="lazy" alt="Hole map screen: aerial photo of the hole with front 130, center 150, back 175, plays 145, bunker distances marked, and the group's scores with a Save button at the bottom"><figcaption>hole map</figcaption></figure>
+        <figure><img src="img/app-sheet.jpg" width="358" height="709" loading="lazy" alt="Hole sheet screen: four players with minus and plus buttons around their scores, a Save hole button, then actual and plays-like yardages"><figcaption>hole sheet</figcaption></figure>
+      </div>
+    </div>
+    <div class="tips"><span>📲 <b>Add it to your Home Screen</b> (Share → Add to Home Screen) and it opens like an app.</span><span>📡 <b>Allow Location</b> before Day 1 so you’re not doing it on the first tee.</span></div>
     <div class="guest">
       <div class="gt"><b>👀 Not playing? Follow along.</b> Family, friends, anyone back home — this link opens the live board read-only, no name or PIN:<br><code>https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest</code></div>
       <a class="go" href="https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest">Open guest view →</a>
