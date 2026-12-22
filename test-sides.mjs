@@ -1,0 +1,132 @@
+// UAT for side games. Run: node test-sides.mjs
+import { ROUNDS, holeData, chFor, idx } from './scoring.js?v=20261216c';
+import { computeGame, gameStrokes, vegasNum, stablefordPts, sideTotals, settlePayments, sizeOk, wolfOf } from './sidegames.js';
+
+let pass=0, fail=0;
+const eq=(got,exp,msg)=>{ const g=JSON.stringify(got), e=JSON.stringify(exp); if(g===e) pass++; else { fail++; console.log(`  ✗ ${msg}\n      expected ${e}\n      got      ${g}`); } };
+const section=t=>console.log('\n'+t);
+const R=id=>ROUNDS.find(r=>r.id===id);
+const r1=R('r1'), PAR=holeData(r1,{}).map(h=>h.par);
+const sum=o=>Math.round(Object.values(o).reduce((a,b)=>a+b,0)*100)/100;
+// card relative to par: diffs[i] added to par of hole i+1 (missing -> par); `upto` leaves later holes blank
+function card(scores, pid, diffs={}, upto=18, rid='r1'){
+  const r=R(rid), hd=holeData(r,{}), holes={};
+  hd.forEach(h=>{ if(h.hole<=upto) holes[h.hole]=h.par+(diffs[h.hole]||0); });
+  scores[rid+'__'+pid]={round:rid,player:pid,holes}; return scores;
+}
+const G=(type,players,extra={})=>({id:'t',type,round:'r1',players,stake:extra.stake??1,hcp:extra.hcp||'gross',opts:extra.opts||{},input:extra.input||{}});
+
+section('Helpers');
+eq(vegasNum(5,4,false), 45, 'vegas: low number first');
+eq(vegasNum(5,4,true), 54, 'vegas: flipped puts high first');
+eq(vegasNum(4,10,false), 410, 'vegas: double-digit score goes second');
+eq([stablefordPts(6,4),stablefordPts(5,4),stablefordPts(4,4),stablefordPts(3,4),stablefordPts(2,4),stablefordPts(8,4)],[0,1,2,3,4,0],'stableford points');
+eq([sizeOk('nassau',2),sizeOk('nassau',3),sizeOk('nassau',4),sizeOk('skins',8),sizeOk('wolf',3)],[true,false,true,true,false],'player counts');
+eq([1,2,3,4,5].map(h=>wolfOf({players:['a','b','c','d']},h)),['a','b','c','d','a'],'wolf rotates in tee order');
+
+section('Handicap settings');
+{ const g=G('skins',['ml','jw'],{hcp:'full'}), s=gameStrokes(g,r1,{});
+  eq(s.ch.ml, chFor(idx('ml'),r1,{}), 'full: own course handicap');
+  const lo=gameStrokes({...g,hcp:'low'},r1,{});
+  eq(Math.min(lo.ch.ml,lo.ch.jw), 0, 'off the low man: low man plays off 0');
+  eq(lo.ch.jw-lo.ch.ml, s.ch.jw-s.ch.ml, 'off the low man keeps the difference');
+  eq(Object.values(lo.pops.jw).reduce((a,b)=>a+b,0), lo.ch.jw, 'strokes add up to the handicap');
+  eq(Object.values(gameStrokes({...g,hcp:'gross'},r1,{}).pops.jw).reduce((a,b)=>a+b,0), 0, 'gross: no strokes');
+  const p3=gameStrokes({...g,round:'r2',hcp:'full'},R('r2'),{});
+  eq(p3.ch.jw, 0, 'par-3 course: no strokes even on full'); }
+
+section('Nassau 1 v 1');
+{ const sc={}; card(sc,'ml',{1:-1,2:-1}); card(sc,'jw',{});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:false}}),r1,sc,{});
+  eq(x.bets.map(b=>[b.seg,b.up,b.final]), [['front',2,true],['back',0,true],['total',2,true]], 'front won 2 up, back halved, overall won');
+  eq(x.money, {ml:10, jw:-10}, 'two bets won at $5');
+  eq(x.done, true, 'finished'); }
+{ const sc={}; card(sc,'ml',{1:-1,2:-1,3:-1,4:-1,5:-1}); card(sc,'jw',{});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:false}}),r1,sc,{});
+  eq(x.bets[0].status, 'Matty L won 5&4', 'closed out early shows 5&4'); }
+{ const sc={}; card(sc,'ml',{1:-1,2:-1},4); card(sc,'jw',{},4);
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5}),r1,sc,{});
+  eq(x.money, {ml:0, jw:0}, 'nothing paid while bets are open');
+  eq(x.bets.filter(b=>b.press).length, 1, 'auto-press starts when 2 down');
+  eq(x.bets.find(b=>b.press).s, 3, 'press runs from the next hole');
+  eq(x.done, false, 'not finished'); }
+{ const sc={}; card(sc,'ml',{1:-1,2:-1}); card(sc,'jw',{});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5}),r1,sc,{});
+  eq(x.money, {ml:10, jw:-10}, 'press from 3 halved: still +10'); }
+
+section('Nassau 2 v 2 best ball');
+{ const sc={}; card(sc,'ml',{}); card(sc,'jw',{10:-1}); card(sc,'ms',{1:-1}); card(sc,'al',{});
+  const x=computeGame(G('nassau',['ml','jw','ms','al'],{stake:2,opts:{press:false}}),r1,sc,{});
+  eq(x.bets.map(b=>b.up), [-1,1,0], 'front to ms/al, back to ml/jw, overall halved');
+  eq(x.money, {ml:0,jw:0,ms:0,al:0}, 'evens out');
+  eq(sum(x.money), 0, 'zero-sum'); }
+
+section('Skins');
+{ const sc={}; card(sc,'ml',{1:-1,3:-1}); card(sc,'jw',{2:-1}); card(sc,'ms',{2:-1,4:-1});
+  const x=computeGame(G('skins',['ml','jw','ms'],{stake:2}),r1,sc,{});
+  eq(x.won, {ml:3, jw:0, ms:1}, 'tie on 2 carries: ml wins 1 then 2 on hole 3, ms hole 4');
+  eq(x.carryLeft, 14, '14 skins never won (tied in to the end)');
+  eq(x.money, {ml:10, jw:-8, ms:-2}, 'each other player pays per skin');
+  eq(sum(x.money), 0, 'zero-sum'); }
+{ const sc={}; card(sc,'ml',{1:-1}); card(sc,'jw',{2:-1}); card(sc,'ms',{});
+  const x=computeGame(G('skins',['ml','jw','ms'],{stake:10,opts:{mode:'pot',carry:false}}),r1,sc,{});
+  eq(x.won, {ml:1, jw:1, ms:0}, 'no carry: one skin each');
+  eq(x.money, {ml:5, jw:5, ms:-10}, 'pot $30 split over 2 skins'); }
+{ const sc={}; card(sc,'ml',{1:-1},5); card(sc,'jw',{},3);
+  const x=computeGame(G('skins',['ml','jw'],{stake:1}),r1,sc,{});
+  eq(x.holes.filter(h=>!h.pending).length, 3, 'stops at the first hole someone hasn’t posted'); }
+function r(n){ return Math.round(n*100)/100; }
+
+section('Six-point Scotch');
+{ const sc={}; card(sc,'ml',{1:-1},1); card(sc,'jw',{},1); card(sc,'ms',{},1); card(sc,'al',{1:1},1);
+  const x=computeGame(G('scotch',['ml','jw','ms','al'],{stake:1}),r1,sc,{});
+  eq([x.holes[0].a,x.holes[0].b,x.holes[0].sweep], [12,0,true], 'low ball + total + birdie = 6, swept doubles to 12');
+  eq(x.money, {ml:12,jw:12,ms:-12,al:-12}, '$1 a point'); }
+{ const sc={}; card(sc,'ml',{},1); card(sc,'jw',{},1); card(sc,'ms',{},1); card(sc,'al',{1:1},1);
+  const x=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{prox:true},input:{prox:{1:'B'}}}),r1,sc,{});
+  eq([x.holes[0].a,x.holes[0].b], [3,2], 'tie low ball 1-1, total 2-0, prox to B 1');
+  eq(x.pts, [3,2], 'running points'); }
+
+section('Wolf');
+{ const P=['ml','jw','ms','al'], sc={}; card(sc,'ml',{1:-1,2:-1},3); card(sc,'jw',{},3); card(sc,'ms',{},3); card(sc,'al',{3:-1},3);
+  const x=computeGame(G('wolf',P,{stake:1,input:{wolf:{1:'jw',2:'lone',3:'blind'}}}),r1,sc,{});
+  // h1 wolf ml + jw win: ml,jw +1, ms,al -1. h2 wolf jw lone: loses to ml's birdie: jw -6, others +2.
+  // h3 wolf ms blind: al birdies, ms loses: ms -9, others +3.
+  eq(x.pts, {ml:1+2+3, jw:1-6+3, ms:-1+2-9, al:-1+2+3}, 'partner, lone (x2) and blind (x3)');
+  eq(sum(x.money), 0, 'zero-sum');
+  eq(x.holes[3].pending, true, 'no pick yet = not scored'); }
+
+section('Vegas');
+{ const sc={}; card(sc,'ml',{1:1},1); card(sc,'jw',{},1); card(sc,'ms',{1:1},1); card(sc,'al',{1:2},1);
+  const p=PAR[0], x=computeGame(G('vegas',['ml','jw','ms','al'],{stake:0.5}),r1,sc,{});
+  eq([x.holes[0].a,x.holes[0].b], [vegasNum(p+1,p), vegasNum(p+1,p+2)], 'team numbers');
+  eq(x.money.ml, r((vegasNum(p+1,p+2)-vegasNum(p+1,p))*0.5), 'difference x stake'); }
+{ const sc={}; card(sc,'ml',{1:-1},1); card(sc,'jw',{1:1},1); card(sc,'ms',{},1); card(sc,'al',{1:1},1);
+  const p=PAR[0], x=computeGame(G('vegas',['ml','jw','ms','al']),r1,sc,{});
+  eq(x.holes[0].b, vegasNum(p,p+1,true), 'birdie flips the other team');
+  const y=computeGame(G('vegas',['ml','jw','ms','al'],{opts:{flip:false}}),r1,sc,{});
+  eq(y.holes[0].b, vegasNum(p,p+1,false), 'flip can be switched off'); }
+
+section('Stableford');
+{ const sc={}; card(sc,'ml',{1:-1}); card(sc,'jw',{}); card(sc,'ms',{1:1});
+  const x=computeGame(G('stableford',['ml','jw','ms'],{stake:1}),r1,sc,{});
+  eq(x.pts, {ml:37, jw:36, ms:35}, 'points');
+  eq(x.money, {ml:3, jw:0, ms:-3}, 'pay the point difference');
+  const y=computeGame(G('stableford',['ml','jw','ms'],{stake:10,opts:{mode:'pot'}}),r1,sc,{});
+  eq(y.money, {ml:20, jw:-10, ms:-10}, 'pot: winner takes it'); }
+{ const sc={}; card(sc,'ml',{},9); card(sc,'jw',{});
+  eq(computeGame(G('stableford',['ml','jw']),r1,sc,{}).money, {ml:0,jw:0}, 'nothing paid until everyone finishes'); }
+
+section('Net strokes');
+{ const sc={}; card(sc,'ml',{}); card(sc,'jw',{});
+  const x=computeGame(G('skins',['ml','jw'],{hcp:'low',opts:{carry:false}}),r1,sc,{}), s=gameStrokes(G('skins',['ml','jw'],{hcp:'low'}),r1,{});
+  const strokeHoles=Object.values(s.pops.jw).filter(v=>v>0).length;
+  eq(x.won.jw, strokeHoles, 'even gross cards: the higher handicap wins every hole he gets a stroke'); }
+
+section('Settle-up');
+{ const t=sideTotals([{money:{ml:10,jw:-10}},{money:{ml:-4,ms:4}}]);
+  eq(t, {ml:6,jw:-10,ms:4}, 'totals across games');
+  eq(settlePayments(t), [{from:'jw',to:'ml',amt:6},{from:'jw',to:'ms',amt:4}], 'fewest payments'); }
+
+console.log(`\n${fail? '❌':'✅'} ${pass} passed, ${fail} failed`);
+process.exit(fail?1:0);

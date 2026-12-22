@@ -512,6 +512,60 @@
   .hnetl.u{color:var(--under);font-weight:700}.hnetl.o{color:var(--ink)}
   #pane-enter .pad{position:static;padding:0;margin-bottom:10px}
   #pane-enter .pad, .mapfs .pad{position:static;display:block;padding:6px 0 2px;background:none}
+
+  .gsub{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+  .gadd{width:100%;height:46px;border:1.5px dashed var(--brass);background:none;color:var(--brass);border-radius:12px;font-weight:800;font-size:15px;margin-bottom:12px}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+  .gcard.open{border-color:var(--brass)}
+  .ghd{display:grid;grid-template-columns:28px minmax(0,1fr) auto 14px;gap:8px;align-items:center;padding:11px 12px;cursor:pointer}
+  .ghd .gi{font-size:20px}.ghd .gt b{font-size:15px}.ghd .gt small{color:var(--muted);font-size:11.5px}
+  .ghd .gp{font-size:13px;margin-top:2px}.ghd .gp i{color:var(--muted);font-size:11px}
+  .ghd .gs{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:3px}
+  .ghd .gme{text-align:right;font-family:var(--mono);font-size:16px}.ghd .gme small{display:block;font-size:10px;color:var(--muted)}
+  .gchev{color:var(--muted);font-size:12px}
+  .gup{color:var(--good)}.gdn{color:var(--bad,#b3261e)}
+  .gbody{border-top:1px solid var(--line);padding:10px 12px}
+  .gmoney{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--mono);font-size:12.5px;margin-bottom:6px}
+  .gnote{font-size:11.5px;color:var(--muted);margin:4px 0 8px}
+  .glines>div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px dashed var(--line)}
+  .glines>div b{font-weight:600;text-align:right}.glines .press{padding-left:12px;color:var(--muted)}
+  .gholes{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+  .ghole{display:grid;grid-template-columns:24px 66px minmax(0,1fr);gap:6px;align-items:center;font-size:12px;border-top:1px dashed var(--line);padding-top:4px}
+  .ghole .gh{font-family:var(--mono);font-weight:700;text-align:center}.ghole .gr{font-family:var(--mono);color:var(--muted)}
+  .ghole .gq{margin:0;padding:0;border:0;background:none}
+  .gquick{margin:10px 0 4px;border:1px solid var(--brass);border-radius:12px;padding:8px 10px;text-align:left}
+  .gquick .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;margin-bottom:4px}
+  .gq{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+  .gql{font-size:12.5px;font-weight:600}
+  .gqb{display:flex;flex-wrap:wrap;gap:4px}
+  .gqb button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font-size:12px;font-weight:600;padding:5px 10px}
+  .gqb button[aria-pressed="true"]{background:var(--pinet);border-color:var(--pinet);color:var(--paper)}
+  .gacts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  .gacts button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-weight:700;font-size:13px;padding:8px 14px}
+  .gacts button.go{background:var(--pinet);border-color:var(--pinet);color:var(--paper)}
+  .gacts button.go:disabled{opacity:.4}
+  .gacts .gdel{color:var(--bad,#b3261e)}
+  .gnew{background:var(--card);border:1.5px solid var(--brass);border-radius:12px;padding:12px;margin-bottom:12px}
+  .gnew .k,.gsettle .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700}
+  .gtypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+  .gtypes button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .gtypes button span{font-size:18px}
+  .gtypes button[aria-pressed="true"],.gplayers button[aria-pressed="true"],.gseg button[aria-pressed="true"]{background:var(--pinet);border-color:var(--pinet);color:var(--paper)}
+  .gblurb{font-size:13px;color:var(--muted);margin:4px 0 8px}
+  .glbl{font-size:12px;font-weight:700;margin:10px 0 5px}.glbl small{font-weight:400;color:var(--muted)}
+  .gplayers{display:flex;flex-wrap:wrap;gap:6px}
+  .gplayers button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}
+  .gplayers button i{font-style:normal;font-family:var(--mono);font-size:10px;background:var(--brass);color:#fff;border-radius:999px;padding:0 5px;margin-right:5px}
+  .gteams{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;margin-top:8px;font-weight:600}
+  .gteams i{color:var(--muted);font-weight:400}
+  .gteams button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font-size:12px;padding:4px 10px}
+  .gstake{width:120px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:17px;padding:0 10px}
+  .gseg{display:flex;flex-wrap:wrap;gap:4px}
+  .gseg button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600}
+  .gtog{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0}
+  .gsettle{margin-top:14px}
+  .gsettle .nets b{font-weight:700}
+  .gomoney{margin:10px 0}
   .sheet{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
   .srow{min-width:0;display:grid;grid-template-columns:1fr 38px 36px 38px 26px;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 6px}
   .srow .nm{font-weight:700;font-size:14.5px;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -778,6 +832,7 @@
     <button data-tab="lb" aria-selected="true">Board</button>
     <button data-tab="cup">Cup</button>
     <button data-tab="money">Money</button>
+    <button data-tab="games">Games</button>
     <button data-tab="strokes">Strokes</button>
     <button data-tab="setup">Setup</button>
   </div>
@@ -789,6 +844,7 @@
   <section class="pane on" id="pane-lb"></section>
   <section class="pane" id="pane-cup"></section>
   <section class="pane" id="pane-money"></section>
+  <section class="pane" id="pane-games"></section>
   <section class="pane" id="pane-strokes"></section>
   <section class="pane" id="pane-enter"></section>
   <section class="pane" id="pane-setup"></section>
@@ -802,6 +858,7 @@
 <script type="module">
 // ---------- shared logic (pure, unit-tested in test-scoring.mjs) ----------
 import * as S from './scoring.js?v=20261216c';
+import * as SG from './sidegames.js?v=20261222a';
 import { seedCard } from './seed.js?v=20261216c';
 import { GREENS } from './greens.js?v=20261217a';   // pre-computed green slopes (tools/build_greens.py)   // bump ?v= on each deploy so phones never mix old/new files
 // Home link keeps the current mode (?mode=test / ?e2e=1) so you never drop out of the sandbox.
@@ -966,6 +1023,152 @@ function scorePadHtml(id,hh,v,mini){
     <div class="acts"><button data-k="back" class="sm">⌫ clear</button><button data-k="more" class="sm">${padMore?'fewer':'other score…'}</button><button data-k="next" class="sm">next ›</button></div>
     ${has?'':`<div class="padhint">Par is highlighted — tap a score to save it</div>`}</div>`;
 }
+
+// ---------- side games (Games tab) ----------
+// Each game is its own doc in the meta collection (id side_…), so no new Firestore collection/rules are needed.
+let SIDES={}, gRound=null, gNew=null, gOpen=null, gDel=null;
+const gfn = id => esc(idx(id).name);                        // full names: Matty L vs Matt S
+const sideList = rid => Object.values(SIDES).filter(g=>!rid||g.round===rid).sort((a,b)=>(a.at||0)-(b.at||0));
+const canEditSide = g => !!ME && (isAdmin() || g.by===ME);
+const canInputSide = g => !!ME && (isAdmin() || g.by===ME || g.players.includes(ME));
+async function putSide(g){ try{ await F.setDoc(F.doc(db,col('meta'),g.id), g); }catch(e){ console.warn(e); } }
+async function patchSide(id,patch){ try{ await F.setDoc(F.doc(db,col('meta'),id), patch, {merge:true}); }catch(e){ console.warn(e); } }
+async function dropSide(id){ try{ await F.deleteDoc(F.doc(db,col('meta'),id)); }catch(e){ console.warn(e); } }
+function sideRes(g){ const r=ROUNDS.find(x=>x.id===g.round);
+  try{ return SG.computeGame(g,r,SCORES,META); }catch(e){ console.warn('side game',g.id,e); return {money:{},done:false,status:'—'}; } }
+const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup':v<0?'gdn':''}">${v>0?'+':v<0?'−':''}${usd(Math.abs(v))}</b>`; };
+const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
+function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
+  if(t==='nassau'&&o.press) a.push('auto-press'); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
+  if(t==='scotch'){ if(o.prox) a.push('closest-to-pin point'); if(o.sweep) a.push('sweep doubles'); }
+  if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
+  if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
+  return a.join(' · '); }
+
+// Quick picks that can't come from the scorecard (wolf's partner, closest to the pin): shown on the Score tab too.
+function quickRows(g,r,h){
+  const o=SG.optsOf(g), cur=k=>(g.input&&g.input[k]&&g.input[k][h])||'', btn=(k,val,label)=>`<button data-gq="${g.id}|${k}|${h}|${val}" aria-pressed="${cur(k)===val}">${label}</button>`;
+  if(g.type==='wolf'){ const w=SG.wolfOf(g,h);
+    return `<div class="gq"><span class="gql">🐺 ${gfn(w)} is the wolf${w===ME?' (you)':''}</span><span class="gqb">${g.players.filter(p=>p!==w).map(p=>btn('wolf',p,gfn(p))).join('')}${btn('wolf','lone',`Lone ×${o.lone}`)}${btn('wolf','blind',`Blind ×${o.blind}`)}</span></div>`; }
+  if(g.type==='scotch'&&o.prox){ const [A,B]=SG.teamsOf(g);
+    return `<div class="gq"><span class="gql">🥃 Closest to the pin</span><span class="gqb">${btn('prox','A',A.map(gfn).join(' & '))}${btn('prox','B',B.map(gfn).join(' & '))}</span></div>`; }
+  return '';
+}
+function sideQuickHtml(r,h,P){
+  const gs=sideList(r.id).filter(g=>canInputSide(g)&&(g.players.includes(P)||g.players.includes(ME)));
+  const rows=gs.map(g=>quickRows(g,r,h)).filter(Boolean);
+  return rows.length ? `<div class="gquick"><div class="k">Side games · hole ${h}</div>${rows.join('')}</div>` : '';
+}
+function bindQuick(el){
+  el.querySelectorAll('button[data-gq]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
+    const [id,k,h,val]=b.dataset.gq.split('|'), g=SIDES[id]; if(!g||!canInputSide(g)) return;
+    const now=(g.input&&g.input[k]&&g.input[k][h])||'', nv = now===val ? '' : val;
+    g.input=g.input||{}; g.input[k]=g.input[k]||{}; g.input[k][h]=nv;           // show it right away
+    patchSide(id,{input:{[k]:{[h]:nv}}}); render(); });
+}
+
+function gameDetailHtml(g,r,x){
+  const o=SG.optsOf(g), P=g.players, posted=Math.max(0,...P.map(p=>Object.keys(S.holesOf(SCORES,r.id,p)).filter(k=>{const v=S.holesOf(SCORES,r.id,p)[k]; return v!=null&&v!=='';}).map(Number)));
+  const upto=Math.min(r.holes, Math.max(1,posted+1));
+  let h=`<div class="gmoney">${[...P].sort((a,b)=>(x.money[b]||0)-(x.money[a]||0)).map(p=>`<span>${gfn(p)} ${money$(x.money[p])}</span>`).join('')}</div>`;
+  if(g.hcp!=='gross'){ const st=P.filter(p=>x.ch&&x.ch[p]); h+=`<div class="gnote">${st.length?'Strokes: '+st.map(p=>`${gfn(p)} ${x.ch[p]<0?'+'+(-x.ch[p])+' (gives back)':x.ch[p]}`).join(' · '):'Nobody gets strokes'}${g.hcp==='low'?' (off the low man)':''}</div>`; }
+  if(g.type==='nassau') h+=`<div class="glines">${x.bets.map(b=>`<div class="${b.press?'press':''}"><span>${esc(b.label)}</span><b>${esc(b.status)}</b></div>`).join('')}</div>`;
+  if(g.type==='skins'){ const w=x.holes.filter(y=>y.winner);
+    h+=`<div class="glines">${w.length?w.map(y=>`<div><span>Hole ${y.hole}</span><b>${gfn(y.winner)}${y.worth>1?` · ${y.worth} skins`:''}</b></div>`).join(''):'<div><span>No skins won yet</span></div>'}${x.carryLeft?`<div><span>Never won (tied to the end)</span><b>${x.carryLeft}</b></div>`:''}</div>`; }
+  if(g.type==='stableford') h+=`<div class="glines">${[...P].sort((a,b)=>x.pts[b]-x.pts[a]).map(p=>`<div><span>${gfn(p)}${x.thru[p]<r.holes?` · thru ${x.thru[p]}`:''}</span><b>${x.pts[p]} pts</b></div>`).join('')}</div>`;
+  if(g.type==='scotch'||g.type==='vegas'||g.type==='wolf'){
+    const rows=x.holes.filter(y=>y.hole<=upto).map(y=>{
+      let res='';
+      if(g.type==='scotch') res = y.pending?'·':`${y.a}–${y.b}${y.sweep?' ×2':''}`;
+      if(g.type==='vegas') res = y.pending?'·':`${y.a} v ${y.b}`;
+      if(g.type==='wolf') res = y.pending?(y.choice?'·':'pick'):(y.res===0?'push':(y.res>0?'wolf side':'others')+' win');
+      const q=canInputSide(g)?quickRows(g,r,y.hole):'';
+      return `<div class="ghole"><span class="gh">${y.hole}</span><span class="gr">${res}</span>${q}</div>`; }).join('');
+    h+=`<div class="gholes">${rows}</div>`;
+  }
+  if(canEditSide(g)) h+=`<div class="gacts"><button data-gedit="${g.id}">Edit</button><button class="gdel" data-gdel="${g.id}">${gDel===g.id?'Tap again to delete':'Delete'}</button></div>`;
+  return `<div class="gbody">${h}</div>`;
+}
+function gameCardHtml(g,r,x){
+  const G=SG.GAMES[g.type], open=gOpen===g.id, mine=g.players.includes(ME)?x.money[ME]:null, ot=optsTxt(g);
+  return `<div class="gcard${open?' open':''}" id="g-${g.id}">
+    <div class="ghd" data-gtog="${g.id}"><span class="gi">${G.icon}</span>
+      <div class="gt"><b>${G.name}</b> <small>${usd(+g.stake)} ${esc(G.stakeLabel.replace('$ ',''))} · ${SG.HCP_LABEL[g.hcp]}${ot?' · '+ot:''}</small>
+        <div class="gp">${teamsTxt(g)}</div><div class="gs">${esc(x.status||'')}${x.done?' · <b>final</b>':''}</div></div>
+      ${mine!=null?`<div class="gme">${money$(mine)}<small>you</small></div>`:''}<span class="gchev">${open?'▴':'▾'}</span></div>
+    ${open?gameDetailHtml(g,r,x):''}</div>`;
+}
+function newGameHtml(r){
+  const n=gNew, G=n.type&&SG.GAMES[n.type], o={...(SG.DEFAULT_OPTS[n.type]||{}),...n.opts};
+  let h=`<div class="gnew"><div class="k">${n.id?'Edit side game':'New side game'} · ${esc(r.name)}</div>
+    <div class="gtypes">${Object.entries(SG.GAMES).map(([k,x])=>`<button data-gtype="${k}" aria-pressed="${n.type===k}"><span>${x.icon}</span>${x.name}</button>`).join('')}</div>`;
+  if(G){
+    const sz = G.sizes ? G.sizes.map(z=>z===2?'2 (1 on 1)':z===4&&G.teams&&G.sizes.length>1?'4 (2 on 2)':z).join(' or ') : `${G.min}–${G.max}`;
+    h+=`<p class="gblurb">${G.blurb}</p>
+      <div class="glbl">Players <small>${sz} · anyone on this round, any group</small></div>
+      <div class="gplayers">${PLAYERS.map(p=>{ const i=n.players.indexOf(p.id); return `<button data-gpl="${p.id}" aria-pressed="${i>=0}">${i>=0?`<i>${i+1}</i>`:''}${esc(p.name)}</button>`; }).join('')}</div>`;
+    if(G.teams&&n.players.length===4){ const T=[n.players.slice(0,2),n.players.slice(2)];
+      h+=`<div class="gteams"><span>${T[0].map(gfn).join(' & ')}</span><i>vs</i><span>${T[1].map(gfn).join(' & ')}</span><button id="gswap">↻ Switch partners</button></div>`; }
+    if(G.order&&n.players.length) h+=`<div class="gteams"><span>Wolf order: ${n.players.map((p,i)=>`${i+1}. ${gfn(p)}`).join(' · ')}</span><button id="gshuf">🔀 Shuffle</button></div>`;
+    const seg=(key,vals)=>`<div class="seg gseg">${vals.map(([v,l])=>`<button data-gopt="${key}" data-v="${v}" aria-pressed="${String(o[key])===String(v)}">${l}</button>`).join('')}</div>`;
+    const tog=(key,l)=>`<label class="gtog"><input type="checkbox" data-gchk="${key}" ${o[key]?'checked':''}> ${l}</label>`;
+    h+=`<div class="glbl">${G.stakeLabel}</div><input id="gstake" class="gstake" type="number" inputmode="decimal" min="0" step="0.25" value="${n.stake}">
+      <div class="glbl">Handicaps</div>
+      <div class="seg gseg">${Object.entries(SG.HCP_LABEL).map(([v,l])=>`<button data-ghcp="${v}" aria-pressed="${n.hcp===v}">${l}</button>`).join('')}</div>
+      <div class="gnote">${n.hcp==='full'?'Everyone gets all his course-handicap strokes.':n.hcp==='low'?'Low man plays off zero; everyone else gets the difference.':'Actual scores, no strokes.'}${S.isPar3Round(r.id)&&n.hcp!=='gross'?' This is a par-3 course, so nobody gets strokes anyway.':''}</div>`;
+    if(n.type==='nassau') h+=tog('press','Auto-press when 2 down on a nine');
+    if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
+    if(n.type==='scotch') h+=tog('prox','Closest-to-the-pin point (birdie then worth 1)')+tog('sweep','Sweep doubles (a 6–0 hole counts 12)');
+    if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
+    if(n.type==='vegas') h+=tog('flip','A birdie flips the other team’s number');
+    if(n.type==='stableford') h+=seg('mode',[['each','Pay the point difference'],['pot','Winner takes the pot']]);
+  }
+  const ok=G&&SG.sizeOk(n.type,n.players.length)&&+n.stake>0;
+  h+=`<div class="gacts"><button id="gcancel">Cancel</button><button class="go" id="gcreate" ${ok?'':'disabled'}>${n.id?'Save changes':'Start game'}</button></div></div>`;
+  return h;
+}
+function renderGames(el){
+  const r=ROUNDS.find(x=>x.id===(gRound||enterRound||currentRound()))||ROUNDS[0]; gRound=r.id;
+  const all=sideList(), res=new Map(all.map(g=>[g.id,sideRes(g)])), games=sideList(r.id);
+  let html=`<h2 class="ph">Side games</h2>
+    <p class="hint">Optional bets on top of the trip pot, paid separately. Players don’t have to be in the same group: it all comes from each man’s own scorecard. Money counts once a bet is decided.</p>
+    <div class="pickrow scrollx">${ROUNDS.map(x=>{ const c=sideList(x.id).length; return `<button class="chip" data-gr="${x.id}" aria-pressed="${x.id===r.id}">${esc(x.day)}${c?` · ${c}`:''}</button>`; }).join('')}</div>
+    <div class="gsub">${esc(r.name)} · ${r.holes} holes</div>`;
+  if(gNew) html+=newGameHtml(r); else if(ME) html+=`<button class="gadd" id="gadd">＋ New side game</button>`;
+  html+= games.length ? games.map(g=>gameCardHtml(g,r,res.get(g.id))).join('') : (gNew?'':`<div class="empty">No side games on this round yet.</div>`);
+  if(all.length){ const tot=SG.sideTotals([...res.values()]), pays=SG.settlePayments(tot);
+    html+=`<div class="settle gsettle"><div class="k">All side games · whole trip</div>
+      ${pays.length?pays.map(x=>`<div class="pay"><span class="who">${esc(idx(x.from).name)}</span><span class="arr">pays</span><span class="who">${esc(idx(x.to).name)}</span><b>${usd(x.amt)}</b></div>`).join(''):'<div class="hint" style="margin:6px 0 0">Nobody owes anything yet.</div>'}
+      <div class="nets">${Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<span>${esc(idx(p).name)} ${money$(v)}</span>`).join('')}</div>
+      <div class="snote">Separate from the $300 buy-in and the Money tab. Only decided bets count, squared in the fewest payments.</div></div>`; }
+  el.innerHTML=html;
+  el.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{ gRound=b.dataset.gr; gNew=null; render(); });
+  const add=el.querySelector('#gadd'); if(add) add.onclick=()=>{ gNew={type:null,players:ME?[ME]:[],stake:0,hcp:'full',opts:{}}; render(); };
+  el.querySelectorAll('[data-gtog]').forEach(b=>b.onclick=()=>{ gOpen=gOpen===b.dataset.gtog?null:b.dataset.gtog; gDel=null; render(); });
+  el.querySelectorAll('[data-gedit]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=SIDES[b.dataset.gedit];
+    gNew={...JSON.parse(JSON.stringify(g))}; render(); window.scrollTo(0,0); });
+  el.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.gdel;
+    if(gDel!==id){ gDel=id; render(); return; } gDel=null; gOpen=null; delete SIDES[id]; dropSide(id); render(); });
+  bindQuick(el);
+  if(gNew){ const n=gNew;
+    el.querySelectorAll('[data-gtype]').forEach(b=>b.onclick=()=>{ const t=b.dataset.gtype; if(n.type!==t){ n.type=t; n.opts={}; if(!n.id||!+n.stake) n.stake=SG.GAMES[t].stake; } render(); });
+    el.querySelectorAll('[data-gpl]').forEach(b=>b.onclick=()=>{ const p=b.dataset.gpl, i=n.players.indexOf(p);
+      if(i>=0) n.players.splice(i,1); else if(n.players.length<SG.GAMES[n.type].max) n.players.push(p); render(); });
+    const sw=el.querySelector('#gswap'); if(sw) sw.onclick=()=>{ const [a,b,c,d]=n.players; n.players=[a,c,b,d].includes(undefined)?n.players:[a,c,d,b]; render(); };
+    const sh=el.querySelector('#gshuf'); if(sh) sh.onclick=()=>{ const a=n.players; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } render(); };
+    const st=el.querySelector('#gstake'); if(st) st.oninput=()=>{ n.stake=st.value; const ok=SG.sizeOk(n.type,n.players.length)&&+n.stake>0; el.querySelector('#gcreate').disabled=!ok; };
+    el.querySelectorAll('[data-ghcp]').forEach(b=>b.onclick=()=>{ n.hcp=b.dataset.ghcp; render(); });
+    el.querySelectorAll('[data-gopt]').forEach(b=>b.onclick=()=>{ const v=b.dataset.v; n.opts[b.dataset.gopt]=isNaN(+v)?v:+v; render(); });
+    el.querySelectorAll('[data-gchk]').forEach(c=>c.onchange=()=>{ n.opts[c.dataset.gchk]=c.checked; });
+    el.querySelector('#gcancel').onclick=()=>{ gNew=null; render(); };
+    el.querySelector('#gcreate').onclick=()=>{ if(!SG.sizeOk(n.type,n.players.length)||!(+n.stake>0)) return;
+      const id=n.id||('side_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+      const g={id, type:n.type, round:n.round||r.id, players:[...n.players], stake:Math.round(+n.stake*100)/100, hcp:n.hcp,
+        opts:{...(SG.DEFAULT_OPTS[n.type]||{}),...n.opts}, input:n.input||{}, by:n.by||ME, at:n.at||Date.now()};
+      SIDES[id]=g; putSide(g); gNew=null; gOpen=id; render(); };
+  }
+}
+
 // ---------- group scorekeeping: hole sheet (scorer) and simple view (players being scored for) ----------
 let sheetDraft={k:null,v:{}}, autoHole=true, keptFix=false, fsSheetOpen=false;
 function sheetRows(r,hole,pids,par){
@@ -1432,6 +1635,7 @@ async function init(){
     for(const k in PENDING){ const [round,player]=k.split('__'); SCORES[k]={...(SCORES[k]||{round,player}), holes:{...PENDING[k]}}; }   // unsent edits win
     kick();}, err=>fail(err));
   onSnapshot(collection(db,col('players')),s=>{PLAYERDOCS={}; s.forEach(d=>PLAYERDOCS[d.id]=d.data()); kick();}, err=>fail(err));
+  onSnapshot(collection(db,col('meta')),s=>{SIDES={}; s.forEach(d=>{ if(d.id.startsWith('side_')) SIDES[d.id]=d.data(); }); kick();}, err=>fail(err));
   onSnapshot(collection(db,col('cup')),s=>{CUP={}; s.forEach(d=>CUP[d.id]=d.data()); kick();}, err=>fail(err));
   onSnapshot(doc(db,col('meta'),'config'),d=>{META=d.exists()?d.data():{}; S.applyIndexes(META); kick();}, err=>fail(err));
 
@@ -1475,6 +1679,7 @@ async function clearTest(){
   Object.keys(CUP).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('cup'),k))));
   Object.keys(PLAYERDOCS).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('players'),k))));
   dels.push(F.deleteDoc(F.doc(db,col('meta'),'config')));
+  Object.keys(SIDES).forEach(k=>dels.push(F.deleteDoc(F.doc(db,col('meta'),k))));
   await Promise.all(dels);
 }
 
@@ -1552,6 +1757,7 @@ function render(){
   else if(active==='me') renderMe(pane);
   else if(active==='cup') renderCup(pane);
   else if(active==='money') renderMoney(pane);
+  else if(active==='games') renderGames(pane);
   else if(active==='strokes') renderStrokes(pane);
   else if(active==='enter') renderEnter(pane);
   else if(active==='setup') renderSetup(pane);
@@ -1866,12 +2072,15 @@ function renderMoney(el){
     ? (mb.leader ? `🏆 ${esc(tn(mb.leader))} won the Cup ${Math.max(mb.cup.a,mb.cup.b)}–${Math.min(mb.cup.a,mb.cup.b)} — $${S.PAYOUTS.ryderSideTotal/teamN}/man, final` : `Cup tied 7–7 — $${S.PAYOUTS.ryderSideTotal/PLAYERS.length} back to every man`)
     : mb.leader ? `${esc(tn(mb.leader))} leading ${Math.max(mb.cup.a,mb.cup.b)}–${Math.min(mb.cup.a,mb.cup.b)} — $${S.PAYOUTS.ryderSideTotal} to split ($${S.PAYOUTS.ryderSideTotal/teamN}/man) once they reach ${CLINCH}` : 'Ryder Cup level — no side share yet';
   html+=(mb.overallFinal || !anyMoney) ? '' : settleHtml(mb);   // preview while the trip is under way
+  if(Object.keys(SIDES).length){ const tot=SG.sideTotals(Object.values(SIDES).map(sideRes));
+    html+=`<div class="mbl go gomoney" id="gogames"><span>🎲 <b>Side games</b> · separate from the pot${ME&&tot[ME]!=null?` · you ${money$(tot[ME])}`:''} <em>games ›</em></span><b></b></div>`; }
   html+=`<div class="poolsum"><div class="k">The pools</div>
     <div class="pl"><span>Overall net · 1st / 2nd</span><b>$450 / $150</b></div>
     <div class="pl"><span>Round prize · 1st / 2nd (×4)</span><b>$100 / $50</b></div>
     <div class="pl"><span>Ryder Cup · winning side splits</span><b>$1,200</b></div>
     <div class="pl ${mb.cupFinal?"won":"ital"}"><span>${ryder}</span></div></div>`;
   el.innerHTML=html;
+  const gg=el.querySelector('#gogames'); if(gg) gg.onclick=()=>{ active='games'; render(); window.scrollTo(0,0); };
   el.querySelectorAll('.moneyrow.clk').forEach(rw=>rw.onclick=()=>{ const k=rw.dataset.money; expandedMoney=expandedMoney===k?null:k; render(); });
   const sd=el.querySelector('details.settle.final'); if(sd) sd.ontoggle=()=>{ settleOpen=sd.open; };
   el.querySelectorAll('.mbl[data-gocup]').forEach(ln=>ln.onclick=()=>{ active='cup'; recOpen=true; render(); window.scrollTo(0,0); });
@@ -2103,6 +2312,7 @@ function renderEnter(el){
         ${hasv?`<div class="hscore">${markHtml(+v,hh.par)}</div>`:''}
         ${netLine}
         ${kept ? keptScoreHtml(r,hh,v,hasv,kb) : scorePadHtml('pad',hh,v)}`}
+        ${sideQuickHtml(r,selHole,P)}
         ${fsOpen()?'':pretendHtml(r)}
         ${gpsHtml(r)}
         ${slopeHtml(r)}
@@ -2178,6 +2388,7 @@ function renderEnter(el){
     saveHoles(r.id, P); render();
   };
   const pd=el.querySelector('#pad'); if(pd) pd.onclick=padKey;
+  bindQuick(el);
   if(sheet) bindSheets(r,hh,[ME,...grp]);
   const kf=el.querySelector('#kfix'); if(kf) kf.onclick=()=>{ keptFix=true; render(); };
   const fsp=document.getElementById('fspad'); if(fsp) fsp.onclick=padKey;

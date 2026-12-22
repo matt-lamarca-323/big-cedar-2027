@@ -955,3 +955,58 @@ test('hole sheet: the scorer saves the whole group in one tap; par is only saved
   await page.locator('#kfix').click();                                        // ...but a fix is one tap away
   await expect(page.locator('#pad')).toBeVisible();
 });
+
+test('side games: set up Nassau and Wolf, picks on the Score tab, settles from the cards', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'games');
+  await expect(page.locator('#pane-games .empty')).toBeVisible();
+  // Nassau with Noah, who is in another group
+  await page.locator('#gadd').click();
+  await page.locator('[data-gtype="nassau"]').click();
+  await expect(page.locator('#gcreate')).toBeDisabled();                     // need 2 or 4
+  await page.locator('[data-gpl="nm"]').click();
+  await expect(page.locator('#gstake')).toHaveValue('5');
+  await page.locator('#gcreate').click();
+  await expect(page.locator('.gcard')).toHaveCount(1);
+  await expect(page.locator('.gcard .gp')).toContainText('Matty L vs Noah');
+  // Wolf: needs exactly 4
+  await page.locator('#gadd').click();
+  await page.locator('[data-gtype="wolf"]').click();
+  for(const id of ['jw','ms']) await page.locator(`[data-gpl="${id}"]`).click();
+  await expect(page.locator('#gcreate')).toBeDisabled();
+  await page.locator('[data-gpl="al"]').click();
+  await page.locator('[data-ghcp="gross"]').click();
+  await page.locator('#gcreate').click();
+  await expect(page.locator('.gcard')).toHaveCount(2);
+  // wolf pick from the Score tab
+  await tab(page,'enter');
+  await expect(page.locator('.gquick')).toContainText('Matty L is the wolf (you)');
+  await page.locator('.gquick [data-gq$="|wolf|1|lone"]').click();
+  await expect(page.locator('.gquick [data-gq$="|wolf|1|lone"]')).toHaveAttribute('aria-pressed','true');
+  // play the round (seeded), money settles
+  await page.locator('#tabs button[data-tab="lb"]').click();
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'games');
+  await page.locator('[data-gr="r1"]').click();
+  await expect(page.locator('.gcard').first().locator('.gs')).toContainText('final');
+  await expect(page.locator('.gsettle')).toBeVisible();
+  const nets = await page.locator('.gsettle .nets b').allTextContents();
+  const total = nets.reduce((a,t)=>a+(t.startsWith('−')?-1:1)*parseFloat(t.replace(/[^0-9.]/g,'')||'0'),0);
+  expect(Math.abs(total)).toBeLessThan(0.01);                                  // zero-sum
+  await tab(page,'money');
+  await expect(page.locator('#gogames')).toContainText('Side games');
+  // delete takes two taps
+  await tab(page,'games');
+  await page.locator('.gcard').first().locator('.ghd').click();
+  await page.locator('[data-gdel]').click();
+  await expect(page.locator('.gcard')).toHaveCount(2);
+  await page.locator('[data-gdel]').click();
+  await expect(page.locator('.gcard')).toHaveCount(1);
+});
+
+test('side games: guests can see them but not add', async ({page})=>{
+  await page.goto('/live.html?e2e=1');
+  await page.locator('#guestbtn').click();
+  await page.locator('#tabs button[data-tab="games"]').click();
+  await expect(page.locator('#gadd')).toHaveCount(0);
+});
