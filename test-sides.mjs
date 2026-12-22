@@ -104,6 +104,20 @@ section('Six-point Scotch');
   eq([x.holes[0].a,x.holes[0].b], [3,2], 'tie low ball 1-1, total 2-0, prox to B 1');
   eq(x.pts, [3,2], 'running points'); }
 
+{ // category carryovers: hole 1 low ball tied -> 2 ride; hole 2 A wins low ball for 4
+  const sc={}; card(sc,'ml',{},2); card(sc,'jw',{1:1},2); card(sc,'ms',{},2); card(sc,'al',{},2);
+  const x=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{carry:true,sweep:false}}),r1,sc,{});
+  eq([x.holes[0].cats.low.tie, x.holes[0].cats.low.ride], [true,2], 'tied low ball carries 2');
+  eq([x.holes[0].a,x.holes[0].b], [0,2], 'hole 1: B wins low total (2), birdie nobody');
+  eq(x.holes[1].cats.low.tie, true, 'hole 2 low ball tied again');
+  eq(x.holes[1].cats.low.ride, 4, '4 riding now');
+  const sc2={}; card(sc2,'ml',{2:-1},2); card(sc2,'jw',{1:1},2); card(sc2,'ms',{},2); card(sc2,'al',{},2);
+  const y=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{carry:true,sweep:false}}),r1,sc2,{});
+  eq([y.holes[1].cats.low.w, y.holes[1].cats.low.pts, y.holes[1].cats.low.carried], ['A',4,2], 'hole 2: A wins low ball worth 2 + 2 carried');
+  eq(y.holes[1].cats.bird.w, 'A', 'and the birdie');
+  const z=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{carry:false,sweep:false}}),r1,sc,{});
+  eq(z.holes[0].cats.low.split, true, 'without carryovers a tie splits 1-1'); }
+
 section('Wolf');
 { const P=['ml','jw','ms','al'], sc={}; card(sc,'ml',{1:-1,2:-1},3); card(sc,'jw',{},3); card(sc,'ms',{},3); card(sc,'al',{3:-1},3);
   const x=computeGame(G('wolf',P,{stake:1,input:{wolf:{1:'jw',2:'lone',3:'blind'}}}),r1,sc,{});

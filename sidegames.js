@@ -29,7 +29,7 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true, pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true},
+  nassau:{press:true, pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, carry:false},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
 export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
@@ -125,23 +125,38 @@ function skins(g, r, S){
 }
 
 // ---------------- Six-point Scotch ----------------
+// Categories each hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + closest to the pin 1).
+// A tied category splits 1-1, or with carryovers (opts.carry) its points ride to the next hole.
+// Nobody birdies -> no birdie points (nothing carries). Sweep: one team wins every category -> doubled.
+export const SCOTCH_CATS = [['low','Low ball'],['total','Low total'],['bird','Birdie'],['prox','Closest']];
 function scotch(g, r, S){
-  const o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), holes=[]; let a=0,b=0;
-  const prox=(g.input&&g.input.prox)||{};
+  const o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), holes=[]; let a=0,b=0, stopped=false;
+  const prox=(g.input&&g.input.prox)||{}, base={low:2,total:2,bird:o.prox?1:2,prox:1}, ride={low:0,total:0,bird:0,prox:0};
+  const cats=SCOTCH_CATS.map(c=>c[0]).filter(k=>k!=='prox'||o.prox);
   for(let h=1;h<=r.holes;h++){
-    if(!allIn(S.sc,g.players,h)){ holes.push({hole:h, pending:true}); continue; }
-    const sa=A.map(p=>S.sc[p][h]), sb=B.map(p=>S.sc[p][h]), par=S.par[h]; let pa=0,pb=0;
-    const la=Math.min(...sa), lb=Math.min(...sb); if(la<lb) pa+=2; else if(lb<la) pb+=2; else {pa+=1;pb+=1;}
-    const ta=sa[0]+sa[1], tb=sb[0]+sb[1]; if(ta<tb) pa+=2; else if(tb<ta) pb+=2; else {pa+=1;pb+=1;}
-    const bv = o.prox ? 1 : 2, ba=sa.some(x=>x<par), bb=sb.some(x=>x<par);
-    if(ba&&!bb) pa+=bv; else if(bb&&!ba) pb+=bv;
-    let pxp=null; if(o.prox){ const v=prox[h]; if(v==='A'){pa+=1;pxp='A';} else if(v==='B'){pb+=1;pxp='B';} }
-    let sweep=false; if(o.sweep && (pa===6&&pb===0 || pb===6&&pa===0)){ pa*=2; pb*=2; sweep=true; }
-    a+=pa; b+=pb; holes.push({hole:h, a:pa, b:pb, sweep, prox:pxp});
+    if(stopped||!allIn(S.sc,g.players,h)){ stopped=true; holes.push({hole:h, pending:true}); continue; }   // carries need holes in order
+    const sa=A.map(p=>S.sc[p][h]), sb=B.map(p=>S.sc[p][h]), par=S.par[h], la=Math.min(...sa), lb=Math.min(...sb);
+    const who = {
+      low:   la<lb?'A':lb<la?'B':'tie',
+      total: (sa[0]+sa[1])<(sb[0]+sb[1])?'A':(sb[0]+sb[1])<(sa[0]+sa[1])?'B':'tie',
+      bird:  (()=>{ const ba=sa.some(x=>x<par), bb=sb.some(x=>x<par); return ba&&!bb?'A':bb&&!ba?'B':ba&&bb?'tie':'none'; })(),
+      prox:  prox[h]==='A'?'A':prox[h]==='B'?'B':'none',
+    };
+    let pa=0,pb=0; const cell={};
+    cats.forEach(k=>{ const worth=base[k]+ride[k], w=who[k];
+      if(w==='A'||w==='B'){ if(w==='A') pa+=worth; else pb+=worth; cell[k]={w, pts:worth, carried:ride[k]}; ride[k]=0; }
+      else if(w==='tie'){ if(o.carry){ ride[k]+=base[k]; cell[k]={tie:true, ride:ride[k]}; }
+        else { pa+=worth/2; pb+=worth/2; cell[k]={split:true, pts:worth/2}; ride[k]=0; } }
+      else cell[k]={none:true, ride:ride[k]};                       // nobody won it: nothing paid, anything riding keeps riding
+    });
+    const won=cats.map(k=>cell[k].w), sweep = o.sweep && won.every(w=>w==='A') ? 'A' : o.sweep && won.every(w=>w==='B') ? 'B' : null;
+    if(sweep){ pa*=2; pb*=2; }
+    a+=pa; b+=pb; holes.push({hole:h, a:pa, b:pb, sweep:!!sweep, prox:who.prox==='none'?null:who.prox, cats:cell});
   }
   const diff=a-b; A.forEach(p=>money[p]=r2(diff*g.stake)); B.forEach(p=>money[p]=r2(-diff*g.stake));
-  const done=holes.every(x=>!x.pending);
-  return {money, done, holes, sides:[A,B], pts:[a,b], status:`${sideName(A)} ${a} – ${b} ${sideName(B)}`};
+  const done=holes.every(x=>!x.pending), riding=Object.values(ride).reduce((s,v)=>s+v,0);
+  return {money, done, holes, sides:[A,B], pts:[a,b], riding, cats,
+    status:`${sideName(A)} ${a} – ${b} ${sideName(B)}${riding&&!done?` · ${riding} riding`:''}`};
 }
 
 // ---------------- Wolf ----------------
