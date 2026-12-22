@@ -1071,7 +1071,7 @@ const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup
 const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
 function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
   if(t==='nassau'&&o.press) a.push(o.pressTotal?'auto-press incl. overall':'auto-press'); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
-  if(t==='scotch'){ if(o.prox) a.push('closest-to-pin point'); if(o.sweep) a.push('sweep doubles'); if(o.carry) a.push('carryovers'); }
+  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('sweep doubles'); if(o.carry) a.push('carryovers'); }
   if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
   if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
   return a.join(' · '); }
@@ -1082,7 +1082,7 @@ function quickRows(g,r,h){
   if(g.type==='wolf'){ const w=SG.wolfOf(g,h);
     return `<div class="gq"><span class="gql">🐺 ${gfn(w)} is the wolf${w===ME?' (you)':''}</span><span class="gqb">${g.players.filter(p=>p!==w).map(p=>btn('wolf',p,gfn(p))).join('')}${btn('wolf','lone',`Lone ×${o.lone}`)}${btn('wolf','blind',`Blind ×${o.blind}`)}</span></div>`; }
   if(g.type==='scotch'&&o.prox){ const [A,B]=SG.teamsOf(g);
-    return `<div class="gq"><span class="gql">🥃 Closest to the pin</span><span class="gqb">${btn('prox','A',A.map(gfn).join(' & '))}${btn('prox','B',B.map(gfn).join(' & '))}</span></div>`; }
+    return `<div class="gq"><span class="gql">🥃 Prox</span><span class="gqb">${btn('prox','A',A.map(gfn).join(' & '))}${btn('prox','B',B.map(gfn).join(' & '))}</span></div>`; }
   return '';
 }
 function sideQuickHtml(r,h,P){
@@ -1165,7 +1165,7 @@ function gameGridHtml(g,r,x){
   const notes={
     nassau:` Front/Back = the nine bets, Total = the 18; each shows who is up and by how much.${fp?` P${fp.s} = a press that started on hole ${fp.s} (gold line)${x.bets.some(b=>b.press&&b.seg==='total')?'; ·18 = a press on the total':''}.`:''}`,
     skins:` Skin row: who won it and how many skins; “tie →2” = tied, 2 now riding on the next hole.`,
-    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = closest to the pin':''}. “+2” = points won; ${SG.optsOf(g).carry?'“tie →4” = tied, 4 points now riding to the next hole; a won cell with an underline includes carried points':'a tie splits 1-1'}. Hole = points that hole${SG.optsOf(g).sweep?' (×2 = sweep doubled)':''}; Match = who’s up overall.`,
+    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won; ${SG.optsOf(g).carry?'“tie →4” = tied, 4 points now riding to the next hole; a won cell with an underline includes carried points':'a tie splits 1-1'}. Hole = points that hole${SG.optsOf(g).sweep?' (×2 = sweep doubled)':''}; Match = who’s up overall.`,
     vegas:` Hole = points won that hole; Match = who’s up overall.`,
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
@@ -1230,7 +1230,7 @@ function newGameHtml(r){
     if(n.type==='nassau') h+=tog('press','Auto-press: when a side goes 2 down, a new bet starts on the next hole (front and back nines, presses can be pressed)')
       + (o.press?tog('pressTotal','Presses on the overall too (run to the end of the round, worth the overall bet)'):'');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
-    if(n.type==='scotch') h+=tog('prox','Closest-to-the-pin point (birdie then worth 1)')+tog('sweep','Sweep doubles (win every category on a hole and it counts double)')
+    if(n.type==='scotch') h+=tog('prox','Prox point (birdie then worth 1)')+tog('sweep','Sweep doubles (win every category on a hole and it counts double)')
       +tog('carry','Carryovers: a tied category’s points ride to the next hole (otherwise ties split 1-1)');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
     if(n.type==='vegas') h+=tog('flip','A birdie flips the other team’s number');

@@ -15,7 +15,7 @@ export const GAMES = {
                blurb:'Lowest score on a hole, alone, wins the skin. Tie and the skin carries to the next hole.',
                stakeLabel:'$ per skin', stake:2},
   scotch:     {name:'Six-point Scotch',  icon:'🥃', min:4, max:4, sizes:[4], teams:true,
-               blurb:'2 on 2, six points a hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + closest to the pin 1).',
+               blurb:'2 on 2, six points a hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1).',
                stakeLabel:'$ per point', stake:1},
   wolf:       {name:'Wolf',              icon:'🐺', min:4, max:4, sizes:[4], order:true,
                blurb:'Wolf rotates each hole. The wolf picks a partner after the tee shots, or goes it alone for double (blind for triple).',
@@ -128,7 +128,7 @@ function skins(g, r, S){
 // Categories each hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + closest to the pin 1).
 // A tied category splits 1-1, or with carryovers (opts.carry) its points ride to the next hole.
 // Nobody birdies -> no birdie points (nothing carries). Sweep: one team wins every category -> doubled.
-export const SCOTCH_CATS = [['low','Low ball'],['total','Low total'],['bird','Birdie'],['prox','Closest']];
+export const SCOTCH_CATS = [['low','Low ball'],['total','Low total'],['bird','Birdie'],['prox','Prox']];
 function scotch(g, r, S){
   const o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), holes=[]; let a=0,b=0, stopped=false;
   const prox=(g.input&&g.input.prox)||{}, base={low:2,total:2,bird:o.prox?1:2,prox:1}, ride={low:0,total:0,bird:0,prox:0};
