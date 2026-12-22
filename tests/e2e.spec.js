@@ -1025,3 +1025,25 @@ test('side games: guests can see them but not add', async ({page})=>{
   await page.locator('#tabs button[data-tab="games"]').click();
   await expect(page.locator('#gadd')).toHaveCount(0);
 });
+
+test('side games: Scotch roll / re-roll from the Score tab multiplies the hole', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'games');
+  await page.locator('#gadd').click();
+  await page.locator('[data-gtype="scotch"]').click();
+  for(const id of ['jw','ms','al']) await page.locator(`[data-gpl="${id}"]`).click();
+  await expect(page.locator('[data-gchk="rolls"]')).toBeChecked();             // rolls on by default, capped at x4
+  await page.locator('#gcreate').click();
+  await expect(page.locator('.gcard .gt small')).toContainText('rolls up to ×4');
+  await tab(page,'enter');
+  await page.locator('.gquick [data-gq$="|roll|1|1"]').click();
+  await page.locator('.gquick [data-gq$="|roll|1|2"]').click();
+  await expect(page.locator('.gquick')).toContainText('×4');
+  await expect(page.locator('.gquick [data-gq$="|roll|1|3"]')).toHaveCount(0);  // cap: no third roll
+  await page.locator('#tabs button[data-tab="lb"]').click();
+  await page.locator('.seedpanel button[data-seed="trip"]').click();
+  await tab(page,'games');
+  await page.locator('[data-gr="r1"]').click();
+  if(!(await page.locator('.gcard.open').count())) await page.locator('.gcard .ghd').click();
+  await expect(page.locator('.gcard.open tr.res', {hasText:'×'}).first().locator('td').first()).toContainText('×4');
+});

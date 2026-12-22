@@ -550,7 +550,7 @@
   .gg tr.res td b{display:block;font-weight:800;white-space:nowrap}
   .gg tr.res td small{display:block;font-size:7.5px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;opacity:.9}
   .gg tr.res.cat th{font-weight:600;color:var(--muted)}
-  .gg tr.res td.cb b{text-decoration:underline;text-underline-offset:2px}
+  .gg tr.res td.mlt{color:var(--brass)}
   .gg tr.res td.win{color:var(--good)}.gg tr.res td.lose{color:var(--bad,#b3261e)}.gg tr.res td.carry{color:var(--muted)}
   .ggkey{display:flex;gap:12px;font-size:11.5px;margin:0 4px 4px;flex-wrap:wrap}.ggkey .sa{color:var(--pinet);font-weight:700}.ggkey .sb{color:var(--brass);font-weight:700}
   .gg.wide th:first-child{width:44px}
@@ -1071,7 +1071,7 @@ const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup
 const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
 function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
   if(t==='nassau'&&o.press) a.push(o.pressTotal?'auto-press incl. overall':'auto-press'); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
-  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('sweep doubles'); if(o.carry) a.push('carryovers'); }
+  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.rolls) a.push(o.rollCap==='none'?'rolls, no cap':'rolls up to ×4'); }
   if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
   if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
   return a.join(' · '); }
@@ -1081,8 +1081,12 @@ function quickRows(g,r,h){
   const o=SG.optsOf(g), cur=k=>(g.input&&g.input[k]&&g.input[k][h])||'', btn=(k,val,label)=>`<button data-gq="${g.id}|${k}|${h}|${val}" aria-pressed="${cur(k)===val}">${label}</button>`;
   if(g.type==='wolf'){ const w=SG.wolfOf(g,h);
     return `<div class="gq"><span class="gql">🐺 ${gfn(w)} is the wolf${w===ME?' (you)':''}</span><span class="gqb">${g.players.filter(p=>p!==w).map(p=>btn('wolf',p,gfn(p))).join('')}${btn('wolf','lone',`Lone ×${o.lone}`)}${btn('wolf','blind',`Blind ×${o.blind}`)}</span></div>`; }
-  if(g.type==='scotch'&&o.prox){ const [A,B]=SG.teamsOf(g);
-    return `<div class="gq"><span class="gql">🥃 Prox</span><span class="gqb">${btn('prox','A',A.map(gfn).join(' & '))}${btn('prox','B',B.map(gfn).join(' & '))}</span></div>`; }
+  if(g.type==='scotch'&&(o.prox||o.rolls)){ const [A,B]=SG.teamsOf(g), lv=SG.rollLevel(g,h), out=[];
+    if(o.rolls){ const max=o.rollCap==='none'?4:2, names=['','Roll','Re-roll','Roll again','Re-roll again'];
+      const rb=n=>`<button data-gq="${g.id}|roll|${h}|${n}" aria-pressed="${lv===n}">${names[n]} ×${2**n}</button>`;
+      out.push(`<div class="gq"><span class="gql">🎲 Roll this hole${lv?` · <b>×${2**lv}</b>`:''}</span><span class="gqb">${[1,2,3,4].slice(0,max).map(rb).join('')}</span></div>`); }
+    if(o.prox) out.push(`<div class="gq"><span class="gql">🥃 Prox</span><span class="gqb">${btn('prox','A',A.map(gfn).join(' & '))}${btn('prox','B',B.map(gfn).join(' & '))}</span></div>`);
+    return out.join(''); }
   return '';
 }
 function sideQuickHtml(r,h,P){
@@ -1128,13 +1132,12 @@ function gameGridHtml(g,r,x){
   if(g.type==='scotch'){
     const names={low:'Low',total:'Team',bird:'Bird',prox:'Prox'}, cr={};
     x.cats.forEach(k=>cr[k]=row(names[k],'cat'));
-    const H=row('Hole'), M=row('Match','ovr'); let run=0;
-    x.holes.forEach(y=>{ if(y.pending) return; const h=y.hole;
+    const X=row('×','cat'), H=row('Hole'), M=row('Match','ovr'); let run=0;
+    x.holes.forEach(y=>{ if(y.pending){ if(y.mult>1) X.cells[y.hole]=C(`×${y.mult}`, y.mult>2?'re-roll':'roll','mlt'); return; } const h=y.hole;
       x.cats.forEach(k=>{ const c=y.cats[k];
-        cr[k].cells[h] = c.w ? C(`+${c.pts}`, c.w==='A'?TA:TB, (c.w==='A'?'sa':'sb')+(c.carried?' cb':''))
-          : c.tie ? C(`→${c.ride}`,'tie','carry') : c.split ? C(`${c.pts}-${c.pts}`,'split','')
-          : C(c.ride?`→${c.ride}`:'–', c.ride?'rides':'', c.ride?'carry':'nil'); });
-      const d=y.a-y.b; H.cells[h]=C(`${y.a}-${y.b}${y.sweep?'×2':''}`, d?(d>0?TA:TB):'', d>0?'sa':d<0?'sb':'');
+        cr[k].cells[h] = c.w ? C(`+${c.pts}`, c.w==='A'?TA:TB, c.w==='A'?'sa':'sb') : c.split ? C(`${c.pts}-${c.pts}`,'split','') : c.both ? C('–','both','') : C('–','','nil'); });
+      if(y.sweep||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*y.mult}`, [y.sweep?'umbr':'', y.mult>2?'re-roll':y.mult>1?'roll':''].filter(Boolean).join('+'), 'mlt');
+      const d=y.a-y.b; H.cells[h]=C(`${y.a}-${y.b}`, d?(d>0?TA:TB):'', d>0?'sa':d<0?'sb':'');
       run+=d; M.cells[h]=run===0?C('even',''):C(`+${Math.abs(run)}`, run>0?TA:TB, run>0?'sa':'sb');
       const lb=[...bestOf(team[0],h),...bestOf(team[1],h)], lo=Math.min(...lb.map(p=>net(p,h))); if(lb.length<4) circ[h]=lb.filter(p=>net(p,h)===lo); });
   }
@@ -1165,7 +1168,7 @@ function gameGridHtml(g,r,x){
   const notes={
     nassau:` Front/Back = the nine bets, Total = the 18; each shows who is up and by how much.${fp?` P${fp.s} = a press that started on hole ${fp.s} (gold line)${x.bets.some(b=>b.press&&b.seg==='total')?'; ·18 = a press on the total':''}.`:''}`,
     skins:` Skin row: who won it and how many skins; “tie →2” = tied, 2 now riding on the next hole.`,
-    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won; ${SG.optsOf(g).carry?'“tie →4” = tied, 4 points now riding to the next hole; a won cell with an underline includes carried points':'a tie splits 1-1'}. Hole = points that hole${SG.optsOf(g).sweep?' (×2 = sweep doubled)':''}; Match = who’s up overall.`,
+    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won, 1-1 = tied and split, “both –” = both teams birdied, so it cancels. × = the hole’s multiplier (umbr = umbrella, roll ×2, re-roll ×4). Hole = points after multiplying; Match = who’s up overall.`,
     vegas:` Hole = points won that hole; Match = who’s up overall.`,
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
@@ -1183,7 +1186,7 @@ function gameDetailHtml(g,r,x){
     if(x.carryLeft) h+=`<div class="glines"><div><span>Skins never won (tied to the end)</span><b>${x.carryLeft}</b></div></div>`; }
   if(g.type==='stableford') h+=`<div class="glines">${[...P].sort((a,b)=>x.pts[b]-x.pts[a]).map(p=>`<div><span>${gfn(p)}${x.thru[p]<r.holes?` · thru ${x.thru[p]}`:''}</span><b>${x.pts[p]} pts</b></div>`).join('')}</div>`;
   h+=gameGridHtml(g,r,x);
-  if(g.type==='wolf'||(g.type==='scotch'&&o.prox)){
+  if(g.type==='wolf'||(g.type==='scotch'&&(o.prox||o.rolls))){
     const rows=x.holes.filter(y=>y.hole<=upto).map(y=>{
       let res='';
       if(g.type==='scotch') res = y.pending?'·':`${y.a}–${y.b}${y.sweep?' ×2':''}`;
@@ -1231,7 +1234,8 @@ function newGameHtml(r){
       + (o.press?tog('pressTotal','Presses on the overall too (run to the end of the round, worth the overall bet)'):'');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
     if(n.type==='scotch') h+=tog('prox','Prox point (birdie then worth 1)')+tog('sweep','Sweep doubles (win every category on a hole and it counts double)')
-      +tog('carry','Carryovers: a tied category’s points ride to the next hole (otherwise ties split 1-1)');
+      +tog('rolls','Rolls: after the tee shots a team can roll to double the hole, the other team can re-roll to double again (automatic)')
+      +(o.rolls?`<div class="glbl">Roll cap</div>`+seg('rollCap',[['4','Max ×4 (roll + re-roll)'],['none','No cap']]):'');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
     if(n.type==='vegas') h+=tog('flip','A birdie flips the other team’s number');
     if(n.type==='stableford') h+=seg('mode',[['each','Pay the point difference'],['pot','Winner takes the pot']]);
@@ -1275,7 +1279,7 @@ function renderGames(el){
     const st=el.querySelector('#gstake'); if(st) st.oninput=()=>{ n.stake=st.value; const ok=SG.sizeOk(n.type,n.players.length)&&+n.stake>0; el.querySelector('#gcreate').disabled=!ok; };
     el.querySelectorAll('[data-ghcp]').forEach(b=>b.onclick=()=>{ n.hcp=b.dataset.ghcp; render(); });
     el.querySelectorAll('[data-gopt]').forEach(b=>b.onclick=()=>{ const v=b.dataset.v; n.opts[b.dataset.gopt]=isNaN(+v)?v:+v; render(); });
-    el.querySelectorAll('[data-gchk]').forEach(c=>c.onchange=()=>{ n.opts[c.dataset.gchk]=c.checked; if(c.dataset.gchk==='press') render(); });
+    el.querySelectorAll('[data-gchk]').forEach(c=>c.onchange=()=>{ n.opts[c.dataset.gchk]=c.checked; if(c.dataset.gchk==='press'||c.dataset.gchk==='rolls') render(); });
     el.querySelector('#gcancel').onclick=()=>{ gNew=null; render(); };
     el.querySelector('#gcreate').onclick=()=>{ if(!SG.sizeOk(n.type,n.players.length)||!(+n.stake>0)) return;
       const id=n.id||('side_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));

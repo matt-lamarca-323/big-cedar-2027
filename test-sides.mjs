@@ -104,19 +104,28 @@ section('Six-point Scotch');
   eq([x.holes[0].a,x.holes[0].b], [3,2], 'tie low ball 1-1, total 2-0, prox to B 1');
   eq(x.pts, [3,2], 'running points'); }
 
-{ // category carryovers: hole 1 low ball tied -> 2 ride; hole 2 A wins low ball for 4
-  const sc={}; card(sc,'ml',{},2); card(sc,'jw',{1:1},2); card(sc,'ms',{},2); card(sc,'al',{},2);
-  const x=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{carry:true,sweep:false}}),r1,sc,{});
-  eq([x.holes[0].cats.low.tie, x.holes[0].cats.low.ride], [true,2], 'tied low ball carries 2');
-  eq([x.holes[0].a,x.holes[0].b], [0,2], 'hole 1: B wins low total (2), birdie nobody');
-  eq(x.holes[1].cats.low.tie, true, 'hole 2 low ball tied again');
-  eq(x.holes[1].cats.low.ride, 4, '4 riding now');
-  const sc2={}; card(sc2,'ml',{2:-1},2); card(sc2,'jw',{1:1},2); card(sc2,'ms',{},2); card(sc2,'al',{},2);
-  const y=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{carry:true,sweep:false}}),r1,sc2,{});
-  eq([y.holes[1].cats.low.w, y.holes[1].cats.low.pts, y.holes[1].cats.low.carried], ['A',4,2], 'hole 2: A wins low ball worth 2 + 2 carried');
-  eq(y.holes[1].cats.bird.w, 'A', 'and the birdie');
-  const z=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{carry:false,sweep:false}}),r1,sc,{});
-  eq(z.holes[0].cats.low.split, true, 'without carryovers a tie splits 1-1'); }
+{ // roll / re-roll multiply the hole
+  const sc={}; card(sc,'ml',{1:-1},2); card(sc,'jw',{},2); card(sc,'ms',{},2); card(sc,'al',{1:1,2:-1},2);
+  const P4=['ml','jw','ms','al'];
+  const base=computeGame(G('scotch',P4,{opts:{sweep:false}}),r1,sc,{});
+  eq([base.holes[0].a, base.holes[0].b], [6,0], 'hole 1 unrolled: A wins all 6');
+  const x=computeGame(G('scotch',P4,{opts:{sweep:false},input:{roll:{1:1,2:2}}}),r1,sc,{});
+  eq([x.holes[0].a, x.holes[0].mult], [12,2], 'roll doubles: 12');
+  eq([x.holes[1].mult, x.holes[1].b], [4, base.holes[1].b*4], 're-roll: x4');
+  const y=computeGame(G('scotch',P4,{opts:{sweep:true},input:{roll:{1:2}}}),r1,sc,{});
+  eq(y.holes[0].a, 6*2*4, 'umbrella doubles, then x4 roll = 48');
+  const z=computeGame(G('scotch',P4,{opts:{sweep:false},input:{roll:{1:3}}}),r1,sc,{});
+  eq(z.holes[0].mult, 4, 'capped at x4 by default');
+  const u=computeGame(G('scotch',P4,{opts:{sweep:false,rollCap:'none'},input:{roll:{1:3}}}),r1,sc,{});
+  eq(u.holes[0].mult, 8, 'no cap: a third roll makes x8');
+  const off=computeGame(G('scotch',P4,{opts:{sweep:false,rolls:false},input:{roll:{1:2}}}),r1,sc,{});
+  eq(off.holes[0].mult, 1, 'rolls switched off are ignored'); }
+{ const sc={}; card(sc,'ml',{},1); card(sc,'jw',{1:1},1); card(sc,'ms',{},1); card(sc,'al',{},1);
+  const x=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{sweep:false}}),r1,sc,{});
+  eq([x.holes[0].cats.low.split, x.holes[0].a, x.holes[0].b], [true,1,3], 'tied low ball splits 1-1; B wins low total'); }
+{ const sc={}; card(sc,'ml',{1:-1},1); card(sc,'jw',{},1); card(sc,'ms',{1:-1},1); card(sc,'al',{},1);
+  const x=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{sweep:false,prox:true}}),r1,sc,{});
+  eq([x.holes[0].cats.bird.both, x.holes[0].a, x.holes[0].b], [true,2,2], 'both birdie: cancels (no half points)'); }
 
 section('Wolf');
 { const P=['ml','jw','ms','al'], sc={}; card(sc,'ml',{1:-1,2:-1},3); card(sc,'jw',{},3); card(sc,'ms',{},3); card(sc,'al',{3:-1},3);
