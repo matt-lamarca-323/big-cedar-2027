@@ -29,10 +29,15 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true, pressAt:'closeout', pressTotal:true}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4', presses:true},
+  nassau:{pressAt:'closeout', pressTotal:true}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4', presses:true},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
-export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
+// Nassau auto-press is on by default only for Matty L vs Jason (opposite sides); anyone else turns it on in the setup.
+export const AUTO_PRESS_PAIR = ['ml','jg'];
+function pressDefault(g){ if(g.type!=='nassau'||!Array.isArray(g.players)) return {};
+  if(!AUTO_PRESS_PAIR.every(p=>g.players.includes(p))) return {press:false};
+  const [A,B]=teamsOf(g); return {press: A.includes('ml')!==A.includes('jg') && B.includes('ml')!==B.includes('jg')}; }
+export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...pressDefault(g), ...(g.opts||{})});
 
 const r2 = n => Math.round(n*100)/100;
 const has = v => v!=null && v!=='';
@@ -86,7 +91,7 @@ function nassau(g, r, S){
       const b=list[k]; let up=0, played=0, spawned=false, last=b.s-1;
       for(let h=b.s;h<=sg.e;h++){ if(holeWin[h]==null) break; up+=holeWin[h]; played++; last=h;
         const trig = o.pressAt==='two' ? Math.abs(up)>=2 : Math.abs(up) > sg.e-h;   // default: closed out (down more than holes left)
-        if(o.press && sg.press && !spawned && k===list.length-1 && trig && h<sg.e){
+        if(o.press && sg.press && !spawned && k===0 && trig && h<sg.e){          // one press per bet: front, back, overall
           list.push({s:h+1, label:`${sg.key==='total'?'Overall press':'Press'} from ${h+1}`, press:true}); spawned=true; }
         if(Math.abs(up) > sg.e-h) break; }                         // closed out
       const len=sg.e-b.s+1, rem=len-played, decided=Math.abs(up)>rem, final=rem===0||decided;

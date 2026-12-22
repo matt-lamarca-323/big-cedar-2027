@@ -1,6 +1,6 @@
 // UAT for side games. Run: node test-sides.mjs
 import { ROUNDS, holeData, chFor, idx } from './scoring.js?v=20261216c';
-import { computeGame, gameStrokes, vegasNum, stablefordPts, sideTotals, settlePayments, sizeOk, wolfOf } from './sidegames.js';
+import { computeGame, gameStrokes, vegasNum, stablefordPts, sideTotals, settlePayments, sizeOk, wolfOf, optsOf } from './sidegames.js';
 
 let pass=0, fail=0;
 const eq=(got,exp,msg)=>{ const g=JSON.stringify(got), e=JSON.stringify(exp); if(g===e) pass++; else { fail++; console.log(`  ✗ ${msg}\n      expected ${e}\n      got      ${g}`); } };
@@ -45,13 +45,13 @@ section('Nassau 1 v 1');
   const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:false}}),r1,sc,{});
   eq(x.bets[0].status, 'Matty L won 5&4', 'closed out early shows 5&4'); }
 { const sc={}; card(sc,'ml',{1:-1,2:-1},4); card(sc,'jw',{},4);
-  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{pressAt:'two',pressTotal:false}}),r1,sc,{});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:true,pressAt:'two',pressTotal:false}}),r1,sc,{});
   eq(x.money, {ml:0, jw:0}, 'nothing paid while bets are open');
   eq(x.bets.filter(b=>b.press).length, 1, 'auto-press starts when 2 down');
   eq(x.bets.find(b=>b.press).s, 3, 'press runs from the next hole');
   eq(x.done, false, 'not finished'); }
 { const sc={}; card(sc,'ml',{1:-1,2:-1}); card(sc,'jw',{});
-  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{pressAt:'two'}}),r1,sc,{});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:true,pressAt:'two'}}),r1,sc,{});
   eq(x.money, {ml:10, jw:-10}, 'press from 3 halved: still +10'); }
 
 { const sc={}; card(sc,'ml',{1:-1,2:-1}); card(sc,'jw',{10:-1});
@@ -74,25 +74,40 @@ section('Nassau 1 v 1');
 section('Nassau closeout presses (default)');
 { // ml wins 1-5: front closed out after hole 5 (5 up, 4 left) -> press 6-9
   const sc={}; card(sc,'ml',{1:-1,2:-1,3:-1,4:-1,5:-1}); card(sc,'jw',{});
-  const x=computeGame(G('nassau',['ml','jw'],{stake:5}),r1,sc,{});
+  const x=computeGame(G('nassau',['ml','jw'],{opts:{press:true},stake:5}),r1,sc,{});
   const fp=x.bets.filter(b=>b.press&&b.seg==='front');
   eq(fp.map(b=>b.s), [6], 'press starts the hole after the front is closed out');
   eq(fp[0].status, 'halved', 'press 6-9 halved');
   eq(x.bets.filter(b=>b.press&&b.seg==='back').length, 0, 'back never closed out: no press'); }
 { const sc={}; card(sc,'ml',{1:-1,2:-1},4); card(sc,'jw',{},4);
-  const x=computeGame(G('nassau',['ml','jw'],{stake:5}),r1,sc,{});
+  const x=computeGame(G('nassau',['ml','jw'],{opts:{press:true},stake:5}),r1,sc,{});
   eq(x.bets.filter(b=>b.press).length, 0, '2 up with 5 to play is not a closeout: no press'); }
 { // closed out at 3&2 after hole 7 -> press on 8-9; ml wins 8 and 9 too -> press won 2 up
   const sc={}; card(sc,'ml',{1:-1,2:-1,7:-1,8:-1,9:-1}); card(sc,'jw',{});
-  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{pressTotal:false}}),r1,sc,{});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:true,pressTotal:false}}),r1,sc,{});
   const p=x.bets.find(b=>b.press&&b.seg==='front');
   eq([p.s, p.up, p.final], [8, 2, true], 'press 8-9 after a 3&2 closeout');
   eq(x.money.ml, 5+5+5, 'front + press + overall'); }
 
 { // default: overall closed out (ml wins 1-10 -> 10 up with 8 left) -> overall press from 11
   const sc={}; card(sc,'ml',{1:-1,2:-1,3:-1,4:-1,5:-1,6:-1,7:-1,8:-1,9:-1,10:-1}); card(sc,'jw',{});
-  const x=computeGame(G('nassau',['ml','jw'],{stake:5}),r1,sc,{});
+  const x=computeGame(G('nassau',['ml','jw'],{opts:{press:true},stake:5}),r1,sc,{});
   eq(x.bets.filter(b=>b.press&&b.seg==='total').map(b=>b.s), [11], 'overall presses on by default: starts the hole after the closeout'); }
+
+section('Nassau press defaults & limits');
+{ const sc={}; card(sc,'ml',{1:-1,2:-1,3:-1,4:-1,5:-1}); card(sc,'jg',{}); card(sc,'jw',{});
+  eq(optsOf(G('nassau',['ml','jg'],{})).press, true, 'Matty L vs Jason: auto-press on by default');
+  eq(optsOf(G('nassau',['ml','jw'],{})).press, false, 'anyone else: off by default');
+  eq(optsOf(G('nassau',['ml','jg','jw','ms'],{})).press, false, 'Matty L & Jason as partners: off');
+  eq(optsOf(G('nassau',['ml','jw','jg','ms'],{})).press, true, 'Matty L vs Jason in a 2v2: on');
+  eq(optsOf(G('nassau',['ml','jw'],{opts:{press:true}})).press, true, 'anyone can switch it on');
+  eq(optsOf(G('nassau',['ml','jg'],{opts:{press:false}})).press, false, 'and Matty L / Jason can switch it off');
+  const x=computeGame(G('nassau',['ml','jg'],{stake:5}),r1,sc,{});
+  eq(x.bets.filter(b=>b.press).map(b=>b.s), [6,15], 'one press on the front (closed out after 5) and one on the overall (5 up, 4 left after 14)'); }
+{ // ml wins 1,2 (2 up) with pressAt two, then jw wins 4-9: press from 3 goes 2 down too, but no press of the press
+  const sc={}; card(sc,'ml',{1:-1,2:-1}); card(sc,'jw',{4:-1,5:-1,6:-1,7:-1,8:-1,9:-1});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:5,opts:{press:true,pressAt:'two',pressTotal:false}}),r1,sc,{});
+  eq(x.bets.filter(b=>b.press&&b.seg==='front').length, 1, 'only one press per nine, presses are not pressed'); }
 
 section('Nassau 2 v 2 best ball');
 { const sc={}; card(sc,'ml',{}); card(sc,'jw',{10:-1}); card(sc,'ms',{1:-1}); card(sc,'al',{});
