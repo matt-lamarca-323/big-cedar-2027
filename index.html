@@ -143,6 +143,15 @@
   .shots figure{margin:0;text-align:center}
   .shots img{display:block;width:170px;height:auto;border-radius:18px;border:4px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.18)}
   .shots figcaption{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:6px}
+  .sidegm{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .sidegm h3{font-family:var(--serif);font-size:20px;margin:0 0 4px}
+  .sidegm .sub{margin:0 0 12px;font-size:13px;color:var(--muted)}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,40%),1fr));gap:8px}
+  @media (max-width:620px){.sidegm{padding:14px 12px}.sg{padding:9px 10px}.sg span{font-size:12px}}
+  .sg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper)}
+  .sg b{font-size:14px;display:block}.sg span{font-size:12.5px;color:var(--muted)}
+  .sgnotes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px;font-size:13px;color:var(--muted)}
+  .sgnotes b{color:var(--ink)}
   .tips{margin-top:12px;padding:0 4px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
   .tips b{color:var(--ink)}
   @media (max-width:720px){.oncourse{grid-template-columns:minmax(0,1fr);padding:16px 14px}.shots{justify-content:center}.shots figure{flex:1 1 0;min-width:0;max-width:170px}.shots img{width:100%;border-width:3px;border-radius:14px}}
@@ -539,6 +548,24 @@
         <figure><img src="img/app-sheet.jpg" width="358" height="709" loading="lazy" alt="Hole sheet screen: four players with minus and plus buttons around their scores, a Save hole button, then actual and plays-like yardages"><figcaption>hole sheet</figcaption></figure>
       </div>
     </div>
+    <div class="sidegm" id="sidegames">
+      <h3>🎲 Side games</h3>
+      <p class="sub">Want a little more on it? Set up a side game in the app’s <b>Games</b> tab. It’s optional and paid separately from the $300 pot.</p>
+      <div class="sgrid">
+        <div class="sg"><b>🎯 Nassau</b><span>Front, back and overall bets. 1 on 1 or 2 on 2, with auto-press if you want it.</span></div>
+        <div class="sg"><b>💰 Skins</b><span>Low score alone wins the hole. Ties carry over. 2 to 8 players.</span></div>
+        <div class="sg"><b>🥃 Six-point Scotch</b><span>2 on 2, six points a hole for low ball, low total and birdies.</span></div>
+        <div class="sg"><b>🐺 Wolf</b><span>The wolf rotates and picks a partner each hole, or goes it alone for double.</span></div>
+        <div class="sg"><b>🎲 Vegas</b><span>2 on 2. Your two scores make a number (4 and 5 = 45). Pay the difference.</span></div>
+        <div class="sg"><b>⭐ Stableford</b><span>Points every hole: par 2, birdie 3, eagle 4. Most points wins.</span></div>
+      </div>
+      <ul class="sgnotes">
+        <li>👥 <b>Play with anyone</b> on that round. You don’t need to be in the same group.</li>
+        <li>💵 <b>You set the stake</b> and the handicaps: full strokes, off the low man, or gross.</li>
+        <li>🧮 <b>It keeps itself.</b> Everything comes from the scorecards you’re already entering. Wolf picks and closest-to-the-pin are a tap on the Score screen.</li>
+        <li>🤝 <b>Settle up in one place:</b> the app shows who pays whom across every side game, in the fewest payments.</li>
+      </ul>
+    </div>
     <div class="tips"><span>📲 <b>Add it to your Home Screen</b> (Share → Add to Home Screen) and it opens like an app.</span><span>📡 <b>Allow Location</b> before Day 1 so you’re not doing it on the first tee.</span></div>
     <div class="guest">
       <div class="gt"><b>👀 Not playing? Follow along.</b> Family, friends, anyone back home — this link opens the live board read-only, no name or PIN:<br><code>https://matt-lamarca-323.github.io/big-cedar-2027/live.html?guest</code></div>
@@ -581,7 +608,7 @@
         <div class="total"><span class="l">Team pool</span><span class="v">$1,200</span></div>
       </div>
     </div>
-    <p style="font-size:12.5px;color:var(--muted);margin:16px auto 0;max-width:560px;text-align:center"><b>$300</b> a man · <b>$2,400</b> pot. All competition is <b>net</b>. Individual ($1,200): half to overall net, <b>$450 / $150</b>; half to the rounds, <b>$100 / $50</b> low net on each of the four 18-hole rounds (Payne’s, Ozarks, Cliffhangers, Buffalo). Mountain Top doesn’t pay individually. Ryder Cup ($1,200): the winning four split it, <b>$300/man</b>. The <b>live Money tab</b> tracks each man's running total — tap a round to see that round’s leaderboard.</p>
+    <p style="font-size:12.5px;color:var(--muted);margin:16px auto 0;max-width:560px;text-align:center"><b>$300</b> a man · <b>$2,400</b> pot. All competition is <b>net</b>. Individual ($1,200): half to overall net, <b>$450 / $150</b>; half to the rounds, <b>$100 / $50</b> low net on each of the four 18-hole rounds (Payne’s, Ozarks, Cliffhangers, Buffalo). Mountain Top doesn’t pay individually. Ryder Cup ($1,200): the winning four split it, <b>$300/man</b>. The <b>live Money tab</b> tracks each man's running total — tap a round to see that round’s leaderboard. <a href="#sidegames" style="color:var(--brass)">Side games</a> are extra and paid separately.</p>
   </section>
 
 </div>
