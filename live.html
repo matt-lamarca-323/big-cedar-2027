@@ -547,6 +547,8 @@
   .gg td i{position:absolute;top:-5px;right:-3px;font-style:normal;font-size:9px;color:var(--brass);letter-spacing:-1px}
   .gg td sub{font-size:8.5px;color:var(--brass);margin-left:1px}
   .gg td.cw span{border:1.6px solid currentColor;font-weight:800}
+  .gg td.ct span{border:1.4px dashed var(--muted)}
+  .gg td i.gb{color:var(--bad,#b3261e);font-size:10px;font-weight:800;top:-6px}
   .gg td.nil{color:var(--line)}
   .gg .sa{color:var(--pinet)}.gg .sb{color:var(--brass)}
   .gg tr.res td{font-weight:700;font-size:10px;line-height:1.1;padding:3px 0}
@@ -1140,12 +1142,12 @@ function gameGridHtml(g,r,x){
   // a result cell: s = who (small, on top), t = what; colour only backs it up
   const C=(t,s,c)=>({t,s,c});
   const upCell=(u,extra='')=>u===0?C('AS','',extra):C(`${Math.abs(u)} up`, u>0?TA:TB, (u>0?'sa':'sb')+extra);
-  const circ={}, rows=[];                                             // rows: {label, cls, cells:{h:C}}
+  const circ={}, tie={}, rows=[];                                  // tie[h]: halved hole, the scores that tied (dashed)                                             // rows: {label, cls, cells:{h:C}}
   const row=(label,cls='')=>{ const o={label,cls,cells:{}}; rows.push(o); return o; };
   if(g.type==='nassau'){
     const half=Math.min(9,Math.ceil(N/2)), F=row('Front'), Bk=row('Back'); let up=0;
     for(let h=1;h<=N;h++){ if(h===half+1) up=0; const w=x.holeWin&&x.holeWin[h]; if(w==null) continue; up+=w;
-      if(w) circ[h]=bestOf(w>0?team[0]:team[1],h); (h<=half?F:Bk).cells[h]=upCell(up); }
+      if(w) circ[h]=bestOf(w>0?team[0]:team[1],h); else tie[h]=[...bestOf(team[0],h),...bestOf(team[1],h)]; (h<=half?F:Bk).cells[h]=upCell(up); }
     x.bets.filter(b=>b.seg==='total'||b.press).forEach(b=>{ const R=row(b.press?`P${b.s}${b.seg==='total'?'·18':''}`:'Total', b.press?'prs':'ovr'); let u=0;
       for(let h=b.s;h<b.s+b.played;h++){ u+=(x.holeWin[h]||0); R.cells[h]=upCell(u, h===b.s&&b.press?' pst':''); }
       if(!b.played) R.cells[b.s]=C('▸','starts','pst'); });
@@ -1153,7 +1155,7 @@ function gameGridHtml(g,r,x){
   if(g.type==='skins'){ const R=row('Skin');
     x.holes.forEach(y=>{ if(y.pending) return; const h=y.hole;
       if(y.winner){ circ[h]=[y.winner]; R.cells[h]=C(`won ${y.worth}`, ini(y.winner), 'win'); }
-      else R.cells[h]=C(SG.optsOf(g).carry?`→${y.worth+1}`:'–','tie','carry'); }); }
+      else { tie[h]=y.tie||[]; R.cells[h]=C(SG.optsOf(g).carry?`→${y.worth+1}`:'–','tie','carry'); } }); }
   if(g.type==='scotch'){
     const names={low:'Low',total:'Team',bird:'Bird',prox:'Prox'}, cr={};
     x.cats.forEach(k=>cr[k]=row(names[k],'cat'));
@@ -1164,7 +1166,7 @@ function gameGridHtml(g,r,x){
       if(y.sweep||y.bonus>1||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*(y.bonus||1)*y.mult}`, [y.sweep?'umbr':'', y.eagle?'eagle':y.dbl?'2bird':'', y.mult>2?'re-roll':y.mult>1?'press':''].filter(Boolean).join('+'), 'mlt');
       const d=y.a-y.b; H.cells[h]=C(`${y.a}-${y.b}`, d?(d>0?TA:TB):'', d>0?'sa':d<0?'sb':'');
       run+=d; M.cells[h]=run===0?C('even',''):C(`+${Math.abs(run)}`, run>0?TA:TB, run>0?'sa':'sb');
-      const lb=[...bestOf(team[0],h),...bestOf(team[1],h)], lo=Math.min(...lb.map(p=>net(p,h))); if(lb.length<4) circ[h]=lb.filter(p=>net(p,h)===lo); });
+      const la=bestOf(team[0],h), lb2=bestOf(team[1],h), lw=y.cats.low; if(lw.w) circ[h]=lw.w==='A'?la:lb2; else tie[h]=[...la,...lb2]; });
   }
   if(g.type==='vegas'){ const H=row('Hole'), M=row('Match','ovr'); let run=0;
     x.holes.forEach(y=>{ if(y.pending) return; const h=y.hole, d=y.b-y.a; run+=d;
@@ -1175,7 +1177,7 @@ function gameGridHtml(g,r,x){
       const who = y.choice==='lone'?`${w} lone`:y.choice==='blind'?`${w} blind`:y.choice&&P.includes(y.choice)?`${w}+${ini(y.choice)}`:w;
       if(y.pending){ R.cells[h]=C(y.choice?'·':'pick?', who, ''); return; }
       R.cells[h]=C(y.res>0?'won':y.res<0?'lost':'push', who, y.res>0?'win':y.res<0?'lose':'');
-      if(y.res){ const others=P.filter(p=>!y.side.includes(p)); circ[h]=bestOf(y.res>0?y.side:others,h); } }); }
+      const others=P.filter(p=>!y.side.includes(p)); if(y.res) circ[h]=bestOf(y.res>0?y.side:others,h); else tie[h]=[...bestOf(y.side,h),...bestOf(others,h)]; }); }
   const cellHtml=o=>o?`<td class="${o.c||''}">${o.s?`<small>${o.s}</small>`:''}<b>${o.t}</b></td>`:'<td class="nil"></td>';
   const half=Math.min(9,Math.ceil(N/2)), parts=N>9?[[1,half],[half+1,N]]:[[1,N]];
   const tbl=([a,b])=>{ const hs=[]; for(let h=a;h<=b;h++) hs.push(h);
@@ -1184,7 +1186,9 @@ function gameGridHtml(g,r,x){
         if(v==null||v==='') return '<td class="nil">·</td>';
         const shown = ggNet&&g.hcp!=='gross' ? net(p,h) : v;
         const pts = g.type==='stableford' ? `<sub>${SG.stablefordPts(net(p,h),hd[h-1].par)}</sub>` : '';
-        return `<td class="${circ[h]&&circ[h].includes(p)?'cw '+(side(p)||'sa'):''}"><span>${shown}${pop>0&&!(ggNet&&g.hcp!=='gross')?'<i>'+'•'.repeat(Math.min(pop,2))+'</i>':''}${pts}</span></td>`; }).join('')}</tr>`).join('');
+        const mk = ggNet&&g.hcp!=='gross' ? '' : pop>0 ? '<i>'+'•'.repeat(Math.min(pop,2))+'</i>' : pop<0 ? '<i class="gb">+</i>' : '';
+        const cls = circ[h]&&circ[h].includes(p) ? 'cw '+(side(p)||'sa') : tie[h]&&tie[h].includes(p) ? 'ct' : '';
+        return `<td class="${cls}"><span>${shown}${mk}${pts}</span></td>`; }).join('')}</tr>`).join('');
     const rr=rows.filter(R=>hs.some(h=>R.cells[h])).map(R=>`<tr class="res ${R.cls}"><th>${R.label}</th>${hs.map(h=>cellHtml(R.cells[h])).join('')}</tr>`).join('');
     return `<table class="gg wide">${head}${prow}${rr}</table>`; };
   const key = team ? `<div class="ggkey"><span class="sa">■ ${TA} = ${team[0].map(p=>gfn(p)).join(' & ')}</span><span class="sb">■ ${TB} = ${team[1].map(p=>gfn(p)).join(' & ')}</span></div>` : '';
@@ -1198,7 +1202,7 @@ function gameGridHtml(g,r,x){
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
   }[g.type]||'';
-  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<details class="ggnote"><summary>How to read this</summary>Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off).':'Small gold dots = strokes on that hole.'}${notes} Scored ${g.hcp==='gross'?'gross':'net'} either way.</details></div>`;
+  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<details class="ggnote"><summary>How to read this</summary>Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}; dashed circle = tied, hole halved. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off, or added back for plus handicaps).':'Gold dots = gets a stroke on that hole; red + = a plus handicap gives one back there (his net is one higher).'}${notes} Scored ${g.hcp==='gross'?'gross':'net'} either way.</details></div>`;
 }
 
 function gameDetailHtml(g,r,x){
