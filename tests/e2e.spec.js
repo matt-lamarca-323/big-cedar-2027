@@ -1034,7 +1034,7 @@ test('side games: Scotch roll / re-roll from the Score tab multiplies the hole',
   for(const id of ['jw','ms','al']) await page.locator(`[data-gpl="${id}"]`).click();
   await expect(page.locator('[data-gchk="rolls"]')).toBeChecked();             // rolls on by default, capped at x4
   await page.locator('#gcreate').click();
-  await expect(page.locator('.gcard .gt small')).toContainText('press & re-roll up to ×4');
+  await expect(page.locator('.gcard .gt small')).toContainText('roll & re-roll up to ×4');
   await tab(page,'enter');
   await page.locator('.gquick [data-gq$="|roll|1|1"]').click();
   await page.locator('.gquick [data-gq$="|roll|1|2"]').click();

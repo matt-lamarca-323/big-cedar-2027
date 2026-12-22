@@ -15,7 +15,7 @@ export const GAMES = {
                blurb:'Lowest score on a hole, alone, wins the skin. Tie and the skin carries to the next hole.',
                stakeLabel:'$ per skin', stake:2},
   scotch:     {name:'Six-point Scotch',  icon:'🥃', min:4, max:4, sizes:[4], teams:true,
-               blurb:'2 on 2, six points a hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1). After the tee shots the losing team can press to double the hole, and the other team can re-roll to double it again.',
+               blurb:'2 on 2, six points a hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1). After the tee shots a team can roll to double the hole and the other can re-roll to double it again. The losing team can also press: everything doubles from that hole to the end.',
                stakeLabel:'$ per point', stake:1},
   wolf:       {name:'Wolf',              icon:'🐺', min:4, max:4, sizes:[4], order:true,
                blurb:'Wolf rotates each hole. The wolf picks a partner after the tee shots, or goes it alone for double (blind for triple).',
@@ -29,7 +29,7 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true, pressAt:'closeout', pressTotal:true}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4'},
+  nassau:{press:true, pressAt:'closeout', pressTotal:true}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4', presses:true},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
 export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
@@ -129,18 +129,22 @@ function skins(g, r, S){
 // Categories each hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1). A tied category splits 1-1.
 // Nobody birdies, or both teams do -> no birdie points. Umbrella: one team wins every category -> the hole doubles.
 // Bonus when one team wins every point: an eagle -> x3, else both partners birdie -> x2 (on top of umbrella and presses).
-// Roll / re-roll (a.k.a. press): called after the tee shots, automatic, doubles every point on that hole (x2, x4, ...).
+// Roll / re-roll: called after the tee shots, automatic, doubles that hole only (x2, x4; more with no cap). input.roll[h].
+// Press: the losing team doubles every hole from there to the end of the round; presses stack, 2 per match max. input.press[h] = 1.
 export const SCOTCH_CATS = [['low','Low ball'],['total','Low total'],['bird','Birdie'],['prox','Prox']];
-export function rollLevel(g, h){ const o=optsOf(g); if(!o.rolls) return 0;
-  const n=Math.max(0, Math.floor(+((g.input&&g.input.roll&&g.input.roll[h])||0)));
-  return o.rollCap==='none' ? Math.min(n,6) : Math.min(n,2); }
+export function rollCalls(g, h){ return Math.max(0, Math.floor(+((g.input&&g.input.roll&&g.input.roll[h])||0))); }
+export function rollLevel(g, h){ const o=optsOf(g); if(!o.rolls) return 0;      // this hole only
+  const n=rollCalls(g,h); return o.rollCap==='none' ? Math.min(n,6) : Math.min(n,2); }
+export function pressCalled(g, h){ return !!(g.input&&g.input.press&&+g.input.press[h]); }
+export function pressLevel(g, h){ if(!optsOf(g).presses) return 0;               // presses in force on hole h
+  let n=0; for(let k=1;k<=h;k++) if(pressCalled(g,k)) n++; return Math.min(n,2); }   // 2 presses per match max
 function scotch(g, r, S){
   const o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), holes=[]; let a=0,b=0;
   const prox=(g.input&&g.input.prox)||{}, base={low:2,total:2,bird:o.prox?1:2,prox:1};
   const cats=SCOTCH_CATS.map(c=>c[0]).filter(k=>k!=='prox'||o.prox);
   for(let h=1;h<=r.holes;h++){
-    const lvl=rollLevel(g,h), mult=2**lvl;
-    if(!allIn(S.sc,g.players,h)){ holes.push({hole:h, pending:true, roll:lvl, mult}); continue; }
+    const lvl=rollLevel(g,h), prs=pressLevel(g,h), mult=2**(lvl+prs);
+    if(!allIn(S.sc,g.players,h)){ holes.push({hole:h, pending:true, roll:lvl, press:prs, mult}); continue; }
     const sa=A.map(p=>S.sc[p][h]), sb=B.map(p=>S.sc[p][h]), par=S.par[h], la=Math.min(...sa), lb=Math.min(...sb);
     const who = {
       low:   la<lb?'A':lb<la?'B':'tie',
@@ -161,7 +165,7 @@ function scotch(g, r, S){
     if(sweep){ pa*=2; pb*=2; }
     pa*=bonus; pb*=bonus;
     pa*=mult; pb*=mult;
-    a+=pa; b+=pb; holes.push({hole:h, a:pa, b:pb, raw, sweep, dbl, eagle, bonus, roll:lvl, mult, prox:who.prox==='none'?null:who.prox, cats:cell});
+    a+=pa; b+=pb; holes.push({hole:h, a:pa, b:pb, raw, sweep, dbl, eagle, bonus, roll:lvl, press:prs, mult, prox:who.prox==='none'?null:who.prox, cats:cell});
   }
   const diff=a-b; A.forEach(p=>money[p]=r2(diff*g.stake)); B.forEach(p=>money[p]=r2(-diff*g.stake));
   const done=holes.every(x=>!x.pending);

@@ -141,6 +141,14 @@ section('Six-point Scotch');
   eq(z.holes[0].mult, 4, 'capped at x4 by default');
   const u=computeGame(G('scotch',P4,{opts:{sweep:false,rollCap:'none'},input:{roll:{1:3}}}),r1,sc,{});
   eq(u.holes[0].mult, 8, 'no cap: a third roll makes x8');
+  const one=computeGame(G('scotch',P4,{opts:{sweep:false},input:{roll:{3:1}}}),r1,sc,{});
+  eq([2,3,4,18].map(k=>one.holes[k-1].mult), [1,2,1,1], 'a roll is this hole only');
+  const f=computeGame(G('scotch',P4,{opts:{sweep:false},input:{press:{3:1}}}),r1,sc,{});
+  eq([1,2,3,4,18].map(k=>f.holes[k-1].mult), [1,1,2,2,2], 'a press on 3 doubles 3 through 18');
+  const f2=computeGame(G('scotch',P4,{opts:{sweep:false},input:{press:{3:1,10:1,12:1},roll:{11:1}}}),r1,sc,{});
+  eq([3,9,10,11,12,18].map(k=>f2.holes[k-1].mult), [2,2,4,8,4,4], 'second press x4 onward; a roll on top for one hole; a third press does not count');
+  const np=computeGame(G('scotch',P4,{opts:{sweep:false,presses:false},input:{press:{3:1}}}),r1,sc,{});
+  eq(np.holes[17].mult, 1, 'presses switched off are ignored');
   const off=computeGame(G('scotch',P4,{opts:{sweep:false,rolls:false},input:{roll:{1:2}}}),r1,sc,{});
   eq(off.holes[0].mult, 1, 'rolls switched off are ignored'); }
 { const sc={}; card(sc,'ml',{},1); card(sc,'jw',{1:1},1); card(sc,'ms',{},1); card(sc,'al',{},1);
