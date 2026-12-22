@@ -29,7 +29,7 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true},
+  nassau:{press:true, pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
 export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
@@ -76,7 +76,7 @@ function nassau(g, r, S){
   for(let h=1;h<=N;h++) if(allIn(S.sc,g.players,h)){ const a=best(A,h), b=best(B,h); holeWin[h]=a<b?1:b<a?-1:0; }
   const segs=[{key:'front',label:`Front (1–${half})`,s:1,e:half,press:true},
               {key:'back', label:`Back (${half+1}–${N})`,s:half+1,e:N,press:true},
-              {key:'total',label:`Overall (1–${N})`,s:1,e:N,press:false}];
+              {key:'total',label:`Overall (1–${N})`,s:1,e:N,press:!!o.pressTotal}];
   const bets=[];
   segs.forEach(sg=>{
     const list=[{s:sg.s, label:sg.label, press:false}];
@@ -84,7 +84,7 @@ function nassau(g, r, S){
       const b=list[k]; let up=0, played=0, spawned=false, last=b.s-1;
       for(let h=b.s;h<=sg.e;h++){ if(holeWin[h]==null) break; up+=holeWin[h]; played++; last=h;
         if(o.press && sg.press && !spawned && k===list.length-1 && Math.abs(up)>=2 && h<sg.e){
-          list.push({s:h+1, label:`Press from ${h+1}`, press:true}); spawned=true; }
+          list.push({s:h+1, label:`${sg.key==='total'?'Overall press':'Press'} from ${h+1}`, press:true}); spawned=true; }
         if(Math.abs(up) > sg.e-h) break; }                         // closed out
       const len=sg.e-b.s+1, rem=len-played, decided=Math.abs(up)>rem, final=rem===0||decided;
       Object.assign(b,{up, played, rem, final, seg:sg.key});

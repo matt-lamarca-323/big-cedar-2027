@@ -967,7 +967,9 @@ test('side games: set up Nassau and Wolf, picks on the Score tab, settles from t
   await page.locator('[data-gpl="nm"]').click();
   await expect(page.locator('[data-gst="front"]')).toHaveValue('5');
   await page.locator('[data-gst="total"]').fill('20');                        // 5/5/20
+  await page.locator('[data-gchk="pressTotal"]').check();                      // presses on the overall too
   await page.locator('#gcreate').click();
+  await expect(page.locator('.gcard .gt small')).toContainText('auto-press incl. overall');
   await expect(page.locator('.gcard')).toHaveCount(1);
   await expect(page.locator('.gcard .gt small')).toContainText('$5/$5/$20');
   await expect(page.locator('.gcard .gp')).toContainText('Matty L vs Noah');

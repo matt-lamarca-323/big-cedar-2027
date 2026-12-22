@@ -1040,7 +1040,7 @@ function sideRes(g){ const r=ROUNDS.find(x=>x.id===g.round);
 const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup':v<0?'gdn':''}">${v>0?'+':v<0?'−':''}${usd(Math.abs(v))}</b>`; };
 const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
 function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
-  if(t==='nassau'&&o.press) a.push('auto-press'); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
+  if(t==='nassau'&&o.press) a.push(o.pressTotal?'auto-press incl. overall':'auto-press'); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
   if(t==='scotch'){ if(o.prox) a.push('closest-to-pin point'); if(o.sweep) a.push('sweep doubles'); }
   if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
   if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
@@ -1120,7 +1120,8 @@ function newGameHtml(r){
       <div class="glbl">Handicaps</div>
       <div class="seg gseg">${Object.entries(SG.HCP_LABEL).map(([v,l])=>`<button data-ghcp="${v}" aria-pressed="${n.hcp===v}">${l}</button>`).join('')}</div>
       <div class="gnote">${n.hcp==='full'?'Everyone gets all his course-handicap strokes.':n.hcp==='low'?'Low man plays off zero; everyone else gets the difference.':'Actual scores, no strokes.'}${S.isPar3Round(r.id)&&n.hcp!=='gross'?' This is a par-3 course, so nobody gets strokes anyway.':''}</div>`;
-    if(n.type==='nassau') h+=tog('press','Auto-press: when a side goes 2 down, a new bet starts on the next hole (front and back nines, presses can be pressed)');
+    if(n.type==='nassau') h+=tog('press','Auto-press: when a side goes 2 down, a new bet starts on the next hole (front and back nines, presses can be pressed)')
+      + (o.press?tog('pressTotal','Presses on the overall too (run to the end of the round, worth the overall bet)'):'');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
     if(n.type==='scotch') h+=tog('prox','Closest-to-the-pin point (birdie then worth 1)')+tog('sweep','Sweep doubles (a 6–0 hole counts 12)');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
@@ -1165,7 +1166,7 @@ function renderGames(el){
     const st=el.querySelector('#gstake'); if(st) st.oninput=()=>{ n.stake=st.value; const ok=SG.sizeOk(n.type,n.players.length)&&+n.stake>0; el.querySelector('#gcreate').disabled=!ok; };
     el.querySelectorAll('[data-ghcp]').forEach(b=>b.onclick=()=>{ n.hcp=b.dataset.ghcp; render(); });
     el.querySelectorAll('[data-gopt]').forEach(b=>b.onclick=()=>{ const v=b.dataset.v; n.opts[b.dataset.gopt]=isNaN(+v)?v:+v; render(); });
-    el.querySelectorAll('[data-gchk]').forEach(c=>c.onchange=()=>{ n.opts[c.dataset.gchk]=c.checked; });
+    el.querySelectorAll('[data-gchk]').forEach(c=>c.onchange=()=>{ n.opts[c.dataset.gchk]=c.checked; if(c.dataset.gchk==='press') render(); });
     el.querySelector('#gcancel').onclick=()=>{ gNew=null; render(); };
     el.querySelector('#gcreate').onclick=()=>{ if(!SG.sizeOk(n.type,n.players.length)||!(+n.stake>0)) return;
       const id=n.id||('side_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
