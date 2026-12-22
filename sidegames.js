@@ -135,14 +135,17 @@ function skins(g, r, S){
 // Nobody birdies, or both teams do -> no birdie points. Umbrella: one team wins every category -> the hole doubles.
 // Bonus when one team wins every point: an eagle -> x3, else both partners birdie -> x2 (on top of umbrella and presses).
 // Roll / re-roll: called after the tee shots, automatic, doubles that hole only (x2, x4; more with no cap). input.roll[h].
-// Press: the losing team doubles every hole from there to the end of the round; presses stack, 2 per match max. input.press[h] = 1.
+// Press: the losing team doubles every hole from there to the end of the round; presses stack, 2 per nine max. input.press[h] = 1.
 export const SCOTCH_CATS = [['low','Low ball'],['total','Low total'],['bird','Birdie'],['prox','Prox']];
 export function rollCalls(g, h){ return Math.max(0, Math.floor(+((g.input&&g.input.roll&&g.input.roll[h])||0))); }
 export function rollLevel(g, h){ const o=optsOf(g); if(!o.rolls) return 0;      // this hole only
   const n=rollCalls(g,h); return o.rollCap==='none' ? Math.min(n,6) : Math.min(n,2); }
 export function pressCalled(g, h){ return !!(g.input&&g.input.press&&+g.input.press[h]); }
+export const PRESS_MAX = 2;                                                         // per nine
+export function pressesInNine(g, h){ const s=h<=9?1:10; let n=0; for(let k=s;k<=h;k++) if(pressCalled(g,k)) n++; return n; }
 export function pressLevel(g, h){ if(!optsOf(g).presses) return 0;               // presses in force on hole h
-  let n=0; for(let k=1;k<=h;k++) if(pressCalled(g,k)) n++; return Math.min(n,2); }   // 2 presses per match max
+  const f=pressesInNine(g, Math.min(h,9)), b=h>9?pressesInNine(g,h):0;
+  return Math.min(f,PRESS_MAX)+Math.min(b,PRESS_MAX); }                          // 2 per nine, each runs to the end
 function scotch(g, r, S){
   const o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), holes=[]; let a=0,b=0;
   const prox=(g.input&&g.input.prox)||{}, base={low:2,total:2,bird:o.prox?1:2,prox:1};

@@ -1100,7 +1100,7 @@ const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup
 const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
 function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
   if(t==='nassau'&&o.press) a.push(`auto-press ${o.pressAt==='two'?'at 2 down':'on closeout'}${o.pressTotal?' incl. overall':''}`); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
-  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.dblBird) a.push('double birdie ×2, eagle ×3'); if(o.rolls) a.push(o.rollCap==='none'?'roll & re-roll, no cap':'roll & re-roll up to ×4'); if(o.presses) a.push('2 presses to the end'); }
+  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.dblBird) a.push('double birdie ×2, eagle ×3'); if(o.rolls) a.push(o.rollCap==='none'?'roll & re-roll, no cap':'roll & re-roll up to ×4'); if(o.presses) a.push('presses (2 per nine) to the end'); }
   if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
   if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
   return a.join(' · '); }
@@ -1111,8 +1111,8 @@ function quickRows(g,r,h){
   if(g.type==='wolf'){ const w=SG.wolfOf(g,h);
     return `<div class="gq"><span class="gql">🐺 ${gfn(w)} is the wolf${w===ME?' (you)':''}</span><span class="gqb">${g.players.filter(p=>p!==w).map(p=>btn('wolf',p,gfn(p))).join('')}${btn('wolf','lone',`Lone ×${o.lone}`)}${btn('wolf','blind',`Blind ×${o.blind}`)}</span></div>`; }
   if(g.type==='scotch'&&(o.prox||o.rolls||o.presses)){ const [A,B]=SG.teamsOf(g), lv=SG.rollLevel(g,h), out=[];
-    if(o.presses){ const before=h>1?SG.pressLevel(g,h-1):0, on=SG.pressCalled(g,h);
-      out.push(`<div class="gq"><span class="gql">📈 Press${before?` · <b>×${2**before}</b> in force from earlier`:''}${before>=2&&!on?'':' <small>doubles this hole to the end</small>'}</span><span class="gqb">${before>=2&&!on?'<i>2 presses used (max)</i>':`<button data-gq="${g.id}|press|${h}|1" aria-pressed="${on}">Press from ${h} → ×${2**(before+1)}</button>`}</span></div>`); }
+    if(o.presses){ const before=h>1?SG.pressLevel(g,h-1):0, on=SG.pressCalled(g,h), used=(h===1||h===10)?0:SG.pressesInNine(g,h-1), full=used>=SG.PRESS_MAX&&!on;
+      out.push(`<div class="gq"><span class="gql">📈 Press${before?` · <b>×${2**before}</b> in force from earlier`:''}${full?'':' <small>doubles this hole to the end</small>'}</span><span class="gqb">${full?`<i>2 presses used this nine (max)</i>`:`<button data-gq="${g.id}|press|${h}|1" aria-pressed="${on}">Press from ${h} → ×${2**(before+1)}</button>`}</span></div>`); }
     if(o.rolls){ const max=o.rollCap==='none'?4:2, names=['','Roll','Re-roll','Roll again','Re-roll again'];
       const rb=n=>`<button data-gq="${g.id}|roll|${h}|${n}" aria-pressed="${lv===n}">${names[n]} ×${2**n}</button>`;
       out.push(`<div class="gq"><span class="gql">🎲 Roll this hole${lv?` · <b>×${2**lv}</b>`:''} <small>this hole only</small></span><span class="gqb">${[1,2,3,4].slice(0,max).map(rb).join('')}</span></div>`); }
@@ -1271,7 +1271,7 @@ function newGameHtml(r){
       + (o.press?tog('pressTotal','Presses on the overall too (run to the end of the round, worth the overall bet)'):'');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
     if(n.type==='scotch') h+=tog('prox','Prox point (birdie then worth 1)')+tog('sweep','Umbrella: win every category on a hole and it counts double')+tog('dblBird','Birdie bonus: win every point with both partners birdieing ×2, or with an eagle ×3')
-      +tog('rolls','Roll / re-roll: after the tee shots a team can roll to double that hole, the other can re-roll to double it again (this hole only, automatic)')+tog('presses','Press: the losing team can press, doubling every hole from there to the end of the round (presses stack, 2 per match max)')
+      +tog('rolls','Roll / re-roll: after the tee shots a team can roll to double that hole, the other can re-roll to double it again (this hole only, automatic)')+tog('presses','Press: the losing team can press, doubling every hole from there to the end of the round (presses stack, 2 per nine max)')
       +(o.rolls?`<div class="glbl">Cap</div>`+seg('rollCap',[['4','Max ×4 (roll + re-roll)'],['none','No cap']]):'');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
     if(n.type==='vegas') h+=tog('flip','A birdie flips the other team’s number');
