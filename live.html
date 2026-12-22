@@ -546,8 +546,12 @@
   .gg td span{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;border-radius:50%;position:relative}
   .gg td i{position:absolute;top:-5px;right:-3px;font-style:normal;font-size:9px;color:var(--brass);letter-spacing:-1px}
   .gg td sub{font-size:8.5px;color:var(--brass);margin-left:1px}
-  .gg td.cw span{border:1.6px solid currentColor;font-weight:800}
-  .gg td.ct span{border:1.4px dashed var(--muted)}
+  .gg td span.bd{border:1.3px solid currentColor}
+  .gg td span.eg{border:1.3px solid currentColor;box-shadow:0 0 0 1.5px var(--paper),0 0 0 2.8px currentColor}
+  .gg td.cw{font-weight:800}
+  .gg td.cw.sa{background:color-mix(in srgb,var(--pinet) 16%,transparent)}
+  .gg td.cw.sb{background:color-mix(in srgb,var(--brass) 20%,transparent)}
+  .gg td.ct{background:color-mix(in srgb,var(--muted) 12%,transparent)}
   .gg td i.gb{color:var(--bad,#b3261e);font-size:10px;font-weight:800;top:-6px}
   .gg td.nil{color:var(--line)}
   .gg .sa{color:var(--pinet)}.gg .sb{color:var(--brass)}
@@ -1188,7 +1192,8 @@ function gameGridHtml(g,r,x){
         const pts = g.type==='stableford' ? `<sub>${SG.stablefordPts(net(p,h),hd[h-1].par)}</sub>` : '';
         const mk = ggNet&&g.hcp!=='gross' ? '' : pop>0 ? '<i>'+'•'.repeat(Math.min(pop,2))+'</i>' : pop<0 ? '<i class="gb">+</i>' : '';
         const cls = circ[h]&&circ[h].includes(p) ? 'cw '+(side(p)||'sa') : tie[h]&&tie[h].includes(p) ? 'ct' : '';
-        return `<td class="${cls}"><span>${shown}${mk}${pts}</span></td>`; }).join('')}</tr>`).join('');
+        const d=+shown-hd[h-1].par, sc = d<=-2 ? 'eg' : d===-1 ? 'bd' : '';   // scorecard marks: circle = birdie, double = eagle
+        return `<td class="${cls}"><span class="${sc}">${shown}${mk}${pts}</span></td>`; }).join('')}</tr>`).join('');
     const rr=rows.filter(R=>hs.some(h=>R.cells[h])).map(R=>`<tr class="res ${R.cls}"><th>${R.label}</th>${hs.map(h=>cellHtml(R.cells[h])).join('')}</tr>`).join('');
     return `<table class="gg wide">${head}${prow}${rr}</table>`; };
   const key = team ? `<div class="ggkey"><span class="sa">■ ${TA} = ${team[0].map(p=>gfn(p)).join(' & ')}</span><span class="sb">■ ${TB} = ${team[1].map(p=>gfn(p)).join(' & ')}</span></div>` : '';
@@ -1202,7 +1207,7 @@ function gameGridHtml(g,r,x){
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
   }[g.type]||'';
-  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<details class="ggnote"><summary>How to read this</summary>Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}; dashed circle = tied, hole halved. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off, or added back for plus handicaps).':'Gold dots = gets a stroke on that hole; red + = a plus handicap gives one back there (his net is one higher).'}${notes} Scored ${g.hcp==='gross'?'gross':'net'} either way.</details></div>`;
+  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<details class="ggnote"><summary>How to read this</summary>Shaded in team colour = won the hole${g.hcp!=='gross'?' (after strokes)':''}; grey shading = tied, hole halved. Circle = birdie, double circle = eagle${g.hcp!=='gross'?' (of the score shown)':''}. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off, or added back for plus handicaps).':'Gold dots = gets a stroke on that hole; red + = a plus handicap gives one back there (his net is one higher).'}${notes} Scored ${g.hcp==='gross'?'gross':'net'} either way.</details></div>`;
 }
 
 function gameDetailHtml(g,r,x){

@@ -29,7 +29,7 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true, pressAt:'closeout', pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4'},
+  nassau:{press:true, pressAt:'closeout', pressTotal:true}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4'},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
 export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
