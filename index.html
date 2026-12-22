@@ -150,6 +150,11 @@
   @media (max-width:620px){.sidegm{padding:14px 12px}.sg{padding:9px 10px}.sg span{font-size:12px}}
   .sg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper)}
   .sg b{font-size:14px;display:block}.sg span{font-size:12.5px;color:var(--muted)}
+  .sgwrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+  .sgshot{margin:0;text-align:center}
+  .sgshot img{display:block;width:100%;height:auto;border-radius:14px;border:3px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .sgshot figcaption{font-size:12px;color:var(--muted);margin-top:8px;text-align:left}
+  @media (max-width:820px){.sgwrap{grid-template-columns:minmax(0,1fr)}.sgshot{max-width:330px;margin:4px auto 0}}
   .sgnotes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px;font-size:13px;color:var(--muted)}
   .sgnotes b{color:var(--ink)}
   .tips{margin-top:12px;padding:0 4px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
@@ -551,6 +556,7 @@
     <div class="sidegm" id="sidegames">
       <h3>🎲 Side games</h3>
       <p class="sub">Want a little more on it? Set up a side game in the app’s <b>Games</b> tab. It’s optional and paid separately from the $300 pot.</p>
+      <div class="sgwrap"><div>
       <div class="sgrid">
         <div class="sg"><b>🎯 Nassau</b><span>Front, back and overall bets. 1 on 1 or 2 on 2, with auto-press if you want it.</span></div>
         <div class="sg"><b>💰 Skins</b><span>Low score alone wins the hole. Ties carry over. 2 to 8 players.</span></div>
@@ -563,8 +569,12 @@
         <li>👥 <b>Play with anyone</b> on that round. You don’t need to be in the same group.</li>
         <li>💵 <b>You set the stake</b> and the handicaps: full strokes, off the low man, or gross.</li>
         <li>🧮 <b>It keeps itself.</b> Everything comes from the scorecards you’re already entering. Wolf picks and closest-to-the-pin are a tap on the Score screen.</li>
+        <li>📋 <b>Hole by hole:</b> tap a game for a scorecard grid with every man’s score, the hole winner circled, and the match status after each hole.</li>
         <li>🤝 <b>Settle up in one place:</b> the app shows who pays whom across every side game, in the fewest payments.</li>
       </ul>
+      </div>
+      <figure class="sgshot"><img src="img/app-sidegame.jpg" width="358" height="547" loading="lazy" alt="A 10/10/20 Nassau in the app: four players' scores on the front nine, hole winners circled in each team's color, and a Match row showing the running status after each hole"><figcaption><b>A $10/$10/$20 Nassau, hole by hole.</b> Circles mark who won each hole, and the Match row shows where the bet stands.</figcaption></figure>
+      </div>
     </div>
     <div class="tips"><span>📲 <b>Add it to your Home Screen</b> (Share → Add to Home Screen) and it opens like an app.</span><span>📡 <b>Allow Location</b> before Day 1 so you’re not doing it on the first tee.</span></div>
     <div class="guest">

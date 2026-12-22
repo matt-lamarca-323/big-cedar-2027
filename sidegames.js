@@ -62,6 +62,8 @@ const allIn = (sc,pids,h) => pids.every(p=>sc[p][h]!=null);
 const zero = pids => Object.fromEntries(pids.map(p=>[p,0]));
 const fnm = pid => idx(pid).name;
 const sideName = ids => ids.map(fnm).join(' & ');
+const initials = pid => idx(pid).name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const shortSide = ids => ids.length>1 ? ids.map(initials).join('/') : fnm(ids[0]);   // 2 on 2: ML/JW
 
 export function teamsOf(g){ return g.players.length===4 ? [g.players.slice(0,2), g.players.slice(2,4)] : [[g.players[0]],[g.players[1]]]; }
 
@@ -96,7 +98,7 @@ function nassau(g, r, S){
       : (b.up===0 ? `all square thru ${b.played}` : `${sideName(b.up>0?A:B)} ${Math.abs(b.up)} up thru ${b.played}`);
     if(b.final && b.up!==0){ const w=b.up>0?A:B, l=b.up>0?B:A; const amt=st[b.seg]; b.amt=amt; w.forEach(p=>money[p]+=amt); l.forEach(p=>money[p]-=amt); } else b.amt=st[b.seg]; });
   const done=bets.every(b=>b.final);
-  const lead=bets.filter(b=>!b.press).map(b=>`${b.seg==='front'?'F':b.seg==='back'?'B':'18'}: ${b.played?(b.up===0?'AS':`${fnm((b.up>0?A:B)[0])}${(b.up>0?A:B).length>1?'+':''} ${Math.abs(b.up)}`):'–'}`).join(' · ');
+  const lead=bets.filter(b=>!b.press).map(b=>`${b.seg==='front'?'F':b.seg==='back'?'B':'18'}: ${b.played?(b.up===0?'AS':`${shortSide(b.up>0?A:B)} ${Math.abs(b.up)}`):'–'}`).join(' · ');
   return {money, done, bets, sides:[A,B], status:lead, holeWin};
 }
 
