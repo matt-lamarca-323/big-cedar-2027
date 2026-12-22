@@ -549,6 +549,15 @@
   .gg tr.res td{font-weight:700;font-size:10.5px}
   .gg tr.res td.win{color:var(--good)}.gg tr.res td.lose{color:var(--bad,#b3261e)}.gg tr.res td.carry{color:var(--muted)}
   .ggkey{display:flex;gap:12px;font-size:11.5px;margin:0 4px 4px;flex-wrap:wrap}.ggkey .sa{color:var(--pinet);font-weight:700}.ggkey .sb{color:var(--brass);font-weight:700}
+  .gg.wide th:first-child{width:44px}
+  .gg tr.res.ovr td,.gg tr.res.ovr th{border-top:1.5px solid var(--line)}
+  .gg tr.res.prs th{color:var(--brass);font-weight:700}
+  .gg td.pst{box-shadow:inset 2px 0 0 var(--brass)}
+  .gghd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 4px 4px}
+  .gghd .ggkey{margin:0}
+  .ggtog{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+  .ggtog button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font-size:11px;font-weight:700;padding:3px 9px}
+  .ggtog button[aria-pressed="true"]{background:var(--pinet);border-color:var(--pinet);color:var(--paper)}
   .ggnote{font-size:10.5px;color:var(--muted);margin:0 4px}
   .gquick{margin:10px 0 4px;border:1px solid var(--brass);border-radius:12px;padding:8px 10px;text-align:left}
   .gquick .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;margin-bottom:4px}
@@ -1044,7 +1053,7 @@ function scorePadHtml(id,hh,v,mini){
 
 // ---------- side games (Games tab) ----------
 // Each game is its own doc in the meta collection (id side_…), so no new Firestore collection/rules are needed.
-let SIDES={}, gRound=null, gNew=null, gOpen=null, gDel=null;
+let SIDES={}, gRound=null, gNew=null, gOpen=null, gDel=null, ggNet=false;   // ggNet: grid shows net scores (display only)
 const gfn = id => esc(idx(id).name);                        // full names: Matty L vs Matt S
 const sideList = rid => Object.values(SIDES).filter(g=>!rid||g.round===rid).sort((a,b)=>(a.at||0)-(b.at||0));
 const canEditSide = g => !!ME && (isAdmin() || g.by===ME);
@@ -1112,19 +1121,30 @@ function gameGridHtml(g,r,x){
       if(!y.pending&&y.res){ const others=P.filter(p=>!y.side.includes(p)); circ[h]=bestOf(y.res>0?y.side:others,h); } }
     if(g.type==='stableford'){}
   }
+  const extra=[];                                                   // Nassau: overall row + one row per press
+  if(g.type==='nassau'&&x.bets){ x.bets.filter(b=>b.seg==='total'||b.press).forEach(b=>{ const cells={}; let u=0;
+      for(let h=b.s;h<b.s+b.played;h++){ u+=(x.holeWin[h]||0); cells[h]={t:u===0?'AS':Math.abs(u)+'', c:(u>0?'sa':u<0?'sb':'')+(h===b.s&&b.press?' pst':'')}; }
+      if(!b.played) cells[b.s]={t:'▸',c:'pst'};
+      extra.push({label: b.press ? `P${b.s}${b.seg==='total'?'·18':''}` : 'Total', cells, seg:b.seg, s:b.s}); }); }
   const resLabel={nassau:'Match',skins:'Skin',scotch:'Points',vegas:'Diff',wolf:'Wolf',stableford:''}[g.type];
   const half=Math.min(9,Math.ceil(N/2)), parts=N>9?[[1,half],[half+1,N]]:[[1,N]];
   const tbl=([a,b])=>{ const hs=[]; for(let h=a;h<=b;h++) hs.push(h);
     const head=`<tr><th></th>${hs.map(h=>`<th>${h}</th>`).join('')}</tr><tr class="par"><th>Par</th>${hs.map(h=>`<td>${hd[h-1].par}</td>`).join('')}</tr>`;
     const rows=P.map(p=>`<tr><th class="${side(p)}">${ini(p)}</th>${hs.map(h=>{ const v=gr(p)[h], pop=(x.pops&&x.pops[p]&&x.pops[p][h])||0;
         if(v==null||v==='') return '<td class="nil">·</td>';
+        const shown = ggNet&&g.hcp!=='gross' ? net(p,h) : v;
         const pts = g.type==='stableford' ? `<sub>${SG.stablefordPts(net(p,h),hd[h-1].par)}</sub>` : '';
-        return `<td class="${circ[h]&&circ[h].includes(p)?'cw '+(side(p)||'sa'):''}"><span>${v}${pop>0?'<i>'+'•'.repeat(Math.min(pop,2))+'</i>':''}${pts}</span></td>`; }).join('')}</tr>`).join('');
-    const rr = resLabel ? `<tr class="res"><th>${resLabel}</th>${hs.map(h=>res[h]?`<td class="${res[h].c}">${res[h].t}</td>`:'<td class="nil"></td>').join('')}</tr>` : '';
-    return `<table class="gg">${head}${rows}${rr}</table>`; };
+        return `<td class="${circ[h]&&circ[h].includes(p)?'cw '+(side(p)||'sa'):''}"><span>${shown}${pop>0&&!(ggNet&&g.hcp!=='gross')?'<i>'+'•'.repeat(Math.min(pop,2))+'</i>':''}${pts}</span></td>`; }).join('')}</tr>`).join('');
+    const lbl = g.type==='nassau' ? (a===1?'Front':'Back') : resLabel;
+    const rr = resLabel ? `<tr class="res"><th>${lbl}</th>${hs.map(h=>res[h]?`<td class="${res[h].c}">${res[h].t}</td>`:'<td class="nil"></td>').join('')}</tr>` : '';
+    const ex = extra.filter(e=>hs.some(h=>e.cells[h])).map(e=>`<tr class="res ${e.label==='Total'?'ovr':'prs'}"><th>${e.label}</th>${hs.map(h=>e.cells[h]?`<td class="${e.cells[h].c}">${e.cells[h].t}</td>`:'<td class="nil"></td>').join('')}</tr>`).join('');
+    return `<table class="gg${g.type==='nassau'?' wide':''}">${head}${rows}${rr}${ex}</table>`; };
   const key = team ? `<div class="ggkey"><span class="sa">■ ${team[0].map(p=>gfn(p)).join(' & ')}</span><span class="sb">■ ${team[1].map(p=>gfn(p)).join(' & ')}</span></div>`
     : g.type==='wolf' ? `<div class="ggkey">Wolf row: wolf · partner (L lone, B blind). Green = wolf side won.</div>` : '';
-  return `<div class="ggw">${key}${parts.map(tbl).join('')}<div class="ggnote">Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}. Small gold dots = strokes on that hole.${g.type==='skins'?' → = tied, carries over.':''}</div></div>`;
+  const tg = g.hcp!=='gross' ? `<div class="ggtog"><span>Show</span><button data-ggnet="0" aria-pressed="${!ggNet}">Gross</button><button data-ggnet="1" aria-pressed="${ggNet}">Net</button></div>` : '';
+  const fp = g.type==='nassau' && x.bets.find(b=>b.press);
+  const pressNote = (g.type==='nassau' ? ' Front/Back = the nine bets, Total = the 18.' : '') + (fp ? ` P${fp.s} = a press that started on hole ${fp.s} (gold line), with its own running status${x.bets.some(b=>b.press&&b.seg==='total')?'; ·18 = a press on the total':''}.` : '');
+  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<div class="ggnote">Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off).':'Small gold dots = strokes on that hole.'}${g.type==='skins'?' → = tied, carries over.':''}${pressNote} The game is scored ${g.hcp==='gross'?'gross':'net'} either way.</div></div>`;
 }
 function gameDetailHtml(g,r,x){
   const o=SG.optsOf(g), P=g.players, posted=Math.max(0,...P.map(p=>Object.keys(S.holesOf(SCORES,r.id,p)).filter(k=>{const v=S.holesOf(SCORES,r.id,p)[k]; return v!=null&&v!=='';}).map(Number)));
@@ -1215,6 +1235,7 @@ function renderGames(el){
   el.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.gdel;
     if(gDel!==id){ gDel=id; render(); return; } gDel=null; gOpen=null; delete SIDES[id]; dropSide(id); render(); });
   bindQuick(el);
+  el.querySelectorAll('[data-ggnet]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); ggNet=b.dataset.ggnet==='1'; render(); });
   if(gNew){ const n=gNew;
     el.querySelectorAll('[data-gtype]').forEach(b=>b.onclick=()=>{ const t=b.dataset.gtype; if(n.type!==t){ n.type=t; n.opts={}; if(!n.id||!+n.stake) n.stake=SG.GAMES[t].stake; } render(); });
     el.querySelectorAll('[data-gpl]').forEach(b=>b.onclick=()=>{ const p=b.dataset.gpl, i=n.players.indexOf(p);

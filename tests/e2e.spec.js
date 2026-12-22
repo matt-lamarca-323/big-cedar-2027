@@ -996,7 +996,14 @@ test('side games: set up Nassau and Wolf, picks on the Score tab, settles from t
   await expect(page.locator('.gsettle')).toBeVisible();
   await page.locator('.gcard').first().locator('.ghd').click();
   await expect(page.locator('.gcard.open table.gg')).toHaveCount(2);           // hole-by-hole grid, front and back
-  await expect(page.locator('.gcard.open tr.res').first()).toContainText('Match');
+  await expect(page.locator('.gcard.open tr.res').first()).toContainText('Front');
+  await expect(page.locator('.gcard.open tr.ovr').first()).toContainText('Total');
+  const g1 = await page.locator('.gcard.open table.gg tr').nth(2).innerText();
+  await page.locator('.gcard.open [data-ggnet="1"]').click();                  // display net scores
+  await expect(page.locator('.gcard.open [data-ggnet="1"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.gcard.open .ggnote')).toContainText('Showing net');
+  await page.locator('.gcard.open [data-ggnet="0"]').click();
+  expect(await page.locator('.gcard.open table.gg tr').nth(2).innerText()).toBe(g1);
   await page.locator('.gcard').first().locator('.ghd').click();
   const nets = await page.locator('.gsettle .nets b').allTextContents();
   const total = nets.reduce((a,t)=>a+(t.startsWith('−')?-1:1)*parseFloat(t.replace(/[^0-9.]/g,'')||'0'),0);
