@@ -531,9 +531,6 @@
   .glines>div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px dashed var(--line)}
   .glines>div b{font-weight:600;text-align:right}.glines .press{padding-left:12px;color:var(--muted)}
   .gholes{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-  .ghole{display:grid;grid-template-columns:24px 66px minmax(0,1fr);gap:6px;align-items:center;font-size:12px;border-top:1px dashed var(--line);padding-top:4px}
-  .ghole .gh{font-family:var(--mono);font-weight:700;text-align:center}.ghole .gr{font-family:var(--mono);color:var(--muted)}
-  .ghole .gq{margin:0;padding:0;border:0;background:none}
   .ggw{margin:8px -4px 6px;overflow-x:auto}
   .gg{border-collapse:collapse;font-family:var(--mono);font-size:11.5px;margin:0 0 6px;width:100%;table-layout:fixed}
   .gg th,.gg td{text-align:center;padding:3px 0;border-bottom:1px solid var(--line)}
@@ -551,6 +548,19 @@
   .gg tr.res td small{display:block;font-size:7.5px;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;opacity:.9}
   .gg tr.res.cat th{font-weight:600;color:var(--muted)}
   .gg tr.res td.mlt{color:var(--brass)}
+  .gg tr.res td.tie{color:var(--muted)}.gg tr.res td.tie b{font-weight:600}
+  .gg tr.res td.nil b{color:var(--line)}
+  details.ggnote summary{cursor:pointer;color:var(--pinet);font-weight:700;list-style:none}
+  details.ggnote summary::before{content:'ⓘ ';}
+  details.ggnote[open] summary{margin-bottom:4px}
+  .gpick{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:var(--paper)}
+  .gpk{font-size:12px;font-weight:700;margin-bottom:6px}.gpk small{font-weight:400;color:var(--muted);margin-left:4px}
+  .gpchips{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+  .gpchips button{height:30px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font-family:var(--mono);font-size:12px;font-weight:700;position:relative;padding:0}
+  .gpchips button.has::after{content:'';position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--brass)}
+  .gpchips button.need{border-color:var(--bad,#b3261e);color:var(--bad,#b3261e)}
+  .gpchips button[aria-pressed="true"]{background:var(--pinet);border-color:var(--pinet);color:var(--paper)}
+  .gpsel{margin-top:8px}.gpsel>b{font-size:13px}
   .gg tr.res td.win{color:var(--good)}.gg tr.res td.lose{color:var(--bad,#b3261e)}.gg tr.res td.carry{color:var(--muted)}
   .ggkey{display:flex;gap:12px;font-size:11.5px;margin:0 4px 4px;flex-wrap:wrap}.ggkey .sa{color:var(--pinet);font-weight:700}.ggkey .sb{color:var(--brass);font-weight:700}
   .gg.wide th:first-child{width:44px}
@@ -565,6 +575,12 @@
   .ggnote{font-size:10.5px;color:var(--muted);margin:0 4px}
   .gquick{margin:10px 0 4px;border:1px solid var(--brass);border-radius:12px;padding:8px 10px;text-align:left}
   .gquick .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;margin-bottom:4px}
+  .gqg{padding:6px 0;border-top:1px dashed var(--line)}.gqg:first-of-type{border-top:0}
+  .gqh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px}
+  .gqh>span{white-space:nowrap;flex:0 0 auto}
+  .gqh small{flex:1;font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gqn{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .gqall{float:right;border:0;background:none;color:var(--pinet);font-weight:700;font-size:11px;text-transform:none;letter-spacing:0;padding:0}
   .gq{display:flex;flex-direction:column;gap:4px;margin-top:4px}
   .gql{font-size:12.5px;font-weight:600}
   .gqb{display:flex;flex-wrap:wrap;gap:4px}
@@ -1057,7 +1073,7 @@ function scorePadHtml(id,hh,v,mini){
 
 // ---------- side games (Games tab) ----------
 // Each game is its own doc in the meta collection (id side_…), so no new Firestore collection/rules are needed.
-let SIDES={}, gRound=null, gNew=null, gOpen=null, gDel=null, ggNet=false;   // ggNet: grid shows net scores (display only)
+let SIDES={}, gRound=null, gNew=null, gOpen=null, gDel=null, ggNet=false, gPick={};   // gPick: game id -> hole shown in its pick editor   // ggNet: grid shows net scores (display only)
 const gfn = id => esc(idx(id).name);                        // full names: Matty L vs Matt S
 const sideList = rid => Object.values(SIDES).filter(g=>!rid||g.round===rid).sort((a,b)=>(a.at||0)-(b.at||0));
 const canEditSide = g => !!ME && (isAdmin() || g.by===ME);
@@ -1090,9 +1106,11 @@ function quickRows(g,r,h){
   return '';
 }
 function sideQuickHtml(r,h,P){
-  const gs=sideList(r.id).filter(g=>canInputSide(g)&&(g.players.includes(P)||g.players.includes(ME)));
-  const rows=gs.map(g=>quickRows(g,r,h)).filter(Boolean);
-  return rows.length ? `<div class="gquick"><div class="k">Side games · hole ${h}</div>${rows.join('')}</div>` : '';
+  const gs=sideList(r.id).filter(g=>g.players.includes(P)||g.players.includes(ME));
+  if(!gs.length) return '';
+  const rows=gs.map(g=>{ const G=SG.GAMES[g.type], q=canInputSide(g)?quickRows(g,r,h):'', x=sideRes(g);
+    return `<div class="gqg"><div class="gqh"><span>${G.icon} <b>${G.name}</b></span><small>${esc(x.status||'')}</small></div>${q||'<div class="gqn">Counts from the scores you enter. Nothing else to do.</div>'}</div>`; }).join('');
+  return `<div class="gquick"><div class="k">Side games · hole ${h} <button class="gqall" data-gogames="1">all games ›</button></div>${rows}</div>`;
 }
 function bindQuick(el){
   el.querySelectorAll('button[data-gq]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
@@ -1135,7 +1153,7 @@ function gameGridHtml(g,r,x){
     const X=row('×','cat'), H=row('Hole'), M=row('Match','ovr'); let run=0;
     x.holes.forEach(y=>{ if(y.pending){ if(y.mult>1) X.cells[y.hole]=C(`×${y.mult}`, y.mult>2?'re-roll':'roll','mlt'); return; } const h=y.hole;
       x.cats.forEach(k=>{ const c=y.cats[k];
-        cr[k].cells[h] = c.w ? C(`+${c.pts}`, c.w==='A'?TA:TB, c.w==='A'?'sa':'sb') : c.split ? C(`${c.pts}-${c.pts}`,'split','') : c.both ? C('–','both','') : C('–','','nil'); });
+        cr[k].cells[h] = c.w ? C(`+${c.pts}`, c.w==='A'?TA:TB, c.w==='A'?'sa':'sb') : c.split ? C(`${c.pts}-${c.pts}`,'','tie') : c.both ? C('–','both','tie') : C('–','','nil'); });
       if(y.sweep||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*y.mult}`, [y.sweep?'umbr':'', y.mult>2?'re-roll':y.mult>1?'roll':''].filter(Boolean).join('+'), 'mlt');
       const d=y.a-y.b; H.cells[h]=C(`${y.a}-${y.b}`, d?(d>0?TA:TB):'', d>0?'sa':d<0?'sb':'');
       run+=d; M.cells[h]=run===0?C('even',''):C(`+${Math.abs(run)}`, run>0?TA:TB, run>0?'sa':'sb');
@@ -1173,7 +1191,7 @@ function gameGridHtml(g,r,x){
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
   }[g.type]||'';
-  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<div class="ggnote">Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off).':'Small gold dots = strokes on that hole.'}${notes} Scored ${g.hcp==='gross'?'gross':'net'} either way.</div></div>`;
+  return `<div class="ggw"><div class="gghd">${key}${tg}</div>${parts.map(tbl).join('')}<details class="ggnote"><summary>How to read this</summary>Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}. ${ggNet&&g.hcp!=='gross'?'Showing net scores (strokes taken off).':'Small gold dots = strokes on that hole.'}${notes} Scored ${g.hcp==='gross'?'gross':'net'} either way.</details></div>`;
 }
 
 function gameDetailHtml(g,r,x){
@@ -1186,15 +1204,14 @@ function gameDetailHtml(g,r,x){
     if(x.carryLeft) h+=`<div class="glines"><div><span>Skins never won (tied to the end)</span><b>${x.carryLeft}</b></div></div>`; }
   if(g.type==='stableford') h+=`<div class="glines">${[...P].sort((a,b)=>x.pts[b]-x.pts[a]).map(p=>`<div><span>${gfn(p)}${x.thru[p]<r.holes?` · thru ${x.thru[p]}`:''}</span><b>${x.pts[p]} pts</b></div>`).join('')}</div>`;
   h+=gameGridHtml(g,r,x);
-  if(g.type==='wolf'||(g.type==='scotch'&&(o.prox||o.rolls))){
-    const rows=x.holes.filter(y=>y.hole<=upto).map(y=>{
-      let res='';
-      if(g.type==='scotch') res = y.pending?'·':`${y.a}–${y.b}${y.sweep?' ×2':''}`;
-      if(g.type==='vegas') res = y.pending?'·':`${y.a} v ${y.b}`;
-      if(g.type==='wolf') res = y.pending?(y.choice?'·':'pick'):(y.res===0?'push':(y.res>0?'wolf side':'others')+' win');
-      const q=canInputSide(g)?quickRows(g,r,y.hole):''; if(!q) return '';
-      return `<div class="ghole"><span class="gh">${y.hole}</span><span class="gr">${res}</span>${q}</div>`; }).join('');
-    h+=`<div class="gholes">${rows}</div>`;
+  if(canInputSide(g)&&(g.type==='wolf'||(g.type==='scotch'&&(o.prox||o.rolls)))){   // one editor: pick a hole, set its picks
+    const inp=g.input||{}, played=h0=>P.every(p=>{ const v=S.holesOf(SCORES,r.id,p)[h0]; return v!=null&&v!==''; });
+    const has=h0=> g.type==='wolf' ? !!(inp.wolf&&inp.wolf[h0]) : !!((inp.roll&&+inp.roll[h0])||(inp.prox&&inp.prox[h0]));
+    const sel=Math.min(r.holes, Math.max(1, gPick[g.id] || (g.type==='wolf' ? ([...Array(r.holes)].map((_,i)=>i+1).find(k=>!has(k))||upto) : upto)));
+    const chips=[...Array(r.holes)].map((_,i)=>{ const k=i+1, need=g.type==='wolf'&&played(k)&&!has(k);
+      return `<button data-gph="${g.id}|${k}" aria-pressed="${k===sel}" class="${has(k)?'has':''}${need?' need':''}">${k}</button>`; }).join('');
+    h+=`<div class="gpick"><div class="gpk">${g.type==='wolf'?'Wolf picks':'Rolls & prox'} <small>${g.type==='wolf'?'red = played, no pick yet (hole not scored)':'dot = hole has a roll or prox'}</small></div>
+      <div class="gpchips">${chips}</div><div class="gpsel"><b>Hole ${sel}</b>${quickRows(g,r,sel)}</div></div>`;
   }
   if(canEditSide(g)) h+=`<div class="gacts"><button data-gedit="${g.id}">Edit</button><button class="gdel" data-gdel="${g.id}">${gDel===g.id?'Tap again to delete':'Delete'}</button></div>`;
   return `<div class="gbody">${h}</div>`;
@@ -1267,6 +1284,7 @@ function renderGames(el){
   el.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.gdel;
     if(gDel!==id){ gDel=id; render(); return; } gDel=null; gOpen=null; delete SIDES[id]; dropSide(id); render(); });
   bindQuick(el);
+  el.querySelectorAll('[data-gph]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const [id,k]=b.dataset.gph.split('|'); gPick[id]=+k; render(); });
   el.querySelectorAll('[data-ggnet]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); ggNet=b.dataset.ggnet==='1'; render(); });
   if(gNew){ const n=gNew;
     el.querySelectorAll('[data-gtype]').forEach(b=>b.onclick=()=>{ const t=b.dataset.gtype; if(n.type!==t){ n.type=t; n.opts={}; if(!n.id||!+n.stake) n.stake=SG.GAMES[t].stake; } render(); });
@@ -2509,6 +2527,7 @@ function renderEnter(el){
   };
   const pd=el.querySelector('#pad'); if(pd) pd.onclick=padKey;
   bindQuick(el);
+  el.querySelectorAll('[data-gogames]').forEach(b=>b.onclick=()=>{ active='games'; gRound=r.id; render(); window.scrollTo(0,0); });
   if(sheet) bindSheets(r,hh,[ME,...grp]);
   const kf=el.querySelector('#kfix'); if(kf) kf.onclick=()=>{ keptFix=true; render(); };
   const fsp=document.getElementById('fspad'); if(fsp) fsp.onclick=padKey;

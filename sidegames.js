@@ -160,7 +160,7 @@ function scotch(g, r, S){
   }
   const diff=a-b; A.forEach(p=>money[p]=r2(diff*g.stake)); B.forEach(p=>money[p]=r2(-diff*g.stake));
   const done=holes.every(x=>!x.pending);
-  return {money, done, holes, sides:[A,B], pts:[a,b], cats, status:`${sideName(A)} ${a} – ${b} ${sideName(B)}`};
+  return {money, done, holes, sides:[A,B], pts:[a,b], cats, status:`${shortSide(A)} ${a} – ${b} ${shortSide(B)}`};
 }
 
 // ---------------- Wolf ----------------
@@ -203,7 +203,7 @@ function vegas(g, r, S){
   A.forEach(p=>money[p]=r2(net*g.stake)); B.forEach(p=>money[p]=r2(-net*g.stake));
   const done=holes.every(x=>!x.pending);
   return {money, done, holes, sides:[A,B], diff:net,
-    status: net===0 ? 'all square' : `${sideName(net>0?A:B)} up ${Math.abs(net)}`};
+    status: net===0 ? 'all square' : `${shortSide(net>0?A:B)} up ${Math.abs(net)}`};
 }
 
 // ---------------- Stableford ----------------

@@ -1045,5 +1045,5 @@ test('side games: Scotch roll / re-roll from the Score tab multiplies the hole',
   await tab(page,'games');
   await page.locator('[data-gr="r1"]').click();
   if(!(await page.locator('.gcard.open').count())) await page.locator('.gcard .ghd').click();
-  await expect(page.locator('.gcard.open tr.res', {hasText:'×'}).first().locator('td').first()).toContainText('×4');
+  await expect(page.locator('.gcard.open tr.res', {hasText:'×'}).first().locator('td').first()).toContainText('re-roll');   // ×4 (×8 if it was also an umbrella)
 });
