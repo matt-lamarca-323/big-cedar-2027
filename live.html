@@ -1094,7 +1094,7 @@ const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup
 const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
 function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
   if(t==='nassau'&&o.press) a.push(`auto-press ${o.pressAt==='two'?'at 2 down':'on closeout'}${o.pressTotal?' incl. overall':''}`); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
-  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.rolls) a.push(o.rollCap==='none'?'press & re-roll, no cap':'press & re-roll up to ×4'); }
+  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.dblBird) a.push('double birdie ×2, eagle ×3'); if(o.rolls) a.push(o.rollCap==='none'?'press & re-roll, no cap':'press & re-roll up to ×4'); }
   if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
   if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
   return a.join(' · '); }
@@ -1161,7 +1161,7 @@ function gameGridHtml(g,r,x){
     x.holes.forEach(y=>{ if(y.pending){ if(y.mult>1) X.cells[y.hole]=C(`×${y.mult}`, y.mult>2?'re-roll':'press','mlt'); return; } const h=y.hole;
       x.cats.forEach(k=>{ const c=y.cats[k];
         cr[k].cells[h] = c.w ? C(`+${c.pts}`, c.w==='A'?TA:TB, c.w==='A'?'sa':'sb') : c.split ? C(`${c.pts}-${c.pts}`,'','tie') : c.both ? C('–','both','tie') : C('–','','nil'); });
-      if(y.sweep||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*y.mult}`, [y.sweep?'umbr':'', y.mult>2?'re-roll':y.mult>1?'press':''].filter(Boolean).join('+'), 'mlt');
+      if(y.sweep||y.bonus>1||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*(y.bonus||1)*y.mult}`, [y.sweep?'umbr':'', y.eagle?'eagle':y.dbl?'2bird':'', y.mult>2?'re-roll':y.mult>1?'press':''].filter(Boolean).join('+'), 'mlt');
       const d=y.a-y.b; H.cells[h]=C(`${y.a}-${y.b}`, d?(d>0?TA:TB):'', d>0?'sa':d<0?'sb':'');
       run+=d; M.cells[h]=run===0?C('even',''):C(`+${Math.abs(run)}`, run>0?TA:TB, run>0?'sa':'sb');
       const lb=[...bestOf(team[0],h),...bestOf(team[1],h)], lo=Math.min(...lb.map(p=>net(p,h))); if(lb.length<4) circ[h]=lb.filter(p=>net(p,h)===lo); });
@@ -1193,7 +1193,7 @@ function gameGridHtml(g,r,x){
   const notes={
     nassau:` Front/Back = the nine bets, Total = the 18; each shows who is up and by how much.${fp?` P${fp.s} = a press that started on hole ${fp.s} (gold line)${x.bets.some(b=>b.press&&b.seg==='total')?'; ·18 = a press on the total':''}.`:''}`,
     skins:` Skin row: who won it and how many skins; “tie →2” = tied, 2 now riding on the next hole.`,
-    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won, 1-1 = tied and split, “both –” = both teams birdied, so it cancels. × = the hole’s multiplier (umbr = umbrella, press ×2, re-roll ×4). Hole = points after multiplying; Match = who’s up overall.`,
+    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won, 1-1 = tied and split, “both –” = both teams birdied, so it cancels. × = the hole’s multiplier (umbr = umbrella ×2, 2bird = double birdie ×2, eagle ×3, press ×2, re-roll ×4). Hole = points after multiplying; Match = who’s up overall.`,
     vegas:` Hole = points won that hole; Match = who’s up overall.`,
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
@@ -1258,7 +1258,7 @@ function newGameHtml(r){
       + (o.press?`<div class="glbl">Press starts</div>`+seg('pressAt',[['closeout','When closed out (down more than holes left)'],['two','At 2 down']]):'')
       + (o.press?tog('pressTotal','Presses on the overall too (run to the end of the round, worth the overall bet)'):'');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
-    if(n.type==='scotch') h+=tog('prox','Prox point (birdie then worth 1)')+tog('sweep','Sweep doubles (win every category on a hole and it counts double)')
+    if(n.type==='scotch') h+=tog('prox','Prox point (birdie then worth 1)')+tog('sweep','Umbrella: win every category on a hole and it counts double')+tog('dblBird','Birdie bonus: win every point with both partners birdieing ×2, or with an eagle ×3')
       +tog('rolls','Press / re-roll: after the tee shots the team that’s losing can press to double the hole, the other team can re-roll to double again (automatic)')
       +(o.rolls?`<div class="glbl">Cap</div>`+seg('rollCap',[['4','Max ×4 (press + re-roll)'],['none','No cap']]):'');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);

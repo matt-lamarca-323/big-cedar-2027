@@ -145,6 +145,21 @@ section('Six-point Scotch');
   const x=computeGame(G('scotch',['ml','jw','ms','al'],{opts:{sweep:false,prox:true}}),r1,sc,{});
   eq([x.holes[0].cats.bird.both, x.holes[0].a, x.holes[0].b], [true,2,2], 'both birdie: cancels (no half points)'); }
 
+{ const P4=['ml','jw','ms','al'], sc={}; card(sc,'ml',{1:-1},1); card(sc,'jw',{1:-1},1); card(sc,'ms',{},1); card(sc,'al',{},1);
+  const x=computeGame(G('scotch',P4,{}),r1,sc,{});
+  eq([x.holes[0].dbl, x.holes[0].a], [true, 6*2*2], 'double birdie + umbrella: 6 x2 x2 = 24');
+  const y=computeGame(G('scotch',P4,{input:{roll:{1:2}}}),r1,sc,{});
+  eq(y.holes[0].a, 6*2*2*4, '...and a re-roll on top = 96');
+  const z=computeGame(G('scotch',P4,{opts:{dblBird:false}}),r1,sc,{});
+  eq(z.holes[0].a, 12, 'double birdie switched off: umbrella only');
+  const sc2={}; card(sc2,'ml',{1:-1},1); card(sc2,'jw',{},1); card(sc2,'ms',{},1); card(sc2,'al',{},1);
+  eq(computeGame(G('scotch',P4,{}),r1,sc2,{}).holes[0].dbl, false, 'one birdie is not a double birdie'); }
+{ const P4=['ml','jw','ms','al'], sc={}; card(sc,'ml',{1:-2},1); card(sc,'jw',{},1); card(sc,'ms',{},1); card(sc,'al',{},1);
+  const x=computeGame(G('scotch',P4,{}),r1,sc,{});
+  eq([x.holes[0].eagle, x.holes[0].a], [true, 6*2*3], 'eagle + umbrella: 6 x2 x3 = 36');
+  const sc2={}; card(sc2,'ml',{1:-2},1); card(sc2,'jw',{1:-1},1); card(sc2,'ms',{},1); card(sc2,'al',{},1);
+  eq(computeGame(G('scotch',P4,{}),r1,sc2,{}).holes[0].a, 36, 'eagle + partner birdie: x3, not stacked with x2'); }
+
 section('Wolf');
 { const P=['ml','jw','ms','al'], sc={}; card(sc,'ml',{1:-1,2:-1},3); card(sc,'jw',{},3); card(sc,'ms',{},3); card(sc,'al',{3:-1},3);
   const x=computeGame(G('wolf',P,{stake:1,input:{wolf:{1:'jw',2:'lone',3:'blind'}}}),r1,sc,{});

@@ -29,7 +29,7 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true, pressAt:'closeout', pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, rolls:true, rollCap:'4'},
+  nassau:{press:true, pressAt:'closeout', pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, dblBird:true, rolls:true, rollCap:'4'},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
 export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
@@ -128,6 +128,7 @@ function skins(g, r, S){
 // ---------------- Six-point Scotch ----------------
 // Categories each hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1). A tied category splits 1-1.
 // Nobody birdies, or both teams do -> no birdie points. Umbrella: one team wins every category -> the hole doubles.
+// Bonus when one team wins every point: an eagle -> x3, else both partners birdie -> x2 (on top of umbrella and presses).
 // Roll / re-roll (a.k.a. press): called after the tee shots, automatic, doubles every point on that hole (x2, x4, ...).
 export const SCOTCH_CATS = [['low','Low ball'],['total','Low total'],['bird','Birdie'],['prox','Prox']];
 export function rollLevel(g, h){ const o=optsOf(g); if(!o.rolls) return 0;
@@ -153,11 +154,14 @@ function scotch(g, r, S){
       else if(w==='tie' && k==='bird') cell[k]={none:true, both:true};             // both teams birdie: cancels
       else if(w==='tie'){ pa+=v/2; pb+=v/2; cell[k]={split:true, pts:v/2}; }
       else cell[k]={none:true}; });
-    const won=cats.map(k=>cell[k].w), sweep = o.sweep && (won.every(w=>w==='A') || won.every(w=>w==='B'));
-    const raw=[pa,pb];
+    const won=cats.map(k=>cell[k].w), sw = won.every(w=>w==='A') ? 'A' : won.every(w=>w==='B') ? 'B' : null, sweep = o.sweep && !!sw;
+    // bonus for the team that wins every point: an eagle x3, or both partners birdie x2 (the bigger one, not both)
+    const ts = sw ? (sw==='A'?sa:sb) : [], eagle = !!sw && o.dblBird && ts.some(x=>x<=par-2), dbl = !eagle && !!sw && o.dblBird && ts.every(x=>x<par);
+    const bonus = eagle ? 3 : dbl ? 2 : 1, raw=[pa,pb];
     if(sweep){ pa*=2; pb*=2; }
+    pa*=bonus; pb*=bonus;
     pa*=mult; pb*=mult;
-    a+=pa; b+=pb; holes.push({hole:h, a:pa, b:pb, raw, sweep, roll:lvl, mult, prox:who.prox==='none'?null:who.prox, cats:cell});
+    a+=pa; b+=pb; holes.push({hole:h, a:pa, b:pb, raw, sweep, dbl, eagle, bonus, roll:lvl, mult, prox:who.prox==='none'?null:who.prox, cats:cell});
   }
   const diff=a-b; A.forEach(p=>money[p]=r2(diff*g.stake)); B.forEach(p=>money[p]=r2(-diff*g.stake));
   const done=holes.every(x=>!x.pending);
