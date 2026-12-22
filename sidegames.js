@@ -15,7 +15,7 @@ export const GAMES = {
                blurb:'Lowest score on a hole, alone, wins the skin. Tie and the skin carries to the next hole.',
                stakeLabel:'$ per skin', stake:2},
   scotch:     {name:'Six-point Scotch',  icon:'🥃', min:4, max:4, sizes:[4], teams:true,
-               blurb:'2 on 2, six points a hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1). After the tee shots a team can roll to double the hole, and the other team can re-roll to double it again.',
+               blurb:'2 on 2, six points a hole: low ball 2, low team total 2, birdie 2 (or birdie 1 + prox 1). After the tee shots the losing team can press to double the hole, and the other team can re-roll to double it again.',
                stakeLabel:'$ per point', stake:1},
   wolf:       {name:'Wolf',              icon:'🐺', min:4, max:4, sizes:[4], order:true,
                blurb:'Wolf rotates each hole. The wolf picks a partner after the tee shots, or goes it alone for double (blind for triple).',
@@ -29,7 +29,7 @@ export const GAMES = {
 };
 
 export const DEFAULT_OPTS = {
-  nassau:{press:true, pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, rolls:true, rollCap:'4'},
+  nassau:{press:true, pressAt:'closeout', pressTotal:false}, skins:{carry:true, mode:'each'}, scotch:{prox:false, sweep:true, rolls:true, rollCap:'4'},
   wolf:{lone:2, blind:3}, vegas:{flip:true}, stableford:{mode:'each'},
 };
 export const optsOf = g => ({...(DEFAULT_OPTS[g.type]||{}), ...(g.opts||{})});
@@ -85,7 +85,8 @@ function nassau(g, r, S){
     for(let k=0;k<list.length;k++){                               // walk each bet; presses append to the list
       const b=list[k]; let up=0, played=0, spawned=false, last=b.s-1;
       for(let h=b.s;h<=sg.e;h++){ if(holeWin[h]==null) break; up+=holeWin[h]; played++; last=h;
-        if(o.press && sg.press && !spawned && k===list.length-1 && Math.abs(up)>=2 && h<sg.e){
+        const trig = o.pressAt==='two' ? Math.abs(up)>=2 : Math.abs(up) > sg.e-h;   // default: closed out (down more than holes left)
+        if(o.press && sg.press && !spawned && k===list.length-1 && trig && h<sg.e){
           list.push({s:h+1, label:`${sg.key==='total'?'Overall press':'Press'} from ${h+1}`, press:true}); spawned=true; }
         if(Math.abs(up) > sg.e-h) break; }                         // closed out
       const len=sg.e-b.s+1, rem=len-played, decided=Math.abs(up)>rem, final=rem===0||decided;

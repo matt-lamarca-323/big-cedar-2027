@@ -1093,8 +1093,8 @@ function sideRes(g){ const r=ROUNDS.find(x=>x.id===g.round);
 const money$ = v => { v=Math.round((v||0)*100)/100; return `<b class="${v>0?'gup':v<0?'gdn':''}">${v>0?'+':v<0?'−':''}${usd(Math.abs(v))}</b>`; };
 const teamsTxt = g => SG.GAMES[g.type].teams ? SG.teamsOf(g).map(t=>t.map(gfn).join(' & ')).join(' <i>vs</i> ') : g.players.map(gfn).join(', ');
 function optsTxt(g){ const o=SG.optsOf(g), t=g.type, a=[];
-  if(t==='nassau'&&o.press) a.push(o.pressTotal?'auto-press incl. overall':'auto-press'); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
-  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.rolls) a.push(o.rollCap==='none'?'rolls, no cap':'rolls up to ×4'); }
+  if(t==='nassau'&&o.press) a.push(`auto-press ${o.pressAt==='two'?'at 2 down':'on closeout'}${o.pressTotal?' incl. overall':''}`); if(t==='skins') a.push(o.carry?'carryovers':'no carryovers', o.mode==='pot'?'pot':'each pays');
+  if(t==='scotch'){ if(o.prox) a.push('prox point'); if(o.sweep) a.push('umbrella doubles'); if(o.rolls) a.push(o.rollCap==='none'?'press & re-roll, no cap':'press & re-roll up to ×4'); }
   if(t==='wolf') a.push(`lone ×${o.lone}, blind ×${o.blind}`); if(t==='vegas'&&o.flip) a.push('birdie flips');
   if(t==='stableford') a.push(o.mode==='pot'?'winner takes pot':'pay the difference');
   return a.join(' · '); }
@@ -1105,9 +1105,9 @@ function quickRows(g,r,h){
   if(g.type==='wolf'){ const w=SG.wolfOf(g,h);
     return `<div class="gq"><span class="gql">🐺 ${gfn(w)} is the wolf${w===ME?' (you)':''}</span><span class="gqb">${g.players.filter(p=>p!==w).map(p=>btn('wolf',p,gfn(p))).join('')}${btn('wolf','lone',`Lone ×${o.lone}`)}${btn('wolf','blind',`Blind ×${o.blind}`)}</span></div>`; }
   if(g.type==='scotch'&&(o.prox||o.rolls)){ const [A,B]=SG.teamsOf(g), lv=SG.rollLevel(g,h), out=[];
-    if(o.rolls){ const max=o.rollCap==='none'?4:2, names=['','Roll','Re-roll','Roll again','Re-roll again'];
+    if(o.rolls){ const max=o.rollCap==='none'?4:2, names=['','Press','Re-roll','Roll again','Re-roll again'];
       const rb=n=>`<button data-gq="${g.id}|roll|${h}|${n}" aria-pressed="${lv===n}">${names[n]} ×${2**n}</button>`;
-      out.push(`<div class="gq"><span class="gql">🎲 Roll this hole${lv?` · <b>×${2**lv}</b>`:''}</span><span class="gqb">${[1,2,3,4].slice(0,max).map(rb).join('')}</span></div>`); }
+      out.push(`<div class="gq"><span class="gql">🎲 Press this hole${lv?` · <b>×${2**lv}</b>`:''}</span><span class="gqb">${[1,2,3,4].slice(0,max).map(rb).join('')}</span></div>`); }
     if(o.prox) out.push(`<div class="gq"><span class="gql">🥃 Prox</span><span class="gqb">${btn('prox','A',A.map(gfn).join(' & '))}${btn('prox','B',B.map(gfn).join(' & '))}</span></div>`);
     return out.join(''); }
   return '';
@@ -1158,10 +1158,10 @@ function gameGridHtml(g,r,x){
     const names={low:'Low',total:'Team',bird:'Bird',prox:'Prox'}, cr={};
     x.cats.forEach(k=>cr[k]=row(names[k],'cat'));
     const X=row('×','cat'), H=row('Hole'), M=row('Match','ovr'); let run=0;
-    x.holes.forEach(y=>{ if(y.pending){ if(y.mult>1) X.cells[y.hole]=C(`×${y.mult}`, y.mult>2?'re-roll':'roll','mlt'); return; } const h=y.hole;
+    x.holes.forEach(y=>{ if(y.pending){ if(y.mult>1) X.cells[y.hole]=C(`×${y.mult}`, y.mult>2?'re-roll':'press','mlt'); return; } const h=y.hole;
       x.cats.forEach(k=>{ const c=y.cats[k];
         cr[k].cells[h] = c.w ? C(`+${c.pts}`, c.w==='A'?TA:TB, c.w==='A'?'sa':'sb') : c.split ? C(`${c.pts}-${c.pts}`,'','tie') : c.both ? C('–','both','tie') : C('–','','nil'); });
-      if(y.sweep||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*y.mult}`, [y.sweep?'umbr':'', y.mult>2?'re-roll':y.mult>1?'roll':''].filter(Boolean).join('+'), 'mlt');
+      if(y.sweep||y.mult>1) X.cells[h]=C(`×${(y.sweep?2:1)*y.mult}`, [y.sweep?'umbr':'', y.mult>2?'re-roll':y.mult>1?'press':''].filter(Boolean).join('+'), 'mlt');
       const d=y.a-y.b; H.cells[h]=C(`${y.a}-${y.b}`, d?(d>0?TA:TB):'', d>0?'sa':d<0?'sb':'');
       run+=d; M.cells[h]=run===0?C('even',''):C(`+${Math.abs(run)}`, run>0?TA:TB, run>0?'sa':'sb');
       const lb=[...bestOf(team[0],h),...bestOf(team[1],h)], lo=Math.min(...lb.map(p=>net(p,h))); if(lb.length<4) circ[h]=lb.filter(p=>net(p,h)===lo); });
@@ -1193,7 +1193,7 @@ function gameGridHtml(g,r,x){
   const notes={
     nassau:` Front/Back = the nine bets, Total = the 18; each shows who is up and by how much.${fp?` P${fp.s} = a press that started on hole ${fp.s} (gold line)${x.bets.some(b=>b.press&&b.seg==='total')?'; ·18 = a press on the total':''}.`:''}`,
     skins:` Skin row: who won it and how many skins; “tie →2” = tied, 2 now riding on the next hole.`,
-    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won, 1-1 = tied and split, “both –” = both teams birdied, so it cancels. × = the hole’s multiplier (umbr = umbrella, roll ×2, re-roll ×4). Hole = points after multiplying; Match = who’s up overall.`,
+    scotch:` Low = low ball, Team = low team total, Bird = birdie${SG.optsOf(g).prox?', Prox = prox point':''}. “+2” = points won, 1-1 = tied and split, “both –” = both teams birdied, so it cancels. × = the hole’s multiplier (umbr = umbrella, press ×2, re-roll ×4). Hole = points after multiplying; Match = who’s up overall.`,
     vegas:` Hole = points won that hole; Match = who’s up overall.`,
     wolf:` Wolf row: the wolf and his pick (lone, blind or partner), and whether the wolf side won.`,
     stableford:` Small gold number = Stableford points for the hole.`,
@@ -1217,7 +1217,7 @@ function gameDetailHtml(g,r,x){
     const sel=Math.min(r.holes, Math.max(1, gPick[g.id] || (g.type==='wolf' ? ([...Array(r.holes)].map((_,i)=>i+1).find(k=>!has(k))||upto) : upto)));
     const chips=[...Array(r.holes)].map((_,i)=>{ const k=i+1, need=g.type==='wolf'&&played(k)&&!has(k);
       return `<button data-gph="${g.id}|${k}" aria-pressed="${k===sel}" class="${has(k)?'has':''}${need?' need':''}">${k}</button>`; }).join('');
-    h+=`<div class="gpick"><div class="gpk">${g.type==='wolf'?'Wolf picks':'Rolls & prox'} <small>${g.type==='wolf'?'red = played, no pick yet (hole not scored)':'dot = hole has a roll or prox'}</small></div>
+    h+=`<div class="gpick"><div class="gpk">${g.type==='wolf'?'Wolf picks':'Presses & prox'} <small>${g.type==='wolf'?'red = played, no pick yet (hole not scored)':'dot = hole has a press or prox'}</small></div>
       <div class="gpchips">${chips}</div><div class="gpsel"><b>Hole ${sel}</b>${quickRows(g,r,sel)}</div></div>`;
   }
   if(canEditSide(g)) h+=`<div class="gacts"><button data-gedit="${g.id}">Edit</button><button class="gdel" data-gdel="${g.id}">${gDel===g.id?'Tap again to delete':'Delete'}</button></div>`;
@@ -1254,12 +1254,13 @@ function newGameHtml(r){
       <div class="glbl">Handicaps</div>
       <div class="seg gseg">${Object.entries(SG.HCP_LABEL).map(([v,l])=>`<button data-ghcp="${v}" aria-pressed="${n.hcp===v}">${l}</button>`).join('')}</div>
       <div class="gnote">${n.hcp==='full'?'Everyone gets all his course-handicap strokes.':n.hcp==='low'?'Low man plays off zero; everyone else gets the difference.':'Actual scores, no strokes.'}${S.isPar3Round(r.id)&&n.hcp!=='gross'?' This is a par-3 course, so nobody gets strokes anyway.':''}</div>`;
-    if(n.type==='nassau') h+=tog('press','Auto-press: when a side goes 2 down, a new bet starts on the next hole (front and back nines, presses can be pressed)')
+    if(n.type==='nassau') h+=tog('press','Auto-press: a new bet starts on the next hole for the rest of that bet (presses can be pressed)')
+      + (o.press?`<div class="glbl">Press starts</div>`+seg('pressAt',[['closeout','When closed out (down more than holes left)'],['two','At 2 down']]):'')
       + (o.press?tog('pressTotal','Presses on the overall too (run to the end of the round, worth the overall bet)'):'');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
     if(n.type==='scotch') h+=tog('prox','Prox point (birdie then worth 1)')+tog('sweep','Sweep doubles (win every category on a hole and it counts double)')
-      +tog('rolls','Rolls: after the tee shots a team can roll to double the hole, the other team can re-roll to double again (automatic)')
-      +(o.rolls?`<div class="glbl">Roll cap</div>`+seg('rollCap',[['4','Max ×4 (roll + re-roll)'],['none','No cap']]):'');
+      +tog('rolls','Press / re-roll: after the tee shots the team that’s losing can press to double the hole, the other team can re-roll to double again (automatic)')
+      +(o.rolls?`<div class="glbl">Cap</div>`+seg('rollCap',[['4','Max ×4 (press + re-roll)'],['none','No cap']]):'');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
     if(n.type==='vegas') h+=tog('flip','A birdie flips the other team’s number');
     if(n.type==='stableford') h+=seg('mode',[['each','Pay the point difference'],['pot','Winner takes the pot']]);
@@ -2464,11 +2465,11 @@ function renderEnter(el){
         ${hasv?`<div class="hscore">${markHtml(+v,hh.par)}</div>`:''}
         ${netLine}
         ${kept ? keptScoreHtml(r,hh,v,hasv,kb) : scorePadHtml('pad',hh,v)}`}
-        ${sideQuickHtml(r,selHole,P)}
         ${fsOpen()?'':pretendHtml(r)}
         ${gpsHtml(r)}
         ${slopeHtml(r)}
         ${mapTabsHtml(r)}
+        ${sideQuickHtml(r,selHole,P)}
       </div>
       <button class="nav" data-nav="1" ${selHole>=r.holes?'disabled':''} aria-label="next hole">›</button>
     </div>
