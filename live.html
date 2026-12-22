@@ -559,6 +559,7 @@
   .gteams{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;margin-top:8px;font-weight:600}
   .gteams i{color:var(--muted);font-weight:400}
   .gteams button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font-size:12px;padding:4px 10px}
+  .gsks{display:flex;gap:8px}.gsk{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.gsk small{font-size:11px;color:var(--muted)}.gsk .gstake{width:100%}
   .gstake{width:120px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:17px;padding:0 10px}
   .gseg{display:flex;flex-wrap:wrap;gap:4px}
   .gseg button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600}
@@ -1072,7 +1073,7 @@ function gameDetailHtml(g,r,x){
   const upto=Math.min(r.holes, Math.max(1,posted+1));
   let h=`<div class="gmoney">${[...P].sort((a,b)=>(x.money[b]||0)-(x.money[a]||0)).map(p=>`<span>${gfn(p)} ${money$(x.money[p])}</span>`).join('')}</div>`;
   if(g.hcp!=='gross'){ const st=P.filter(p=>x.ch&&x.ch[p]); h+=`<div class="gnote">${st.length?'Strokes: '+st.map(p=>`${gfn(p)} ${x.ch[p]<0?'+'+(-x.ch[p])+' (gives back)':x.ch[p]}`).join(' · '):'Nobody gets strokes'}${g.hcp==='low'?' (off the low man)':''}</div>`; }
-  if(g.type==='nassau') h+=`<div class="glines">${x.bets.map(b=>`<div class="${b.press?'press':''}"><span>${esc(b.label)}</span><b>${esc(b.status)}</b></div>`).join('')}</div>`;
+  if(g.type==='nassau') h+=`<div class="glines">${x.bets.map(b=>`<div class="${b.press?'press':''}"><span>${esc(b.label)} · ${usd(b.amt)}</span><b>${esc(b.status)}</b></div>`).join('')}</div>`;
   if(g.type==='skins'){ const w=x.holes.filter(y=>y.winner);
     h+=`<div class="glines">${w.length?w.map(y=>`<div><span>Hole ${y.hole}</span><b>${gfn(y.winner)}${y.worth>1?` · ${y.worth} skins`:''}</b></div>`).join(''):'<div><span>No skins won yet</span></div>'}${x.carryLeft?`<div><span>Never won (tied to the end)</span><b>${x.carryLeft}</b></div>`:''}</div>`; }
   if(g.type==='stableford') h+=`<div class="glines">${[...P].sort((a,b)=>x.pts[b]-x.pts[a]).map(p=>`<div><span>${gfn(p)}${x.thru[p]<r.holes?` · thru ${x.thru[p]}`:''}</span><b>${x.pts[p]} pts</b></div>`).join('')}</div>`;
@@ -1093,7 +1094,7 @@ function gameCardHtml(g,r,x){
   const G=SG.GAMES[g.type], open=gOpen===g.id, mine=g.players.includes(ME)?x.money[ME]:null, ot=optsTxt(g);
   return `<div class="gcard${open?' open':''}" id="g-${g.id}">
     <div class="ghd" data-gtog="${g.id}"><span class="gi">${G.icon}</span>
-      <div class="gt"><b>${G.name}</b> <small>${usd(+g.stake)} ${esc(G.stakeLabel.replace('$ ',''))} · ${SG.HCP_LABEL[g.hcp]}${ot?' · '+ot:''}</small>
+      <div class="gt"><b>${G.name}</b> <small>${g.type==='nassau'?(t=>`${usd(t.front)}/${usd(t.back)}/${usd(t.total)}`)(SG.nassauStakes(g)):`${usd(+g.stake)} ${esc(G.stakeLabel.replace('$ ',''))}`} · ${SG.HCP_LABEL[g.hcp]}${ot?' · '+ot:''}</small>
         <div class="gp">${teamsTxt(g)}</div><div class="gs">${esc(x.status||'')}${x.done?' · <b>final</b>':''}</div></div>
       ${mine!=null?`<div class="gme">${money$(mine)}<small>you</small></div>`:''}<span class="gchev">${open?'▴':'▾'}</span></div>
     ${open?gameDetailHtml(g,r,x):''}</div>`;
@@ -1112,11 +1113,14 @@ function newGameHtml(r){
     if(G.order&&n.players.length) h+=`<div class="gteams"><span>Wolf order: ${n.players.map((p,i)=>`${i+1}. ${gfn(p)}`).join(' · ')}</span><button id="gshuf">🔀 Shuffle</button></div>`;
     const seg=(key,vals)=>`<div class="seg gseg">${vals.map(([v,l])=>`<button data-gopt="${key}" data-v="${v}" aria-pressed="${String(o[key])===String(v)}">${l}</button>`).join('')}</div>`;
     const tog=(key,l)=>`<label class="gtog"><input type="checkbox" data-gchk="${key}" ${o[key]?'checked':''}> ${l}</label>`;
-    h+=`<div class="glbl">${G.stakeLabel}</div><input id="gstake" class="gstake" type="number" inputmode="decimal" min="0" step="0.25" value="${n.stake}">
+    const ns=n.type==='nassau'?SG.nassauStakes(n):null, inp=(id,v,l)=>`<label class="gsk"><small>${l}</small><input data-gst="${id}" class="gstake" type="number" inputmode="decimal" min="0" step="1" value="${v}"></label>`;
+    h+= ns ? `<div class="glbl">$ per bet <small>e.g. 10 / 10 / 20</small></div><div class="gsks">${inp('front',ns.front,'Front 9')}${inp('back',ns.back,'Back 9')}${inp('total',ns.total,'Overall')}</div>`
+      : `<div class="glbl">${G.stakeLabel}</div><input id="gstake" class="gstake" type="number" inputmode="decimal" min="0" step="0.25" value="${n.stake}">`;
+    h+=`
       <div class="glbl">Handicaps</div>
       <div class="seg gseg">${Object.entries(SG.HCP_LABEL).map(([v,l])=>`<button data-ghcp="${v}" aria-pressed="${n.hcp===v}">${l}</button>`).join('')}</div>
       <div class="gnote">${n.hcp==='full'?'Everyone gets all his course-handicap strokes.':n.hcp==='low'?'Low man plays off zero; everyone else gets the difference.':'Actual scores, no strokes.'}${S.isPar3Round(r.id)&&n.hcp!=='gross'?' This is a par-3 course, so nobody gets strokes anyway.':''}</div>`;
-    if(n.type==='nassau') h+=tog('press','Auto-press when 2 down on a nine');
+    if(n.type==='nassau') h+=tog('press','Auto-press: when a side goes 2 down, a new bet starts on the next hole (front and back nines, presses can be pressed)');
     if(n.type==='skins') h+=tog('carry','Carryovers (tied skins roll to the next hole)')+seg('mode',[['each','Each pays the winner'],['pot','Pot: everyone puts in']]);
     if(n.type==='scotch') h+=tog('prox','Closest-to-the-pin point (birdie then worth 1)')+tog('sweep','Sweep doubles (a 6–0 hole counts 12)');
     if(n.type==='wolf') h+=`<div class="glbl">Lone wolf pays</div>`+seg('lone',[[2,'×2'],[3,'×3']])+`<div class="glbl">Blind wolf (before tee shots) pays</div>`+seg('blind',[[3,'×3'],[4,'×4']]);
@@ -1156,6 +1160,8 @@ function renderGames(el){
       if(i>=0) n.players.splice(i,1); else if(n.players.length<SG.GAMES[n.type].max) n.players.push(p); render(); });
     const sw=el.querySelector('#gswap'); if(sw) sw.onclick=()=>{ const [a,b,c,d]=n.players; n.players=[a,c,b,d].includes(undefined)?n.players:[a,c,d,b]; render(); };
     const sh=el.querySelector('#gshuf'); if(sh) sh.onclick=()=>{ const a=n.players; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } render(); };
+    el.querySelectorAll('[data-gst]').forEach(i=>i.oninput=()=>{ n.opts[i.dataset.gst]=i.value; if(i.dataset.gst==='front') n.stake=i.value;
+      const t=SG.nassauStakes(n), ok=SG.sizeOk(n.type,n.players.length)&&t.front>0&&t.back>0&&t.total>0; el.querySelector('#gcreate').disabled=!ok; });
     const st=el.querySelector('#gstake'); if(st) st.oninput=()=>{ n.stake=st.value; const ok=SG.sizeOk(n.type,n.players.length)&&+n.stake>0; el.querySelector('#gcreate').disabled=!ok; };
     el.querySelectorAll('[data-ghcp]').forEach(b=>b.onclick=()=>{ n.hcp=b.dataset.ghcp; render(); });
     el.querySelectorAll('[data-gopt]').forEach(b=>b.onclick=()=>{ const v=b.dataset.v; n.opts[b.dataset.gopt]=isNaN(+v)?v:+v; render(); });
@@ -1749,7 +1755,7 @@ function render(){
   const hideTab=t=>!ME && (t==='me' || (GUEST && (t==='enter'||t==='setup')));
   if(hideTab(active)) active='lb';
   document.querySelectorAll('#tabs button').forEach(b=>{ b.hidden=hideTab(b.dataset.tab); b.setAttribute('aria-selected', b.dataset.tab===active?'true':'false'); });
-  const fab=document.getElementById('fab'), showFab=!!ME&&active!=='enter';      // one tap to scoring from any tab
+  const fab=document.getElementById('fab'), showFab=!!ME&&active!=='enter'&&!(active==='games'&&gNew);   // not over the side-game form's buttons      // one tap to scoring from any tab
   fab.hidden=!showFab; document.body.classList.toggle('hasfab',showFab);
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
   const pane=document.getElementById('pane-'+active); pane.classList.add('on');

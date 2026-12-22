@@ -54,6 +54,12 @@ section('Nassau 1 v 1');
   const x=computeGame(G('nassau',['ml','jw'],{stake:5}),r1,sc,{});
   eq(x.money, {ml:10, jw:-10}, 'press from 3 halved: still +10'); }
 
+{ const sc={}; card(sc,'ml',{1:-1,2:-1}); card(sc,'jw',{10:-1});
+  const x=computeGame(G('nassau',['ml','jw'],{stake:10,opts:{press:false,front:10,back:10,total:20}}),r1,sc,{});
+  eq(x.money, {ml:20, jw:-20}, '10/10/20: front +10, back -10, overall +20');
+  const y=computeGame(G('nassau',['ml','jw'],{stake:10,opts:{press:true,front:10,back:10,total:20}}),r1,sc,{});
+  eq(y.bets.find(b=>b.press).amt, 10, 'a front-nine press is worth the front bet');
+  eq(y.money, {ml:20, jw:-20}, 'press halved: same total'); }
 section('Nassau 2 v 2 best ball');
 { const sc={}; card(sc,'ml',{}); card(sc,'jw',{10:-1}); card(sc,'ms',{1:-1}); card(sc,'al',{});
   const x=computeGame(G('nassau',['ml','jw','ms','al'],{stake:2,opts:{press:false}}),r1,sc,{});

@@ -965,9 +965,11 @@ test('side games: set up Nassau and Wolf, picks on the Score tab, settles from t
   await page.locator('[data-gtype="nassau"]').click();
   await expect(page.locator('#gcreate')).toBeDisabled();                     // need 2 or 4
   await page.locator('[data-gpl="nm"]').click();
-  await expect(page.locator('#gstake')).toHaveValue('5');
+  await expect(page.locator('[data-gst="front"]')).toHaveValue('5');
+  await page.locator('[data-gst="total"]').fill('20');                        // 5/5/20
   await page.locator('#gcreate').click();
   await expect(page.locator('.gcard')).toHaveCount(1);
+  await expect(page.locator('.gcard .gt small')).toContainText('$5/$5/$20');
   await expect(page.locator('.gcard .gp')).toContainText('Matty L vs Noah');
   // Wolf: needs exactly 4
   await page.locator('#gadd').click();

@@ -66,8 +66,11 @@ const sideName = ids => ids.map(fnm).join(' & ');
 export function teamsOf(g){ return g.players.length===4 ? [g.players.slice(0,2), g.players.slice(2,4)] : [[g.players[0]],[g.players[1]]]; }
 
 // ---------------- Nassau ----------------
+// Nassau stakes can differ per bet, e.g. 10/10/20. A press is worth the bet it presses.
+export function nassauStakes(g){ const o=g.opts||{}, d=+g.stake||0, v=x=>(x!=null&&x!==''&&+x>=0)?+x:d;
+  return {front:v(o.front), back:v(o.back), total:v(o.total)}; }
 function nassau(g, r, S){
-  const o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), N=r.holes, half=Math.min(9,Math.ceil(N/2));
+  const st=nassauStakes(g), o=optsOf(g), [A,B]=teamsOf(g), money=zero(g.players), N=r.holes, half=Math.min(9,Math.ceil(N/2));
   const best = (ids,h) => Math.min(...ids.map(p=>S.sc[p][h]));
   const holeWin = {};                                            // +1 A, -1 B, 0 halve
   for(let h=1;h<=N;h++) if(allIn(S.sc,g.players,h)){ const a=best(A,h), b=best(B,h); holeWin[h]=a<b?1:b<a?-1:0; }
@@ -91,7 +94,7 @@ function nassau(g, r, S){
   bets.forEach(b=>{ b.status = b.played===0 ? 'not started'
       : b.final ? (b.up===0 ? 'halved' : `${sideName(b.up>0?A:B)} won ${Math.abs(b.up)>b.rem&&b.rem>0?`${Math.abs(b.up)}&${b.rem}`:`${Math.abs(b.up)} up`}`)
       : (b.up===0 ? `all square thru ${b.played}` : `${sideName(b.up>0?A:B)} ${Math.abs(b.up)} up thru ${b.played}`);
-    if(b.final && b.up!==0){ const w=b.up>0?A:B, l=b.up>0?B:A; w.forEach(p=>money[p]+=g.stake); l.forEach(p=>money[p]-=g.stake); } });
+    if(b.final && b.up!==0){ const w=b.up>0?A:B, l=b.up>0?B:A; const amt=st[b.seg]; b.amt=amt; w.forEach(p=>money[p]+=amt); l.forEach(p=>money[p]-=amt); } else b.amt=st[b.seg]; });
   const done=bets.every(b=>b.final);
   const lead=bets.filter(b=>!b.press).map(b=>`${b.seg==='front'?'F':b.seg==='back'?'B':'18'}: ${b.played?(b.up===0?'AS':`${fnm((b.up>0?A:B)[0])}${(b.up>0?A:B).length>1?'+':''} ${Math.abs(b.up)}`):'–'}`).join(' · ');
   return {money, done, bets, sides:[A,B], status:lead, holeWin};
