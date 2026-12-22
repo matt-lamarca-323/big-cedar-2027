@@ -1047,3 +1047,22 @@ test('side games: Scotch roll / re-roll from the Score tab multiplies the hole',
   if(!(await page.locator('.gcard.open').count())) await page.locator('.gcard .ghd').click();
   await expect(page.locator('.gcard.open tr.res', {hasText:'×'}).first().locator('td').first()).toContainText('re-roll');   // ×4 (×8 if it was also an umbrella)
 });
+
+test('side games: the 🎲 button on the full-screen map opens the picks without leaving the map', async ({page})=>{
+  await login(page,'ml');
+  await tab(page,'games');
+  await page.locator('#gadd').click();
+  await page.locator('[data-gtype="wolf"]').click();
+  for(const id of ['jw','ms','al']) await page.locator(`[data-gpl="${id}"]`).click();
+  await page.locator('#gcreate').click();
+  await tab(page,'enter');
+  await page.locator('#hmtog').click();
+  await expect(page.locator('#mapfs #fsgames.need')).toBeVisible();          // red dot: wolf pick still needed
+  await page.locator('#fsgames').click();
+  await page.locator('#mapfs .fsgpanel [data-gq$="|wolf|1|lone"]').click();
+  await expect(page.locator('#mapfs .fsgpanel [data-gq$="|wolf|1|lone"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#fsgclose').click();
+  await expect(page.locator('#mapfs .fsgpanel')).toHaveCount(0);
+  await expect(page.locator('#mapfs #fsgames')).not.toHaveClass(/need/);
+  await expect(page.locator('#mapfs')).toBeVisible();                          // still on the map
+});

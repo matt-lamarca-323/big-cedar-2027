@@ -403,7 +403,13 @@
   .fsy b{font-family:var(--mono);font-size:17px;color:var(--ink)}.fsy .c b{font-size:22px;color:var(--pinet)}.fsy .pl b{color:var(--brass)}
   .fsy button:not(.gpsbtn){border:0;background:none;color:var(--pinet);text-decoration:underline;font-weight:700;font-size:12px}
   .fsy .err{color:var(--bad);font-size:12px}
-  .fsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0 8px}
+  .fsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0 8px;position:relative}
+  .fsgbtn{position:absolute;top:8px;right:16px;z-index:5;width:42px;height:42px;border:0;border-radius:50%;background:rgba(20,30,24,.85);color:#fff;font-size:20px;line-height:42px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .fsgbtn.onhole{top:54px}
+  .fsgbtn.need::after{content:'';position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#e0483a;border:2px solid #fff}
+  .fsgpanel{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;max-height:70%;overflow:auto;background:var(--paper);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);padding:4px 10px 10px}
+  .fsgpanel .gquick{border:0;margin:0;padding:6px 0}
+  .fsgdone{width:100%;height:42px;border:0;border-radius:10px;background:var(--pinet);color:var(--paper);font-weight:800;font-size:15px;margin-top:6px}
   .mapfs .hmap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin:0}
   .mapfs .hmcw{flex:1 1 auto;min-height:200px}
   .mapfs .hmcw canvas{position:absolute;inset:0}
@@ -1073,6 +1079,7 @@ function scorePadHtml(id,hh,v,mini){
 
 // ---------- side games (Games tab) ----------
 // Each game is its own doc in the meta collection (id side_…), so no new Firestore collection/rules are needed.
+let fsGames=false;           // side-games panel open over the full-screen map
 let SIDES={}, gRound=null, gNew=null, gOpen=null, gDel=null, ggNet=false, gPick={};   // gPick: game id -> hole shown in its pick editor   // ggNet: grid shows net scores (display only)
 const gfn = id => esc(idx(id).name);                        // full names: Matty L vs Matt S
 const sideList = rid => Object.values(SIDES).filter(g=>!rid||g.round===rid).sort((a,b)=>(a.at||0)-(b.at||0));
@@ -1379,9 +1386,16 @@ function fsHtml(r,hh,v,hasv,sheetPids,kept){
       <button class="fsx" id="fsclose" aria-label="Close map">✕</button></div>
     ${pretendHtml(r)}
     ${fsYdsHtml(r)}
-    <div class="fsbody">${holeMapOpen?holeMapPanel(r):greenMapPanel(r)}</div>
+    <div class="fsbody">${holeMapOpen?holeMapPanel(r):greenMapPanel(r)}${fsGamesHtml(r)}</div>
     <div class="fsscore">${sheetPids ? sheetHtml(r,hh,sheetPids,true) : kept&&!keptFix ? `<div class="kline">Your score: ${hasv?`<b>${v}</b>`:'<i>not entered yet</i>'}</div>` : scorePadHtml('fspad',hh,v,true)}</div>
   </div>`;
+}
+function fsGamesHtml(r){                                       // side games over the map: a small button, a panel on tap
+  const P=(enterFor&&canEnterFor(r.id,enterFor))?enterFor:ME, sq=sideQuickHtml(r,selHole,P);
+  if(!sq) return '';
+  const need=sideList(r.id).some(g=>g.type==='wolf'&&canInputSide(g)&&(g.players.includes(P)||g.players.includes(ME))&&!(g.input&&g.input.wolf&&g.input.wolf[selHole]));
+  return fsGames ? `<div class="fsgpanel">${sq}<button class="fsgdone" id="fsgclose">Done</button></div>`
+    : `<button class="fsgbtn${need?' need':''}${holeMapOpen?' onhole':''}" id="fsgames" aria-label="Side games for this hole" title="Side games">🎲</button>`;
 }
 function mapTabsHtml(r){                                        // Hole map | Green: one open at a time, tap again to close
   const hole=holeMapOn()&&holeAvail(r.id,selHole), green=greenMapOn()&&!!(GREENS[r.id]&&GREENS[r.id][selHole]);
@@ -1466,7 +1480,7 @@ async function drawHoleMap(r,hh){
     const mid=(a,b)=>[(X(a[0])+X(b[0]))/2,(Y(a[1])+Y(b[1]))/2];
     const main = hmTarget ? [[String(s1),...mid([me.x,me.y],T)],[String(s2),...mid(T,G)]] : [[String(s1),...mid([me.x,me.y],G)]];
     for(const h of hz){ h.c=show(h.carry,hZ(H,h.at[0],h.at[1])); h.r=h.rp?show(h.reach,hZ(H,h.rp[0],h.rp[1])):h.reach; }
-    taken.push([0,0,150,44],[cw-112,0,cw,44],[cw-54,ch-96,cw,ch]);   // keep labels off the map's buttons
+    taken.push([0,0,150,44],[cw-112,0,cw,44],[cw-54,ch-96,cw,ch],[cw-54,44,cw,96]);   // keep labels off the map's buttons (incl. 🎲 side games)
     for(const [t,x,y] of main) taken.push(box(t,x,y,true));          // the shot distances win any clash
     for(const h of hz){ const x=X(h.at[0]); let y=Y(h.at[1])-11;
       for(const dy of [0,-18,18,-36]){ const b=box(String(h.c),x,y+dy); if(free(b)){ taken.push(b); pill(String(h.c),x,y+dy,false,h.kind==='Water'?'w':'b'); break; } } }
@@ -2527,7 +2541,9 @@ function renderEnter(el){
   };
   const pd=el.querySelector('#pad'); if(pd) pd.onclick=padKey;
   bindQuick(el);
-  el.querySelectorAll('[data-gogames]').forEach(b=>b.onclick=()=>{ active='games'; gRound=r.id; render(); window.scrollTo(0,0); });
+  el.querySelectorAll('[data-gogames]').forEach(b=>b.onclick=()=>{ if(fsOpen()) closeFs(); fsGames=false; active='games'; gRound=r.id; render(); window.scrollTo(0,0); });
+  const fsg=el.querySelector('#fsgames'); if(fsg) fsg.onclick=e=>{ e.stopPropagation(); fsGames=true; render(); };
+  const fgc=el.querySelector('#fsgclose'); if(fgc) fgc.onclick=e=>{ e.stopPropagation(); fsGames=false; render(); };
   if(sheet) bindSheets(r,hh,[ME,...grp]);
   const kf=el.querySelector('#kfix'); if(kf) kf.onclick=()=>{ keptFix=true; render(); };
   const fsp=document.getElementById('fspad'); if(fsp) fsp.onclick=padKey;
