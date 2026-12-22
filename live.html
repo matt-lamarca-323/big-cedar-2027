@@ -533,6 +533,22 @@
   .ghole{display:grid;grid-template-columns:24px 66px minmax(0,1fr);gap:6px;align-items:center;font-size:12px;border-top:1px dashed var(--line);padding-top:4px}
   .ghole .gh{font-family:var(--mono);font-weight:700;text-align:center}.ghole .gr{font-family:var(--mono);color:var(--muted)}
   .ghole .gq{margin:0;padding:0;border:0;background:none}
+  .ggw{margin:8px -4px 6px;overflow-x:auto}
+  .gg{border-collapse:collapse;font-family:var(--mono);font-size:11.5px;margin:0 0 6px;width:100%;table-layout:fixed}
+  .gg th,.gg td{text-align:center;padding:3px 0;border-bottom:1px solid var(--line)}
+  .gg th:first-child{width:30px;text-align:left;padding-left:4px;font-size:10.5px}
+  .gg tr:first-child th{color:var(--muted);font-weight:600}
+  .gg tr.par td,.gg tr.par th{color:var(--muted);font-size:10px}
+  .gg td span{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;border-radius:50%;position:relative}
+  .gg td i{position:absolute;top:-5px;right:-3px;font-style:normal;font-size:9px;color:var(--brass);letter-spacing:-1px}
+  .gg td sub{font-size:8.5px;color:var(--brass);margin-left:1px}
+  .gg td.cw span{border:1.6px solid currentColor;font-weight:800}
+  .gg td.nil{color:var(--line)}
+  .gg .sa{color:var(--pinet)}.gg .sb{color:var(--brass)}
+  .gg tr.res td{font-weight:700;font-size:10.5px}
+  .gg tr.res td.win{color:var(--good)}.gg tr.res td.lose{color:var(--bad,#b3261e)}.gg tr.res td.carry{color:var(--muted)}
+  .ggkey{display:flex;gap:12px;font-size:11.5px;margin:0 4px 4px;flex-wrap:wrap}.ggkey .sa{color:var(--pinet);font-weight:700}.ggkey .sb{color:var(--brass);font-weight:700}
+  .ggnote{font-size:10.5px;color:var(--muted);margin:0 4px}
   .gquick{margin:10px 0 4px;border:1px solid var(--brass);border-radius:12px;padding:8px 10px;text-align:left}
   .gquick .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);font-weight:700;margin-bottom:4px}
   .gq{display:flex;flex-direction:column;gap:4px;margin-top:4px}
@@ -1068,6 +1084,47 @@ function bindQuick(el){
     patchSide(id,{input:{[k]:{[h]:nv}}}); render(); });
 }
 
+
+// Hole-by-hole grid for a side game: each man's score (• = a stroke), the hole's winner circled, and a result row.
+function gameGridHtml(g,r,x){
+  const hd=S.holeData(r,META), P=g.players, N=r.holes, team=SG.GAMES[g.type].teams?SG.teamsOf(g):null;
+  const side=p=>team?(team[0].includes(p)?'sa':'sb'):'';
+  const ini=p=>esc(idx(p).name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase());
+  const gr=p=>S.holesOf(SCORES,r.id,p), net=(p,h)=>{ const v=gr(p)[h]; return v==null||v===''?null:(+v)-((x.pops&&x.pops[p]&&x.pops[p][h])||0); };
+  const bestOf=(ids,h)=>{ const v=ids.map(p=>net(p,h)).filter(n=>n!=null); if(v.length<ids.length) return []; const lo=Math.min(...v); return ids.filter(p=>net(p,h)===lo); };
+  const circ={}, res={};                                            // circ[h] = pids to circle; res[h] = {t, c}
+  let up=0;
+  for(let h=1;h<=N;h++){
+    if(g.type==='nassau'){ const half=Math.min(9,Math.ceil(N/2)); if(h===1||h===half+1) up=0;
+      const w=x.holeWin&&x.holeWin[h]; if(w==null) continue; up+=w;
+      if(w) circ[h]=bestOf(w>0?team[0]:team[1],h);
+      res[h]={t:up===0?'AS':Math.abs(up)+'', c:up>0?'sa':up<0?'sb':''}; }
+    if(g.type==='skins'){ const y=x.holes[h-1]; if(!y||y.pending) continue;
+      if(y.winner){ circ[h]=[y.winner]; res[h]={t:ini(y.winner)+(y.worth>1?`×${y.worth}`:''), c:'win'}; } else res[h]={t:'→',c:'carry'}; }
+    if(g.type==='scotch'||g.type==='vegas'){ const y=x.holes[h-1]; if(!y||y.pending) continue;
+      if(g.type==='scotch'){ res[h]={t:`${y.a}-${y.b}`, c:y.a>y.b?'sa':y.b>y.a?'sb':''}; const lb=[...bestOf(team[0],h),...bestOf(team[1],h)];
+        const lo=Math.min(...lb.map(p=>net(p,h))); circ[h]=lb.filter(p=>net(p,h)===lo&&lb.length<4); }
+      else { const d=y.b-y.a; res[h]={t:d===0?'0':(d>0?'+':'−')+Math.abs(d), c:d>0?'sa':d<0?'sb':''}; } }
+    if(g.type==='wolf'){ const y=x.holes[h-1]; if(!y) continue;
+      const code=y.choice==='lone'?'L':y.choice==='blind'?'B':y.choice?ini(y.choice):'?';
+      res[h]={t:`${ini(y.wolf)}${y.choice?'·'+code:''}`, c:y.pending?'':y.res>0?'win':y.res<0?'lose':''};
+      if(!y.pending&&y.res){ const others=P.filter(p=>!y.side.includes(p)); circ[h]=bestOf(y.res>0?y.side:others,h); } }
+    if(g.type==='stableford'){}
+  }
+  const resLabel={nassau:'Match',skins:'Skin',scotch:'Points',vegas:'Diff',wolf:'Wolf',stableford:''}[g.type];
+  const half=Math.min(9,Math.ceil(N/2)), parts=N>9?[[1,half],[half+1,N]]:[[1,N]];
+  const tbl=([a,b])=>{ const hs=[]; for(let h=a;h<=b;h++) hs.push(h);
+    const head=`<tr><th></th>${hs.map(h=>`<th>${h}</th>`).join('')}</tr><tr class="par"><th>Par</th>${hs.map(h=>`<td>${hd[h-1].par}</td>`).join('')}</tr>`;
+    const rows=P.map(p=>`<tr><th class="${side(p)}">${ini(p)}</th>${hs.map(h=>{ const v=gr(p)[h], pop=(x.pops&&x.pops[p]&&x.pops[p][h])||0;
+        if(v==null||v==='') return '<td class="nil">·</td>';
+        const pts = g.type==='stableford' ? `<sub>${SG.stablefordPts(net(p,h),hd[h-1].par)}</sub>` : '';
+        return `<td class="${circ[h]&&circ[h].includes(p)?'cw '+(side(p)||'sa'):''}"><span>${v}${pop>0?'<i>'+'•'.repeat(Math.min(pop,2))+'</i>':''}${pts}</span></td>`; }).join('')}</tr>`).join('');
+    const rr = resLabel ? `<tr class="res"><th>${resLabel}</th>${hs.map(h=>res[h]?`<td class="${res[h].c}">${res[h].t}</td>`:'<td class="nil"></td>').join('')}</tr>` : '';
+    return `<table class="gg">${head}${rows}${rr}</table>`; };
+  const key = team ? `<div class="ggkey"><span class="sa">■ ${team[0].map(p=>gfn(p)).join(' & ')}</span><span class="sb">■ ${team[1].map(p=>gfn(p)).join(' & ')}</span></div>`
+    : g.type==='wolf' ? `<div class="ggkey">Wolf row: wolf · partner (L lone, B blind). Green = wolf side won.</div>` : '';
+  return `<div class="ggw">${key}${parts.map(tbl).join('')}<div class="ggnote">Circled = won the hole${g.hcp!=='gross'?' (after strokes)':''}. Small gold dots = strokes on that hole.${g.type==='skins'?' → = tied, carries over.':''}</div></div>`;
+}
 function gameDetailHtml(g,r,x){
   const o=SG.optsOf(g), P=g.players, posted=Math.max(0,...P.map(p=>Object.keys(S.holesOf(SCORES,r.id,p)).filter(k=>{const v=S.holesOf(SCORES,r.id,p)[k]; return v!=null&&v!=='';}).map(Number)));
   const upto=Math.min(r.holes, Math.max(1,posted+1));
@@ -1075,15 +1132,16 @@ function gameDetailHtml(g,r,x){
   if(g.hcp!=='gross'){ const st=P.filter(p=>x.ch&&x.ch[p]); h+=`<div class="gnote">${st.length?'Strokes: '+st.map(p=>`${gfn(p)} ${x.ch[p]<0?'+'+(-x.ch[p])+' (gives back)':x.ch[p]}`).join(' · '):'Nobody gets strokes'}${g.hcp==='low'?' (off the low man)':''}</div>`; }
   if(g.type==='nassau') h+=`<div class="glines">${x.bets.map(b=>`<div class="${b.press?'press':''}"><span>${esc(b.label)} · ${usd(b.amt)}</span><b>${esc(b.status)}</b></div>`).join('')}</div>`;
   if(g.type==='skins'){ const w=x.holes.filter(y=>y.winner);
-    h+=`<div class="glines">${w.length?w.map(y=>`<div><span>Hole ${y.hole}</span><b>${gfn(y.winner)}${y.worth>1?` · ${y.worth} skins`:''}</b></div>`).join(''):'<div><span>No skins won yet</span></div>'}${x.carryLeft?`<div><span>Never won (tied to the end)</span><b>${x.carryLeft}</b></div>`:''}</div>`; }
+    if(x.carryLeft) h+=`<div class="glines"><div><span>Skins never won (tied to the end)</span><b>${x.carryLeft}</b></div></div>`; }
   if(g.type==='stableford') h+=`<div class="glines">${[...P].sort((a,b)=>x.pts[b]-x.pts[a]).map(p=>`<div><span>${gfn(p)}${x.thru[p]<r.holes?` · thru ${x.thru[p]}`:''}</span><b>${x.pts[p]} pts</b></div>`).join('')}</div>`;
-  if(g.type==='scotch'||g.type==='vegas'||g.type==='wolf'){
+  h+=gameGridHtml(g,r,x);
+  if(g.type==='wolf'||(g.type==='scotch'&&o.prox)){
     const rows=x.holes.filter(y=>y.hole<=upto).map(y=>{
       let res='';
       if(g.type==='scotch') res = y.pending?'·':`${y.a}–${y.b}${y.sweep?' ×2':''}`;
       if(g.type==='vegas') res = y.pending?'·':`${y.a} v ${y.b}`;
       if(g.type==='wolf') res = y.pending?(y.choice?'·':'pick'):(y.res===0?'push':(y.res>0?'wolf side':'others')+' win');
-      const q=canInputSide(g)?quickRows(g,r,y.hole):'';
+      const q=canInputSide(g)?quickRows(g,r,y.hole):''; if(!q) return '';
       return `<div class="ghole"><span class="gh">${y.hole}</span><span class="gr">${res}</span>${q}</div>`; }).join('');
     h+=`<div class="gholes">${rows}</div>`;
   }

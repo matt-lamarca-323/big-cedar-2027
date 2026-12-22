@@ -994,6 +994,10 @@ test('side games: set up Nassau and Wolf, picks on the Score tab, settles from t
   await page.locator('[data-gr="r1"]').click();
   await expect(page.locator('.gcard').first().locator('.gs')).toContainText('final');
   await expect(page.locator('.gsettle')).toBeVisible();
+  await page.locator('.gcard').first().locator('.ghd').click();
+  await expect(page.locator('.gcard.open table.gg')).toHaveCount(2);           // hole-by-hole grid, front and back
+  await expect(page.locator('.gcard.open tr.res').first()).toContainText('Match');
+  await page.locator('.gcard').first().locator('.ghd').click();
   const nets = await page.locator('.gsettle .nets b').allTextContents();
   const total = nets.reduce((a,t)=>a+(t.startsWith('−')?-1:1)*parseFloat(t.replace(/[^0-9.]/g,'')||'0'),0);
   expect(Math.abs(total)).toBeLessThan(0.01);                                  // zero-sum
